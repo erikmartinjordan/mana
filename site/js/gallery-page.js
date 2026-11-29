@@ -1112,6 +1112,84 @@
     openShareImageModal({ slug: item.slug || item.id, title: item.title || item.name || tr('Mapa', 'Map'), item: item, geo: d.geo });
   };
 
+  // ── Descarga PDF del mapa publicado ──
+  // El estudio de PDF (/map/) es el mismo: se carga bajo demanda solo cuando
+  // se pide, para no pesar en la galería, y se alimenta con el GeoJSON ya
+  // publicado, la leyenda declarada y la fuente del documento. Gratis para
+  // cualquier visitante, sin cuenta ni editor.
+  var _pdfExportPromise = null;
+  function ensurePdfExport() {
+    if (window.ManaPdfExport && typeof window.ManaPdfExport.openPublic === 'function') {
+      return Promise.resolve(true);
+    }
+    if (_pdfExportPromise) return _pdfExportPromise;
+    _pdfExportPromise = new Promise(function(resolve) {
+      if (!document.getElementById('pdfx-export-css')) {
+        var css = document.createElement('link');
+        css.id = 'pdfx-export-css';
+        css.rel = 'stylesheet';
+        css.href = '/css/pdf-export.css?v=20261129';
+        document.head.appendChild(css);
+      }
+      var s = document.createElement('script');
+      s.src = '/js/pdf-export.js?v=20261129';
+      s.async = true;
+      s.onload = function() {
+        var ok = !!(window.ManaPdfExport && typeof window.ManaPdfExport.openPublic === 'function');
+        if (!ok) _pdfExportPromise = null;
+        resolve(ok);
+      };
+      s.onerror = function() { _pdfExportPromise = null; resolve(false); };
+      document.head.appendChild(s);
+    });
+    return _pdfExportPromise;
+  }
+  // Leyenda declarada del documento (legendKey/legendTitle/legendFormat), con
+  // el mismo formato que consume el estudio del editor.
+  function pdfLegendFor(item) {
+    if (!item || !item.legendKey) return null;
+    return {
+      key: item.legendKey,
+      title: item.legendTitle || item.legendKey,
+      format: item.legendFormat || 'number',
+      legend: item.legend || null
+    };
+  }
+  // Rectángulo visible del mapa destacado: alimenta «Vista actual» sin Leaflet.
+  function pdfViewBounds() {
+    try {
+      if (!_slugMap || typeof _slugMap.getBounds !== 'function') return null;
+      var b = _slugMap.getBounds();
+      if (!b) return null;
+      return { west: b.getWest(), east: b.getEast(), south: b.getSouth(), north: b.getNorth() };
+    } catch (e) { return null; }
+  }
+  window.galleryDownloadPdf = function(btn) {
+    var d = window.__manaShareMap;
+    if (!d || !d.geo || !d.geo.features || !d.geo.features.length) {
+      galleryToast(tr('El mapa aún se está cargando.', 'The map is still loading.'));
+      return;
+    }
+    var item = d.item || {};
+    var title = item.title || item.name || (btn && btn.getAttribute('data-title')) || tr('Mapa de Maña Maps', 'A Maña Maps map');
+    closeShareImageModal();
+    ensurePdfExport().then(function(ok) {
+      if (!ok || !window.ManaPdfExport) {
+        galleryToast(tr('No se pudo abrir el PDF. Inténtalo de nuevo.', 'Could not open the PDF. Please try again.'));
+        return;
+      }
+      var opened = window.ManaPdfExport.openPublic({
+        geo: d.geo,
+        title: title,
+        legend: pdfLegendFor(item),
+        source: item.dataSource || '',
+        date: item.dataDate || '',
+        viewBounds: pdfViewBounds
+      });
+      if (!opened) galleryToast(tr('No se pudo abrir el PDF. Inténtalo de nuevo.', 'Could not open the PDF. Please try again.'));
+    });
+  };
+
   // ── Menú contextual (clic derecho) sobre un mapa: generar imagen ──
   function ensureCtxMenuStyles() {
     if (document.getElementById('mana-ctx-style')) return;
@@ -1181,7 +1259,11 @@
     var title = (item && (item.title || item.name)) || tr('Mapa de Maña Maps', 'A Maña Maps map');
     var url = shareUrlFor(slug);
     ensureCtxMenuStyles();
-    showCtxMenu(e.clientX, e.clientY, [
+    var items = [];
+    if (featured && window.__manaShareMap && window.__manaShareMap.geo) {
+      items.push({ label: tr('Descargar PDF', 'Download PDF'), icon: ICON_PDF, act: function() { galleryDownloadPdf(); } });
+    }
+    items.push(
       { label: tr('Compartir imagen', 'Share image'), icon: ICON_IMG, act: function() {
           var geo = (featured && window.__manaShareMap) ? window.__manaShareMap.geo : null;
           openShareImageModal({ slug: slug, title: title, item: item, geo: geo });
@@ -1193,7 +1275,8 @@
           window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(title + ' — ' + tr('vía Maña Maps', 'via Maña Maps')) + '&url=' + encodeURIComponent(url), '_blank');
           track('share', { network: 'x', source: 'context' });
         } }
-    ]);
+    );
+    showCtxMenu(e.clientX, e.clientY, items);
   });
 
   // ── Modal «Compartir» con preview de imagen (estilo Maña) ──
@@ -1248,6 +1331,7 @@
         if (!opts || !_shareImgBlob) { galleryToast(tr('La imagen aún se está generando…', 'The image is still generating…')); return; }
         var fname = window.ManaShareCard.filename(c.title || tr('Mapa', 'Map'));
         if (a === 'dl') { window.ManaShareCard.downloadBlob(_shareImgBlob, fname); return; }
+        if (a === 'pdf') { galleryDownloadPdf(); return; }
         if (a === 'img') {
           track('share', { source: 'share_modal_image' });
           window.ManaShareCard.shareBlob(_shareImgBlob, c.title || tr('Mapa', 'Map'));
@@ -1266,6 +1350,7 @@
           '<button type="button" class="mi-btn" data-a="link"><span class="mt">' + escHtml(tr('Copiar enlace', 'Copy link')) + '</span><span class="md">' + escHtml(tr('Enlace público del mapa.', 'Public link to the map.')) + '</span></button>' +
           '<button type="button" class="mi-btn" data-a="x"><span class="mt">' + escHtml(tr('Compartir en X', 'Share on X')) + '</span><span class="md">' + escHtml(tr('Abrir un tuit con el mapa.', 'Open a post with the map.')) + '</span></button>' +
           '<button type="button" class="mi-btn" data-a="dl" disabled><span class="mt">' + escHtml(tr('Descargar PNG', 'Download PNG')) + '</span><span class="md">' + escHtml(tr('Guardar la imagen en el dispositivo.', 'Save the image to your device.')) + '</span></button>' +
+          '<button type="button" class="mi-btn" data-a="pdf"><span class="mt">' + escHtml(tr('Descargar PDF', 'Download PDF')) + '</span><span class="md">' + escHtml(tr('Plantillas A4, cartel y ficha listas para imprimir.', 'A4, poster and executive sheet templates ready to print.')) + '</span></button>' +
         '</div>' +
       '</div>';
     m.querySelector('.mi-sub').textContent = ctx.title || '';
@@ -1354,6 +1439,9 @@
         '<button type="button" class="slug-share-btn" onclick="manaShareImage(this)" aria-label="' + escAttr(tr('Crear imagen para compartir', 'Create an image to share')) + '">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="M21 16l-4.7-4.7L6 21"/></svg>' +
           escHtml(tr('Imagen', 'Image')) + '</button>' +
+        '<button type="button" class="slug-share-btn" onclick="galleryDownloadPdf(this)" aria-label="' + escAttr(tr('Descargar PDF del mapa', 'Download the map as PDF')) + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15l3 3 3-3"/></svg>' +
+          'PDF</button>' +
       '</div>' +
       '<div class="slug-watermark">' + escHtml(tr('Hecho con', 'Made with')) + ' <strong>Maña Maps</strong> · <a href="/map/" onclick="galleryTrackCta()">' + escHtml(tr('Crea el tuyo gratis', 'Create yours for free')) + '</a></div>';
   }

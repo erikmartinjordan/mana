@@ -52,7 +52,11 @@
     session: 0,
     timers: [],
     pickerSnapshot: null,
-    previewKey: null
+    previewKey: null,
+    // Modo público: el estudio se abre desde /gallery/?slug= con los datos ya
+    // publicados (geo, título, leyenda declarada y fuente) y sin depender del
+    // estado del editor. En el editor se queda en `null`.
+    publicCtx: null
   };
   // Diagnóstico interno de los pases de composición (lo consume la regresión
   // de rendimiento; nunca sale del navegador ni se envía a analítica).
@@ -345,6 +349,26 @@
       return validBounds(out) ? out : null;
     } catch (e) { return null; }
   }
+  // Vista actual del visor público: la galería pasa el rectángulo visible de su
+  // mapa MapLibre como grados ({west,east,south,north}) o ya proyectado en
+  // Mercator. Sin rectángulo se degrada a «Todo» sin tocar el mapa del editor.
+  function publicViewBounds(pub) {
+    if (!pub) return null;
+    try {
+      var raw = (typeof pub.viewBounds === 'function') ? pub.viewBounds() : pub.viewBounds;
+      if (validBounds(raw)) return raw;
+      if (!raw) return null;
+      var out = {
+        minX: Number(raw.west), maxX: Number(raw.east),
+        minY: mercY(Number(raw.south)), maxY: mercY(Number(raw.north))
+      };
+      return validBounds(out) ? out : null;
+    } catch (e) { return null; }
+  }
+  function currentMapViewBounds() {
+    if (state.publicCtx) return publicViewBounds(state.publicCtx);
+    return getMapViewBounds();
+  }
   function fit(b, rect, cover) {
     var spanX = b.maxX - b.minX, spanY = b.maxY - b.minY;
     if (!isFinite(spanX) || !isFinite(spanY) || spanX <= 0 || spanY <= 0) return null;
@@ -609,8 +633,8 @@
     return p._manaGroupName || p.group || '';
   }
 
-  function buildLegend(geo, feats) {
-    var li = window.MANA_LOADED_LEGEND;
+  function buildLegend(geo, feats, override) {
+    var li = override || window.MANA_LOADED_LEGEND;
     if (li && (li.format === 'category' || li.format === 'text') && li.legend && Array.isArray(li.legend.steps) && li.legend.steps.length) {
       return {
         kind: 'cat',
@@ -748,7 +772,8 @@
   }
 
   function buildContext(viewBounds) {
-    var geo = (typeof getEnrichedGeoJSON === 'function') ? getEnrichedGeoJSON() : null;
+    var pub = state.publicCtx;
+    var geo = (pub && pub.geo) ? pub.geo : ((typeof getEnrichedGeoJSON === 'function') ? getEnrichedGeoJSON() : null);
     if (!geo || !Array.isArray(geo.features)) geo = { type: 'FeatureCollection', features: [] };
     var allFeats = geo.features.filter(function (f) { return f && !((f.properties || {})._manaGroupHidden); });
     var feats = allFeats;
@@ -759,13 +784,15 @@
       });
     }
     var contentForMeta = feats.length ? feats : allFeats;
-    var legend = buildLegend(geo, feats);
-    var title = (typeof getProjectName === 'function') ? getProjectName() : tr('Mapa sin título', 'Untitled map');
+    var legend = buildLegend(geo, feats, pub && pub.legend);
+    var title = (pub && pub.title) || ((typeof getProjectName === 'function') ? getProjectName() : tr('Mapa sin título', 'Untitled map'));
     if (!title || !String(title).trim()) title = tr('Mapa sin título', 'Untitled map');
     var stats = buildStats(geo, legend, feats);
     var rows = buildRows(geo, legend, feats);
-    var source = extractSource(contentForMeta);
-    var date = extractDate(contentForMeta);
+    // En modo público la fuente y la fecha viven en el documento de Firestore,
+    // no en las propiedades de cada feature: se aceptan tal cual las del doc.
+    var source = (pub && pub.source) ? String(pub.source).slice(0, 180) : extractSource(contentForMeta);
+    var date = (pub && pub.date) ? String(pub.date) : extractDate(contentForMeta);
     var subtitle = legend.kind === 'ramp'
       ? legend.title + ' · ' + stats.count + ' ' + tr('elementos', 'items')
       : stats.count + ' ' + tr('elementos', 'items') + ' · ' + date;
@@ -1275,7 +1302,7 @@
           '<div class="pdfx-head-main">' +
             '<img class="pdfx-logo" src="/assets/brand/mana-logo.svg" alt="Maña Maps">' +
             '<div class="pdfx-head-copy"><h2 id="pdfx-title">' + esc(tr('Descargar PDF', 'Download PDF')) + '</h2>' +
-            '<p>' + esc(tr('Elige plantilla y encuadre. Se genera desde el mapa actual.', 'Choose a template and frame. It uses the current map.')) + '</p></div>' +
+            '<p id="pdfx-sub">' + esc(tr('Elige plantilla y encuadre. Se genera desde el mapa actual.', 'Choose a template and frame. It uses the current map.')) + '</p></div>' +
           '</div>' +
           '<button type="button" class="pdfx-close" aria-label="' + esc(tr('Cerrar', 'Close')) + '">×</button>' +
         '</div>' +
@@ -1352,6 +1379,7 @@
       state.mapViewBounds = null;
       state.cache = {};
       state.ctx = null;
+      state.publicCtx = null;
       state.busy = false;
       var previewEl = document.getElementById('pdfx-preview');
       if (previewEl) previewEl.innerHTML = '';
@@ -1556,14 +1584,27 @@
     wrap.querySelectorAll('[data-frame]').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-frame') === state.frame);
     });
+    // En el visor público no siempre hay mapa interactivo (vista previa
+    // estática si MapLibre no carga): sin rectángulo visible no se ofrece
+    // «Vista actual» en lugar de fallar al pulsarla.
+    if (state.publicCtx) {
+      var viewBtn = wrap.querySelector('[data-frame="view"]');
+      var hasView = !!currentMapViewBounds();
+      if (viewBtn) { viewBtn.hidden = !hasView; viewBtn.disabled = !hasView; }
+      if (!hasView && state.frame === 'view') { state.frame = 'fit'; state.mapViewBounds = null; }
+    }
     var hint = document.getElementById('pdfx-frame-hint');
     if (!hint) return;
-    if (state.frame === 'view') hint.textContent = tr('Se usará la zona visible en el editor.', 'The visible editor area will be used.');
+    if (state.frame === 'view') hint.textContent = state.publicCtx
+      ? tr('Se usará la zona visible del mapa.', 'The visible area of the map will be used.')
+      : tr('Se usará la zona visible en el editor.', 'The visible editor area will be used.');
     else if (state.frame === 'region') {
       hint.textContent = validBounds(state.region)
         ? tr('Se usará la zona seleccionada.', 'The selected area will be used.')
         : tr('Selecciona una zona en el mapa.', 'Select an area on the map.');
-    } else hint.textContent = tr('Se usará todo el mapa.', 'The whole map will be used.');
+    } else hint.textContent = state.publicCtx
+      ? tr('Se usará todo el mapa publicado.', 'The whole published map will be used.')
+      : tr('Se usará todo el mapa.', 'The whole map will be used.');
   }
   function chooseFrame(frame) {
     if (state.busy) return;
@@ -1571,7 +1612,7 @@
     // Elegir otro encuadre estando en el selector equivale a descartarlo.
     dismissRegionPicker();
     if (frame === 'view') {
-      var vb = getMapViewBounds();
+      var vb = currentMapViewBounds();
       if (!vb) {
         state.frame = 'fit';
         setStatus(tr('No se pudo leer la vista actual; se usará todo el mapa.', 'Could not read the current view; using the whole map.'));
@@ -2196,7 +2237,7 @@
     }, 50);
   }
 
-  function openPdfExport() {
+  function openPdfExport(opts) {
     if (document.querySelectorAll('#export-menu.open, .drop-menu.open').length) {
       document.querySelectorAll('.drop-menu.open').forEach(function (x) { x.classList.remove('open'); });
     }
@@ -2204,6 +2245,9 @@
     // miniaturas y artefacto de share) se descarta antes de montar la vista.
     state.session += 1;
     state.previewKey = null;
+    // Modo público (galería): los datos llegan ya publicados y sin editor.
+    state.publicCtx = (opts && opts.public && opts.public.geo &&
+      Array.isArray(opts.public.geo.features)) ? opts.public : null;
     debug.last = { startedAt: debugTime(), firstPaintMs: null, mode: 'none', cost: null, thumbs: [] };
     clearSessionTimers();
     releaseUrls();
@@ -2213,7 +2257,7 @@
     state.region = null;
     state.picker = null;
     state.pickerSnapshot = null;
-    state.mapViewBounds = getMapViewBounds();
+    state.mapViewBounds = state.publicCtx ? publicViewBounds(state.publicCtx) : getMapViewBounds();
     state.ctx = buildContext(null);
     if (!state.ctx.feats.length) {
       state.ctx = null;
@@ -2228,6 +2272,10 @@
     state.includeLabels = !!state.ctx.labelsEnabled && state.ctx.feats.length <= 120;
     state.includeTable = true;
     var wrap = ensureModal();
+    var sub = document.getElementById('pdfx-sub');
+    if (sub) sub.textContent = state.publicCtx
+      ? tr('Elige plantilla y encuadre. Se genera desde el mapa publicado.', 'Choose a template and frame. It uses the published map.')
+      : tr('Elige plantilla y encuadre. Se genera desde el mapa actual.', 'Choose a template and frame. It uses the current map.');
     var shareBtn = wrap.querySelector('#pdfx-share');
     if (shareBtn) {
       shareBtn.hidden = !canSharePdfFile();
@@ -2260,6 +2308,27 @@
     }, 20);
   }
 
+  // ── Modo público (galería) ──
+  // Abre el mismo estudio con el GeoJSON ya publicado. No depende del editor:
+  // título, fuente, fecha y leyenda declarada llegan desde el documento de
+  // Firestore, y «Vista actual» lee el rectángulo que inyecte el visor.
+  function openPublic(cfg) {
+    cfg = cfg || {};
+    if (!cfg.geo || !Array.isArray(cfg.geo.features) || !cfg.geo.features.length) {
+      track('pdf_error', { stage: 'empty', template: 'none', frame: 'fit', reason: 'no-features' });
+      return false;
+    }
+    openPdfExport({ public: cfg });
+    var wrap = document.getElementById('pdfx-modal');
+    return !!(wrap && !wrap.hidden);
+  }
+
   window.openPdfExport = openPdfExport;
-  window.ManaPdfExport = { open: openPdfExport, buildContext: buildContext, _templates: TEMPLATES, _debug: debug };
+  window.ManaPdfExport = {
+    open: openPdfExport,
+    openPublic: openPublic,
+    buildContext: buildContext,
+    _templates: TEMPLATES,
+    _debug: debug
+  };
 })();
