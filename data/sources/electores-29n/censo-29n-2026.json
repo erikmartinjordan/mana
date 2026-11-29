@@ -1,0 +1,379 @@
+{
+  "source": "INE — Instituto Nacional de Estadística, nota de prensa «Elecciones a Cortes Generales de 29 de noviembre de 2026» (9 de octubre de 2026), tabla «Número de electores en las elecciones a Cortes Generales por circunscripciones»",
+  "sourceUrl": "https://www.ine.es/dyngs/Prensa/EG2026.htm",
+  "extractedAt": "2026-11-29",
+  "electionDate": "2026-11-29",
+  "period": "29-N 2026",
+  "unit": "electores",
+  "totals": {
+    "total": 38728356,
+    "spain": 35958711,
+    "abroad": 2769645
+  },
+  "provinces": [
+    {
+      "code": "02",
+      "name": "Albacete",
+      "total": 308541,
+      "spain": 299580,
+      "abroad": 8961
+    },
+    {
+      "code": "03",
+      "name": "Alicante / Alacant",
+      "total": 1359229,
+      "spain": 1303765,
+      "abroad": 55464
+    },
+    {
+      "code": "04",
+      "name": "Almería",
+      "total": 541093,
+      "spain": 487815,
+      "abroad": 53278
+    },
+    {
+      "code": "01",
+      "name": "Araba/Álava",
+      "total": 267325,
+      "spain": 256995,
+      "abroad": 10330
+    },
+    {
+      "code": "33",
+      "name": "Asturias",
+      "total": 979077,
+      "spain": 835489,
+      "abroad": 143588
+    },
+    {
+      "code": "05",
+      "name": "Ávila",
+      "total": 136598,
+      "spain": 126996,
+      "abroad": 9602
+    },
+    {
+      "code": "06",
+      "name": "Badajoz",
+      "total": 552081,
+      "spain": 538991,
+      "abroad": 13090
+    },
+    {
+      "code": "07",
+      "name": "Balears, Illes",
+      "total": 870718,
+      "spain": 828603,
+      "abroad": 42115
+    },
+    {
+      "code": "08",
+      "name": "Barcelona",
+      "total": 4398757,
+      "spain": 4133070,
+      "abroad": 265687
+    },
+    {
+      "code": "48",
+      "name": "Bizkaia",
+      "total": 959702,
+      "spain": 909301,
+      "abroad": 50401
+    },
+    {
+      "code": "09",
+      "name": "Burgos",
+      "total": 300630,
+      "spain": 278257,
+      "abroad": 22373
+    },
+    {
+      "code": "10",
+      "name": "Cáceres",
+      "total": 339508,
+      "spain": 320973,
+      "abroad": 18535
+    },
+    {
+      "code": "11",
+      "name": "Cádiz",
+      "total": 1042157,
+      "spain": 1007105,
+      "abroad": 35052
+    },
+    {
+      "code": "39",
+      "name": "Cantabria",
+      "total": 523083,
+      "spain": 473210,
+      "abroad": 49873
+    },
+    {
+      "code": "12",
+      "name": "Castellón / Castelló",
+      "total": 448196,
+      "spain": 435080,
+      "abroad": 13116
+    },
+    {
+      "code": "13",
+      "name": "Ciudad Real",
+      "total": 393421,
+      "spain": 385613,
+      "abroad": 7808
+    },
+    {
+      "code": "14",
+      "name": "Córdoba",
+      "total": 648792,
+      "spain": 627881,
+      "abroad": 20911
+    },
+    {
+      "code": "15",
+      "name": "Coruña, A",
+      "total": 1106690,
+      "spain": 928212,
+      "abroad": 178478
+    },
+    {
+      "code": "16",
+      "name": "Cuenca",
+      "total": 151410,
+      "spain": 147707,
+      "abroad": 3703
+    },
+    {
+      "code": "20",
+      "name": "Gipuzkoa",
+      "total": 597859,
+      "spain": 561932,
+      "abroad": 35927
+    },
+    {
+      "code": "17",
+      "name": "Girona",
+      "total": 575269,
+      "spain": 545107,
+      "abroad": 30162
+    },
+    {
+      "code": "18",
+      "name": "Granada",
+      "total": 791066,
+      "spain": 728641,
+      "abroad": 62425
+    },
+    {
+      "code": "19",
+      "name": "Guadalajara",
+      "total": 208773,
+      "spain": 202546,
+      "abroad": 6227
+    },
+    {
+      "code": "21",
+      "name": "Huelva",
+      "total": 408911,
+      "spain": 399666,
+      "abroad": 9245
+    },
+    {
+      "code": "22",
+      "name": "Huesca",
+      "total": 175954,
+      "spain": 166279,
+      "abroad": 9675
+    },
+    {
+      "code": "23",
+      "name": "Jaén",
+      "total": 515524,
+      "spain": 500560,
+      "abroad": 14964
+    },
+    {
+      "code": "24",
+      "name": "León",
+      "total": 425983,
+      "spain": 370903,
+      "abroad": 55080
+    },
+    {
+      "code": "25",
+      "name": "Lleida",
+      "total": 326300,
+      "spain": 304391,
+      "abroad": 21909
+    },
+    {
+      "code": "27",
+      "name": "Lugo",
+      "total": 341031,
+      "spain": 264112,
+      "abroad": 76919
+    },
+    {
+      "code": "28",
+      "name": "Madrid",
+      "total": 5536913,
+      "spain": 5038039,
+      "abroad": 498874
+    },
+    {
+      "code": "29",
+      "name": "Málaga",
+      "total": 1292972,
+      "spain": 1218939,
+      "abroad": 74033
+    },
+    {
+      "code": "30",
+      "name": "Murcia",
+      "total": 1144308,
+      "spain": 1099682,
+      "abroad": 44626
+    },
+    {
+      "code": "31",
+      "name": "Navarra",
+      "total": 537194,
+      "spain": 500413,
+      "abroad": 36781
+    },
+    {
+      "code": "32",
+      "name": "Ourense",
+      "total": 360252,
+      "spain": 249128,
+      "abroad": 111124
+    },
+    {
+      "code": "34",
+      "name": "Palencia",
+      "total": 137466,
+      "spain": 128729,
+      "abroad": 8737
+    },
+    {
+      "code": "35",
+      "name": "Palmas, Las",
+      "total": 939211,
+      "spain": 872976,
+      "abroad": 66235
+    },
+    {
+      "code": "36",
+      "name": "Pontevedra",
+      "total": 926408,
+      "spain": 776260,
+      "abroad": 150148
+    },
+    {
+      "code": "26",
+      "name": "Rioja, La",
+      "total": 259798,
+      "spain": 238491,
+      "abroad": 21307
+    },
+    {
+      "code": "37",
+      "name": "Salamanca",
+      "total": 304762,
+      "spain": 268176,
+      "abroad": 36586
+    },
+    {
+      "code": "38",
+      "name": "Santa Cruz de Tenerife",
+      "total": 927138,
+      "spain": 802038,
+      "abroad": 125100
+    },
+    {
+      "code": "40",
+      "name": "Segovia",
+      "total": 121460,
+      "spain": 117282,
+      "abroad": 4178
+    },
+    {
+      "code": "41",
+      "name": "Sevilla",
+      "total": 1606972,
+      "spain": 1563407,
+      "abroad": 43565
+    },
+    {
+      "code": "42",
+      "name": "Soria",
+      "total": 77069,
+      "spain": 68009,
+      "abroad": 9060
+    },
+    {
+      "code": "43",
+      "name": "Tarragona",
+      "total": 626161,
+      "spain": 599563,
+      "abroad": 26598
+    },
+    {
+      "code": "44",
+      "name": "Teruel",
+      "total": 106251,
+      "spain": 100360,
+      "abroad": 5891
+    },
+    {
+      "code": "45",
+      "name": "Toledo",
+      "total": 569549,
+      "spain": 553863,
+      "abroad": 15686
+    },
+    {
+      "code": "46",
+      "name": "Valencia / València",
+      "total": 2067797,
+      "spain": 1984563,
+      "abroad": 83234
+    },
+    {
+      "code": "47",
+      "name": "Valladolid",
+      "total": 440219,
+      "spain": 422478,
+      "abroad": 17741
+    },
+    {
+      "code": "49",
+      "name": "Zamora",
+      "total": 162251,
+      "spain": 138147,
+      "abroad": 24104
+    },
+    {
+      "code": "50",
+      "name": "Zaragoza",
+      "total": 760968,
+      "spain": 730065,
+      "abroad": 30903
+    },
+    {
+      "code": "51",
+      "name": "Ceuta",
+      "total": 65591,
+      "spain": 62234,
+      "abroad": 3357
+    },
+    {
+      "code": "52",
+      "name": "Melilla",
+      "total": 63968,
+      "spain": 57089,
+      "abroad": 6879
+    }
+  ]
+}
