@@ -260,6 +260,8 @@ TEMPLATE = """<!DOCTYPE html>
       </a>
       <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
       <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+      <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+      <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
     </div>
     <nav class="site-footer__groups" aria-label="Enlaces del pie">
       <section class="site-footer__group">
@@ -293,6 +295,8 @@ TEMPLATE = """<!DOCTYPE html>
     </div>
   </div></footer>
 <script src="/js/changelog-timeline.js"></script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 </body>
 </html>
 """

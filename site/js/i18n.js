@@ -3,6 +3,88 @@
 
 const I18N = {
   es: {
+    // ── Public pages (home, 404, News, metadata) ──
+    lang_btn: "EN",
+    lang_status: "Idioma cambiado a español.",
+    home_eyebrow: "Diseñado para foco total",
+    home_headline: "Mapas claros.<br>Decisiones acertadas.",
+    home_lead: "Maña Maps convierte tareas geoespaciales en una experiencia simple: dibuja, importa y exporta en segundos con una interfaz limpia, intuitiva y sin ruido.",
+    home_cta_start: "Empieza gratis",
+    home_cta_changelog: "Ver novedades",
+    home_features_title: "Todo lo esencial, sin ruido",
+    home_features_aria: "Características",
+    home_stat1_val: "Sin registro",
+    home_stat1_lbl: "Empieza en un clic, sin fricción.",
+    home_stat2_val: "Formatos GIS",
+    home_stat2_lbl: "GeoJSON, KML, KMZ, CSV y Shapefile.",
+    home_stat3_val: "IA integrada",
+    home_stat3_lbl: "Comandos naturales para mapear más rápido.",
+    home_showcase_title: "Crea. Publica. Inspira.",
+    home_showcase_sub: "Publica tus mapas en la galería y deja que otros los abran y los adapten.",
+    home_showcase_link: "Ver galería →",
+    home_showcase_aria: "Vista previa de la galería",
+    home_show1_t: "Rutas y tracks",
+    home_show1_m: "Dibuja recorridos precisos",
+    home_show2_t: "Zonas y polígonos",
+    home_show2_m: "Delimita áreas con claridad",
+    home_show3_t: "Puntos de interés",
+    home_show3_m: "Marca lo que importa",
+    home_usecases_title: "Casos de uso reales",
+    home_usecases_sub: "Ejemplos concretos creados con Maña Maps: ábrelos, explóralos o adáptalos a tu proyecto.",
+    home_usecases_aria: "Casos de uso",
+    home_usecase1_t: "Mapa de incendios forestales",
+    home_usecase1_d: "Los grandes incendios del mundo, con superficie afectada, año y consecuencias, listos para explorar.",
+    home_usecase1_l: "Abrir ejemplo →",
+    home_usecase2_t: "Salario mínimo por país",
+    home_usecase2_d: "Compara de un vistazo el salario mínimo entre países y visualiza las diferencias económicas globales.",
+    home_usecase2_l: "Abrir ejemplo →",
+    home_usecase3_t: "Cables submarinos de fibra óptica",
+    home_usecase3_d: "La red física que conecta Internet en todo el mundo: rutas, longitudes y puntos de aterrizaje.",
+    home_usecase3_l: "Abrir ejemplo →",
+    home_cta_title: "¿Listo para diseñar tu mapa?",
+    home_cta_sub: "Gratis y sin registro. Abre la app y empieza en segundos.",
+    home_cta_aria: "Llamada a la acción",
+    home_footer_tagline: "Mapas claros, decisiones acertadas.",
+    home_globe_label: "Globo 3D interactivo de Maña Maps",
+    home_globe_fallback: "Globo 3D interactivo de Maña Maps. Arrastra o usa las flechas del teclado para girarlo.",
+    home_page_title: "Maña Maps — Diseña mapas con claridad",
+    home_meta_desc: "Maña Maps: crea mapas limpios y precisos en segundos. GeoJSON, KML, Shapefile. IA integrada. Gratis.",
+    home_og_title: "Maña Maps — Diseña mapas con claridad",
+    home_og_description: "Crea mapas limpios y precisos en segundos. Dibuja, importa y exporta en GeoJSON, KML, Shapefile. IA integrada. Gratis.",
+    home_twitter_title: "Maña Maps — Diseña mapas con claridad",
+    home_twitter_description: "Crea mapas limpios en segundos. GeoJSON, KML, Shapefile. IA integrada. Gratis.",
+    home_twitter_image_alt: "Maña Maps — Editor de mapas online",
+    nf_eyebrow: "Error 404 · Fuera de cobertura",
+    nf_headline: "Te has salido del mapa.",
+    nf_lead: "La página que buscabas no existe, se ha movido o nunca estuvo aquí. No pasa nada: siempre hay una ruta de vuelta.",
+    nf_coords: "40.4168° N, 3.7038° O · fuera del mapa",
+    nf_cta_home: "Volver al inicio",
+    nf_cta_gallery: "Ver galería",
+    nf_cta_map: "Abrir editor",
+    nf_page_title: "404 — Página no encontrada | Maña Maps",
+    news_heading: "Historias de actualidad, explicadas con mapas",
+    news_standfirst: "Cada día, una noticia con un mapa interactivo para explorar los datos por tu cuenta.",
+    news_page_title: "News en mapas — Maña Maps",
+    news_meta_desc: "Historias de actualidad explicadas con mapas interactivos: economía, clima, demografía y geopolítica.",
+    news_og_title: "News en mapas",
+    news_og_description: "Historias de actualidad explicadas con mapas interactivos: economía, clima, demografía y geopolítica.",
+    news_twitter_title: "News en mapas",
+    news_twitter_description: "Historias de actualidad explicadas con mapas interactivos: economía, clima, demografía y geopolítica.",
+    news_twitter_image_alt: "Maña Maps — News en mapas",
+    gallery_page_title: "Maña Maps — Galería",
+    gallery_meta_desc: "Galería pública de mapas creados con Maña Maps.",
+    gallery_og_title: "Maña Maps — Galería de mapas",
+    gallery_og_description: "Descubre mapas creados y compartidos por la comunidad de Maña Maps.",
+    gallery_twitter_title: "Maña Maps — Galería de mapas",
+    gallery_twitter_description: "Descubre mapas creados y compartidos por la comunidad de Maña Maps.",
+    gallery_twitter_image_alt: "Maña Maps — Galería de mapas",
+    pricing_page_title: "Precios · Maña Maps",
+    pricing_meta_desc: "Precios de Maña Maps: empieza gratis o actualiza a Maña Cloud Pro para guardar mapas ilimitados y compartir con más control.",
+    pricing_og_title: "Precios · Maña Maps",
+    pricing_og_description: "Empieza gratis y actualiza a Pro cuando necesites mapas ilimitados y opciones avanzadas de compartir.",
+    pricing_twitter_title: "Precios · Maña Maps",
+    pricing_twitter_description: "Planes simples para Maña Maps: gratis o Maña Cloud Pro.",
+    pricing_twitter_image_alt: "Maña Maps — Precios",
     // ── Tools ──
     tool_point: "Añadir punto",
     tool_line: "Dibujar línea",
@@ -612,6 +694,88 @@ const I18N = {
     nominatim_lang: "es",
   },
   en: {
+    // ── Public pages (home, 404, News, metadata) ──
+    lang_btn: "ES",
+    lang_status: "Language changed to English.",
+    home_eyebrow: "Designed for total focus",
+    home_headline: "Clear maps.<br>Right decisions.",
+    home_lead: "Maña Maps turns geospatial tasks into a simple experience: draw, import and export in seconds with a clean, intuitive, noise-free interface.",
+    home_cta_start: "Start for free",
+    home_cta_changelog: "What’s new",
+    home_features_title: "Everything essential, no noise",
+    home_features_aria: "Features",
+    home_stat1_val: "No signup",
+    home_stat1_lbl: "Start in one click, zero friction.",
+    home_stat2_val: "GIS formats",
+    home_stat2_lbl: "GeoJSON, KML, KMZ, CSV & Shapefile.",
+    home_stat3_val: "Built-in AI",
+    home_stat3_lbl: "Natural language commands for faster mapping.",
+    home_showcase_title: "Create. Publish. Inspire.",
+    home_showcase_sub: "Publish your maps to the gallery and let others open and adapt them.",
+    home_showcase_link: "View gallery →",
+    home_showcase_aria: "Gallery preview",
+    home_show1_t: "Routes & tracks",
+    home_show1_m: "Draw precise paths",
+    home_show2_t: "Areas & polygons",
+    home_show2_m: "Outline areas clearly",
+    home_show3_t: "Points of interest",
+    home_show3_m: "Mark what matters",
+    home_usecases_title: "Real-world use cases",
+    home_usecases_sub: "Concrete examples built with Maña Maps: open them, explore them or adapt them to your project.",
+    home_usecases_aria: "Use cases",
+    home_usecase1_t: "Wildfire map",
+    home_usecase1_d: "The world’s largest wildfires, with affected area, year and impact, ready to explore.",
+    home_usecase1_l: "Open example →",
+    home_usecase2_t: "Minimum wage by country",
+    home_usecase2_d: "Compare minimum wages across countries at a glance and visualize global economic differences.",
+    home_usecase2_l: "Open example →",
+    home_usecase3_t: "Submarine fiber-optic cables",
+    home_usecase3_d: "The physical network behind the Internet: routes, lengths and landing points worldwide.",
+    home_usecase3_l: "Open example →",
+    home_cta_title: "Ready to design your map?",
+    home_cta_sub: "Free, no signup. Open the app and start in seconds.",
+    home_cta_aria: "Call to action",
+    home_footer_tagline: "Clear maps, right decisions.",
+    home_globe_label: "Maña Maps interactive 3D globe",
+    home_globe_fallback: "Maña Maps interactive 3D globe. Drag it or use the arrow keys to rotate it.",
+    home_page_title: "Maña Maps — Design maps with clarity",
+    home_meta_desc: "Maña Maps: create clean, precise maps in seconds. GeoJSON, KML, Shapefile. Built-in AI. Free.",
+    home_og_title: "Maña Maps — Design maps with clarity",
+    home_og_description: "Create clean, precise maps in seconds. Draw, import and export GeoJSON, KML and Shapefile. Built-in AI. Free.",
+    home_twitter_title: "Maña Maps — Design maps with clarity",
+    home_twitter_description: "Create clean maps in seconds. GeoJSON, KML, Shapefile. Built-in AI. Free.",
+    home_twitter_image_alt: "Maña Maps — Online map editor",
+    nf_eyebrow: "Error 404 · Out of coverage",
+    nf_headline: "You’ve gone off the map.",
+    nf_lead: "The page you’re looking for doesn’t exist, has moved, or was never here. No worries: there’s always a way back.",
+    nf_coords: "40.4168° N, 3.7038° W · off the map",
+    nf_cta_home: "Back to home",
+    nf_cta_gallery: "View gallery",
+    nf_cta_map: "Open editor",
+    nf_page_title: "404 — Page not found | Maña Maps",
+    news_heading: "Current affairs, explained with maps",
+    news_standfirst: "Every day, a story with an interactive map so you can explore the data yourself.",
+    news_page_title: "News in maps — Maña Maps",
+    news_meta_desc: "Current affairs explained with interactive maps: economy, climate, demography and geopolitics.",
+    news_og_title: "News in maps",
+    news_og_description: "Current affairs explained with interactive maps: economy, climate, demography and geopolitics.",
+    news_twitter_title: "News in maps",
+    news_twitter_description: "Current affairs explained with interactive maps: economy, climate, demography and geopolitics.",
+    news_twitter_image_alt: "Maña Maps — News in maps",
+    gallery_page_title: "Maña Maps — Gallery",
+    gallery_meta_desc: "Public gallery of maps created with Maña Maps.",
+    gallery_og_title: "Maña Maps — Map gallery",
+    gallery_og_description: "Discover maps created and shared by the Maña Maps community.",
+    gallery_twitter_title: "Maña Maps — Map gallery",
+    gallery_twitter_description: "Discover maps created and shared by the Maña Maps community.",
+    gallery_twitter_image_alt: "Maña Maps — Map gallery",
+    pricing_page_title: "Pricing · Maña Maps",
+    pricing_meta_desc: "Maña Maps pricing: start free or upgrade to Maña Cloud Pro for unlimited saved maps and more control when sharing.",
+    pricing_og_title: "Pricing · Maña Maps",
+    pricing_og_description: "Start free and upgrade to Pro when you need unlimited maps and advanced sharing options.",
+    pricing_twitter_title: "Pricing · Maña Maps",
+    pricing_twitter_description: "Simple plans for Maña Maps: free or Maña Cloud Pro.",
+    pricing_twitter_image_alt: "Maña Maps — Pricing",
     // ── Tools ──
     tool_point: "Add point",
     tool_line: "Draw line",
@@ -1329,12 +1493,29 @@ function applyTranslations(lang) {
     if (val !== key) el.setAttribute('data-tooltip-desc', val);
   });
 
-  // Update lang toggle button label
-  var langLabel = document.querySelector('.tb-lang-label');
-  if (langLabel) langLabel.textContent = (LANG === 'es' ? 'EN' : 'ES');
+  // Update lang toggle button label. Public pages share a single button
+  // (`#lang-btn`) whose visible text lives either in `.tb-lang-label` or
+  // directly in the button.
+  var languageButton = document.getElementById('lang-btn');
+  if (languageButton) {
+    var langLabel = languageButton.querySelector('.tb-lang-label');
+    var nextLabel = t('lang_btn');
+    if (langLabel) langLabel.textContent = nextLabel;
+    else languageButton.textContent = nextLabel;
+    var ariaLabel = t('lang_toggle_aria');
+    if (ariaLabel !== 'lang_toggle_aria') languageButton.setAttribute('aria-label', ariaLabel);
+  } else {
+    var orphanLabel = document.querySelector('.tb-lang-label');
+    if (orphanLabel) orphanLabel.textContent = (LANG === 'es' ? 'EN' : 'ES');
+  }
 
   // Update HTML lang attribute
   document.documentElement.lang = LANG === 'en' ? 'en' : 'es';
+
+  // Per-page title and social metadata. Pages opt in with
+  // `window.MANA_PAGE_META = { title: 'key', description: 'key', ... }`
+  // before loading this script.
+  applyPageMeta();
 
   // Allow pages with dynamically rendered content (e.g. the gallery) to
   // refresh their own strings when the language changes.
@@ -1353,12 +1534,54 @@ function applyTranslations(lang) {
   }
 }
 
+// ── Per-page title and social metadata ──
+// `window.MANA_PAGE_META` maps each document field to a dictionary key. Only
+// keys present in the active language are applied, so pages without metadata
+// keep their static (SEO) values.
+function applyPageMeta() {
+  var meta = window.MANA_PAGE_META;
+  if (!meta || !I18N[LANG]) return;
+  var strings = I18N[LANG];
+  function translated(key) {
+    return key && strings[key] ? strings[key] : '';
+  }
+  var title = translated(meta.title);
+  if (title) document.title = title;
+  var fields = [
+    ['meta[name="description"]', meta.description],
+    ['meta[property="og:title"]', meta.ogTitle],
+    ['meta[property="og:description"]', meta.ogDescription],
+    ['meta[name="twitter:title"]', meta.twitterTitle],
+    ['meta[name="twitter:description"]', meta.twitterDescription],
+    ['meta[name="twitter:image:alt"]', meta.twitterImageAlt]
+  ];
+  fields.forEach(function(field) {
+    var content = translated(field[1]);
+    if (!content) return;
+    var el = document.querySelector(field[0]);
+    if (el) el.setAttribute('content', content);
+  });
+}
+
 // ── Toggle language (called from lang button) ──
 function toggleLang() {
   LANG = (LANG === 'es') ? 'en' : 'es';
   persistManaLang(LANG);
   applyTranslations(LANG);
+  var status = document.getElementById('lang-status');
+  if (status) status.textContent = t('lang_status');
 }
+
+// ── Apply the persisted language on load ──
+// Public pages no longer need an inline `applyTranslations(LANG)` call: the
+// shared module does it once the DOM is ready (idempotent if a page repeats it).
+(function initTranslations() {
+  function run() {
+    if (typeof applyTranslations === 'function') applyTranslations(LANG);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true });
+  else run();
+})();
 
 // ── Inline attribute feedback helper ──
 function attrInlineFeedback(anchorEl, msg, type) {

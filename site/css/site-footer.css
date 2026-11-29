@@ -374,3 +374,16 @@ body:has(> .frame) { display: flow-root; }
   .site-footer__groups { grid-template-columns: 1fr; }
   .site-footer__group--wide { grid-column: auto; }
 }
+
+/* Texto solo para lectores de pantalla (estado del selector de idioma). */
+.site-footer .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

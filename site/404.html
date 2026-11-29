@@ -229,15 +229,15 @@ h1 {
 
   <section class="error-hero">
     <div class="reveal">
-      <span class="eyebrow" data-i18n="eyebrow">Error 404 &middot; Fuera de cobertura</span>
+      <span class="eyebrow" data-i18n="nf_eyebrow">Error 404 &middot; Fuera de cobertura</span>
       <div class="big-404" aria-hidden="true">404</div>
-      <h1 data-i18n="headline">Te has salido del mapa.</h1>
-      <p class="lead" data-i18n="lead">La p&#225;gina que buscabas no existe, se ha movido o nunca estuvo aqu&#237;. No pasa nada: siempre hay una ruta de vuelta.</p>
-      <div class="coords" data-i18n="coords">40.4168&deg; N, 3.7038&deg; O &middot; fuera del mapa</div>
+      <h1 data-i18n="nf_headline">Te has salido del mapa.</h1>
+      <p class="lead" data-i18n="nf_lead">La p&#225;gina que buscabas no existe, se ha movido o nunca estuvo aqu&#237;. No pasa nada: siempre hay una ruta de vuelta.</p>
+      <div class="coords" data-i18n="nf_coords">40.4168&deg; N, 3.7038&deg; O &middot; fuera del mapa</div>
       <div class="cta-row">
-        <a class="btn btn-primary" href="/" data-i18n="cta_home">Volver al inicio</a>
-        <a class="btn btn-ghost" href="/gallery/" data-i18n="cta_gallery">Ver galer&#237;a</a>
-        <a class="btn btn-ghost" href="/map/" data-i18n="cta_map">Abrir editor</a>
+        <a class="btn btn-primary" href="/" data-i18n="nf_cta_home">Volver al inicio</a>
+        <a class="btn btn-ghost" href="/gallery/" data-i18n="nf_cta_gallery">Ver galer&#237;a</a>
+        <a class="btn btn-ghost" href="/map/" data-i18n="nf_cta_map">Abrir editor</a>
       </div>
     </div>
     <div class="error-art reveal" style="transition-delay:120ms">
@@ -284,7 +284,7 @@ h1 {
     </a>
     <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
-    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés">EN</button>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
     <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
@@ -320,95 +320,9 @@ h1 {
 </main>
 
 <script src="/js/lang-detect.js?v=20261127"></script>
+<script>window.MANA_PAGE_META = {title:'nf_page_title'};</script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script>
-var LANG = {
-  es: {
-    nav_about:'Acerca de', nav_cta:'Abrir app', nav_gallery:'Galer\u00eda', nav_changelog:'Ver novedades', nav_pricing:'Precios',
-    eyebrow:'Error 404 \u00b7 Fuera de cobertura',
-    headline:'Te has salido del mapa.',
-    lead:'La p\u00e1gina que buscabas no existe, se ha movido o nunca estuvo aqu\u00ed. No pasa nada: siempre hay una ruta de vuelta.',
-    coords:'40.4168\u00b0 N, 3.7038\u00b0 O \u00b7 fuera del mapa',
-    cta_home:'Volver al inicio', cta_gallery:'Ver galer\u00eda', cta_map:'Abrir editor',
-    footer_made:'Hecho con \u2665 en Barcelona',
-    footer_tagline:'Mapas claros, decisiones r\u00e1pidas.',
-    footer_product:'Producto',
-    footer_create:'Crear mapa',
-    footer_gallery:'Galer\u00eda',
-    footer_resources:'Recursos',
-    footer_news:'News',
-    footer_company:'Compa\u00f1\u00eda',
-    footer_github:'GitHub',
-    footer_about:'Acerca de',
-    footer_changelog:'Changelog',
-    footer_stats:'Estad\u00edsticas',
-    footer_pricing:'Precios',
-    nav_app:'Abrir app',
-    nav_menu:'Menú',
-    page_title:'404 \u2014 P\u00e1gina no encontrada | Ma\u00f1a Maps',
-    lang_btn:'EN', lang_aria_label:'Cambiar idioma. Idioma actual: espa\u00f1ol. Cambiar a ingl\u00e9s'
-  },
-  en: {
-    nav_about:'About', nav_cta:'Open app', nav_gallery:'Gallery', nav_changelog:'What\u2019s new', nav_pricing:'Pricing',
-    eyebrow:'Error 404 \u00b7 Out of coverage',
-    headline:'You\u2019ve gone off the map.',
-    lead:'The page you\u2019re looking for doesn\u2019t exist, has moved, or was never here. No worries: there\u2019s always a way back.',
-    coords:'40.4168\u00b0 N, 3.7038\u00b0 W \u00b7 off the map',
-    cta_home:'Back to home', cta_gallery:'View gallery', cta_map:'Open editor',
-    footer_made:'Made with \u2665 in Barcelona',
-    footer_tagline:'Clear maps, fast decisions.',
-    footer_product:'Product',
-    footer_create:'Create map',
-    footer_gallery:'Gallery',
-    footer_resources:'Resources',
-    footer_news:'News',
-    footer_company:'Company',
-    footer_github:'GitHub',
-    footer_about:'About',
-    footer_changelog:'Changelog',
-    footer_stats:'Statistics',
-    footer_pricing:'Pricing',
-    nav_app:'Open app',
-    nav_menu:'Menu',
-    page_title:'404 \u2014 Page not found | Ma\u00f1a Maps',
-    lang_btn:'ES', lang_aria_label:'Change language. Current language: English. Switch to Spanish'
-  }
-};
-var MANA_LANG_KEY = 'mana-lang';
-var MANA_LEGACY_LANDING_LANG_KEY = 'mana-landing-lang';
-function getStoredLang() {
-  if (typeof window.manaInitialLang === 'function') {
-    try { return window.manaInitialLang(); } catch (e) {}
-  }
-  var stored = localStorage.getItem(MANA_LANG_KEY) || localStorage.getItem(MANA_LEGACY_LANDING_LANG_KEY);
-  return LANG[stored] ? stored : 'es';
-}
-function persistLang(lang) {
-  if (typeof window.manaPersistLang === 'function') {
-    window.manaPersistLang(lang);
-    return;
-  }
-  localStorage.setItem(MANA_LANG_KEY, lang);
-  localStorage.setItem(MANA_LEGACY_LANDING_LANG_KEY, lang);
-}
-var currentLang = getStoredLang();
-function applyLang(lang, persist) {
-  currentLang = lang;
-  if (persist) persistLang(lang);
-  document.documentElement.lang = lang;
-  var strings = LANG[lang];
-  document.querySelectorAll('[data-i18n]').forEach(function(el) {
-    var key = el.getAttribute('data-i18n');
-    if (strings[key]) el.innerHTML = strings[key];
-  });
-  document.title = strings.page_title;
-  var btn = document.getElementById('lang-btn');
-  if (btn) {
-    btn.textContent = strings.lang_btn;
-    btn.setAttribute('aria-label', strings.lang_aria_label);
-  }
-}
-function toggleLang() { applyLang(currentLang === 'es' ? 'en' : 'es', true); }
-applyLang(currentLang);
 
 // ── Scroll reveal ──
 (function() {

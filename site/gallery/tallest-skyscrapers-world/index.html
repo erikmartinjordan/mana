@@ -110,7 +110,7 @@
     </div>
   </header>
   <main class="wrap">
-    <nav class="breadcrumb" aria-label="Migas de pan"><ol><li><a href="/">Inicio</a></li><li><a href="/gallery/">Galería</a></li><li aria-current="page">Los rascacielos más altos del mundo</li></ol></nav>
+    <nav class="breadcrumb" aria-label="Migas de pan"><ol><li><a href="/" data-i18n="gallery_home">Inicio</a></li><li><a href="/gallery/" data-i18n="footer_gallery">Galería</a></li><li aria-current="page">Los rascacielos más altos del mundo</li></ol></nav>
     <header class="map-hero">
       <p class="map-kicker">Arquitectura · Urbanismo · Geografía</p>
       <h1>Los rascacielos más altos del mundo</h1>
@@ -162,6 +162,8 @@
       </a>
       <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
       <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+      <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+      <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
     </div>
     <nav class="site-footer__groups" aria-label="Enlaces del pie">
       <section class="site-footer__group">
@@ -202,5 +204,7 @@
   <script defer src="/js/basemap-config.js"></script>
   <script defer src="/js/landing-map-preview.js"></script>
   <script defer src="/js/mobile-menu.js"></script>
+  <script src="/js/lang-detect.js?v=20261129"></script>
+  <script src="/js/i18n.js?v=20261129"></script>
 </body>
 </html>
