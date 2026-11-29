@@ -34,12 +34,13 @@
 
   function getLang() {
     // El changelog solo existe en español (no hay /en/changelog/), así que el
-    // idioma lo manda la propia página. Antes se leía localStorage['mana-lang']
-    // y quien hubiera elegido inglés en otra página veía «Show more» sobre un
-    // historial en español.
+    // idioma lo manda la ruta: /en es la única versión inglesa. No se usa
+    // localStorage['mana-lang'] (quien hubiera elegido inglés en otra página
+    // veía «Show more» sobre un historial en español) ni el atributo
+    // <html lang>, porque i18n.js lo reescribe con la preferencia guardada
+    // aunque el historial siga en español.
     if (window.location.pathname.indexOf('/en/') === 0 || window.location.pathname === '/en') return 'en';
-    var htmlLang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
-    return htmlLang.indexOf('en') === 0 ? 'en' : 'es';
+    return 'es';
   }
 
   function strings() {

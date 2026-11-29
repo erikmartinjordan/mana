@@ -82,7 +82,11 @@ async function bootPicker(page, { failList = false } = {}) {
 
   await page.goto('/changelog/', { waitUntil: 'domcontentloaded' });
   await page.addStyleTag({ url: '/css/main.css' });
-  await page.addScriptTag({ url: '/js/i18n.js' });
+  // /changelog/ ya carga i18n.js. Volver a inyectarlo redeclara sus `const`
+  // globales y rompe la página con «Identifier 'I18N' has already been
+  // declared»; solo se añade si la página anfitriona no lo trae.
+  const hasI18n = await page.evaluate(() => typeof I18N !== 'undefined');
+  if (!hasI18n) await page.addScriptTag({ url: '/js/i18n.js' });
   await page.evaluate(() => {
     document.body.insertAdjacentHTML('beforeend', `
       <div id="gallery-layers-modal" class="mk-modal-overlay" style="display:none">
