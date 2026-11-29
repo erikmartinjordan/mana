@@ -376,3 +376,25 @@
   título, slug, textos ni coordenadas. `monthly-report-metrics.js` ya cuenta los
   cuatro eventos nuevos y `tests/predeploy/pdf-analytics.spec.js` cubre el
   payload anónimo, plantilla/encuadre, descarga, error y mapa vacío.
+
+- [ ] **Mapa «Ganador por provincia» (generales del 29N, España)**: coropleta
+  provincial con el partido más votado en cada circunscripción. Fuente
+  obligatoria y citada: resultados oficiales del Ministerio del Interior
+  (`infoelectoral.mir.es`, escrutinio del 29-11-2026), rellenando `dataSource` y
+  `dataDate` con la hora del escrutinio usado; **prohibido inventar o extrapolar
+  resultados** (si el escrutinio no está cerrado, esperar y no publicar).
+  Geometría: reutilizar NUTS-3 de
+  `data/sources/housing-price-spain/nuts3-es-2021.geojson` con el mismo recorte
+  y agrupación Canarias/Baleares de `scripts/maps/gen-voto-exterior-espana.js`.
+  Paleta: cualitativa por partido (variable categórica, excepción justificada a
+  la rampa mono de §3) con borde blanco fino y leyenda partido→color; popups con
+  partido, % de voto, escaños y participación. Criterio: 52 provincias + Ceuta y
+  Melilla sin duplicados, `featureCount` coherente, tests 19/19 en verde y
+  verificación REST (`isPublished`, `featureCount`) + revisión móvil/escritorio.
+
+- [ ] **News del 30-11-2026: resultados de las generales del 29N**: pieza ES/EN
+  sobre el escrutinio en España con el mapa «Ganador por provincia» enlazado
+  dentro del artículo (y en `/gallery/?slug=…`). Ilustración pixel art original
+  1080×1080 con fondo transparente en `site/assets/news/`. Criterio: datos
+  electorales reales con fuente y fecha citadas, sin bloques de «Caso de uso» ni
+  enlaces relacionados en el pie, y enlace al mapa funcionando en ES y EN.
