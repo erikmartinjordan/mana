@@ -17,6 +17,24 @@
   repintado del editor/globo en cada cierre y el descarte de la generación en
   curso.
 
+- [ ] **Medir el embudo mapa→cuenta y la atribución del descubrimiento en el
+  informe mensual**. La app emite `cta_click` (`target`: `save_map`/`create_map`,
+  `source`), `login`, `map_saved` y `discovery_click` (`source` → `target` con
+  `placement`), pero `monthly-report-metrics.js` solo contaba `signup`, `share` y
+  los eventos del PDF. Sin esos recuentos no se sabe qué colocación interna
+  genera visitas (prioridades 1 y 2) ni dónde se rompe el paso de ver el mapa a
+  crear cuenta (prioridad 3). Añadir los cuatro eventos a `product_events` y dos
+  secciones al JSON: `funnel` (vistas de mapa, clics en CTA por `target` y
+  `source`, signups, logins, mapas guardados, tasas por cada 100 vistas/clics y
+  comparación con el mes anterior) y `discovery` (clics por `placement`, pares
+  `source` → `target` con más tráfico y clics que llegan a mapas con ≤2 visitas,
+  el mismo corte que la auditoría). Criterio: `buildReport` devuelve los
+  recuentos del mes, del mes anterior y del histórico sin romper con eventos sin
+  `params`; el esqueleto Markdown incluye las filas del embudo; el QA interno se
+  documenta como no filtrado (los eventos no guardan ciudad) y hay regresión en
+  `tests/predeploy/` sobre el desglose por colocación, el corte de ≤2 visitas y
+  las tasas.
+
 - [ ] **Mapas grandes (1.000–10.000 features)**. Medir con `antenas-moviles-espana`
   y mapas de puntos densos: al abrir se construyen 5 previews SVG completos y el
   selector reconstruye el mapa entero, lo que puede congelar la UI. Proponer

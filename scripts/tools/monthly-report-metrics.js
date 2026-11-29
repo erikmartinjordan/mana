@@ -231,6 +231,37 @@ function countEvents(events, name) {
   return events.filter((e) => e.name === name).length;
 }
 
+// Tasa en % con un decimal; null cuando no hay denominador (no es lo mismo
+// «0 %» que «sin datos»).
+function ratePct(numerator, denominator) {
+  return denominator ? Math.round((numerator / denominator) * 1000) / 10 : null;
+}
+
+// El corte de «apenas visto» es el mismo que aplica la auditoría
+// (audit-gallery-quality.js, lowViewMax = 2): por debajo de ahí el mapa sigue
+// siendo invisible aunque ya no esté a cero.
+const DISCOVERY_LOW_VIEW_MAX = 2;
+
+// Agrupa pares «origen → destino» de `discovery_click`, que es como se
+// atribuye el tráfico entre landings estáticas (site/js/landing-discovery.js).
+function discoveryPairs(events, limit = 15) {
+  const counts = new Map();
+  for (const event of events) {
+    const p = paramsOf(event);
+    const source = p.source ? String(p.source) : 'sin_dato';
+    const target = p.target ? String(p.target) : 'sin_dato';
+    const key = `${source}\u2192${target}`;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, limit)
+    .map(([key, count]) => {
+      const [source, target] = key.split('\u2192');
+      return { source, target, count };
+    });
+}
+
 function buildReport(month, events, maps) {
   const info = monthInfo(month);
   const monthEvents = events.filter((e) => inRange(e, info.start, info.end));
@@ -299,12 +330,61 @@ function buildReport(month, events, maps) {
     }));
 
   const eventNames = ['sessionstart', 'chatmessage', 'mapview', 'featuredrawn', 'export', 'share', 'signup', 'profile_created',
-    'pdf_open', 'pdf_template', 'pdf_frame', 'pdf_error'];
+    'pdf_open', 'pdf_template', 'pdf_frame', 'pdf_error',
+    // Embudo mapa→cuenta y descubrimiento interno (directiva 2026-11,
+    // prioridades 1 y 3): se emitían desde la app pero el informe no los
+    // contaba, así que no había forma de comparar colocaciones ni de ver dónde
+    // se pierde el paso a cuenta.
+    'cta_click', 'login', 'map_saved', 'discovery_click'];
   const productEvents = Object.fromEntries(eventNames.map((name) => [name, {
     month: countEvents(monthEvents, name),
     previous_month: countEvents(prevEvents, name),
     all_time: countEvents(events, name)
   }]));
+
+  // Embudo mapa→cuenta. Recuento bruto del mes, como el resto de
+  // `product_events`: los eventos no guardan ciudad, así que el filtro de QA
+  // interno solo se puede aplicar a las sesiones (`sessionstart`).
+  const ctaClicks = monthEvents.filter((e) => e.name === 'cta_click');
+  const prevCtaClicks = prevEvents.filter((e) => e.name === 'cta_click');
+  const funnel = {
+    map_views: productEvents.mapview.month,
+    cta_clicks: ctaClicks.length,
+    cta_by_target: topCounts(ctaClicks.map((e) => paramsOf(e).target), 10),
+    cta_by_source: topCounts(ctaClicks.map((e) => paramsOf(e).source), 10),
+    signups: productEvents.signup.month,
+    logins: productEvents.login.month,
+    maps_saved: productEvents.map_saved.month,
+    rates: {
+      cta_per_100_map_views: ratePct(ctaClicks.length, productEvents.mapview.month),
+      signup_per_100_cta: ratePct(productEvents.signup.month, ctaClicks.length),
+      save_per_100_map_views: ratePct(productEvents.map_saved.month, productEvents.mapview.month)
+    },
+    previous_month: {
+      map_views: productEvents.mapview.previous_month,
+      cta_clicks: prevCtaClicks.length,
+      signups: productEvents.signup.previous_month,
+      logins: productEvents.login.previous_month,
+      maps_saved: productEvents.map_saved.previous_month
+    }
+  };
+
+  // Atribución del descubrimiento interno: qué colocación de la landing
+  // (relacionados, descubrimiento, News, vista previa…) mueve clics y a qué
+  // mapas llegan, con el foco en los que siguen con ≤2 visitas.
+  const discoveryClicks = monthEvents.filter((e) => e.name === 'discovery_click');
+  const viewsBySlug = new Map(published.map((m) => [m.slug || m._id, Number(m.views) || 0]));
+  const discoveryTargets = topCounts(discoveryClicks.map((e) => paramsOf(e).target), 50);
+  const discovery = {
+    clicks: discoveryClicks.length,
+    by_placement: topCounts(discoveryClicks.map((e) => paramsOf(e).placement), 10),
+    distinct_targets: discoveryTargets.filter((row) => row.name !== 'sin_dato').length,
+    top_pairs: discoveryPairs(discoveryClicks),
+    low_view_targets: discoveryTargets
+      .filter((row) => viewsBySlug.has(row.name) && viewsBySlug.get(row.name) <= DISCOVERY_LOW_VIEW_MAX)
+      .map((row) => ({ slug: row.name, views: viewsBySlug.get(row.name), clicks: row.count })),
+    previous_month: countEvents(prevEvents, 'discovery_click')
+  };
 
   const newsMonth = monthSessions.filter((e) => ['news', 'news_index', 'blog', 'blog_index'].includes(paramsOf(e).contentType));
   const newsExternal = external.filter((e) => ['news', 'news_index', 'blog', 'blog_index'].includes(paramsOf(e).contentType));
@@ -336,7 +416,7 @@ function buildReport(month, events, maps) {
     },
     methodology: {
       session: 'Evento sessionstart (carga de página), no usuario único.',
-      internal_filter: 'Excluye ciudades del entorno de desarrollo y referrers localhost/127.0.0.1.',
+      internal_filter: 'Excluye ciudades del entorno de desarrollo y referrers localhost/127.0.0.1. Solo se aplica a las sesiones: los eventos de producto no guardan geolocalización, así que su recuento es bruto e incluye QA.',
       attribution: 'Solo se atribuyen fuentes en sesiones externas con campo referrer.',
       location: 'Agregado por país; no se guardan IPs.',
       caveat: 'Cobertura parcial: no hay usuarios únicos ni duración de sesión.'
@@ -386,6 +466,8 @@ function buildReport(month, events, maps) {
       top_maps: topMaps
     },
     product_events: productEvents,
+    funnel,
+    discovery,
     news: {
       sessions_total: newsMonth.length,
       sessions_external: newsExternal.length,
@@ -425,6 +507,33 @@ function markdownSkeleton(report) {
   lines.push(`| Visitas acumuladas a mapas | ${c.views_total} |`);
   lines.push(`| Me gusta | ${c.likes_total} |`);
   lines.push('');
+  lines.push('## Embudo y descubrimiento');
+  lines.push('');
+  const f = report.funnel || {};
+  const pf = f.previous_month || {};
+  const fmtRate = (value) => (value === null || value === undefined ? 'n/d' : `${value}%`);
+  lines.push('| Métrica | Mes | Mes anterior |');
+  lines.push('|---|---:|---:|');
+  lines.push(`| Vistas de mapa (\`mapview\`) | ${f.map_views || 0} | ${pf.map_views || 0} |`);
+  lines.push(`| Clics en CTA (\`cta_click\`) | ${f.cta_clicks || 0} | ${pf.cta_clicks || 0} |`);
+  lines.push(`| Signups | ${f.signups || 0} | ${pf.signups || 0} |`);
+  lines.push(`| Logins | ${f.logins || 0} | ${pf.logins || 0} |`);
+  lines.push(`| Mapas guardados (\`map_saved\`) | ${f.maps_saved || 0} | ${pf.maps_saved || 0} |`);
+  lines.push('');
+  lines.push(`Tasas: CTA por cada 100 vistas ${fmtRate(f.rates && f.rates.cta_per_100_map_views)} · signup por cada 100 clics en CTA ${fmtRate(f.rates && f.rates.signup_per_100_cta)} · guardado por cada 100 vistas ${fmtRate(f.rates && f.rates.save_per_100_map_views)}.`);
+  lines.push('');
+  const d = report.discovery || {};
+  if (d.clicks) {
+    lines.push(`Descubrimiento interno: ${d.clicks} clics` +
+      (d.by_placement && d.by_placement.length
+        ? ` (${d.by_placement.map((row) => `${row.name} ${row.count}`).join(' · ')})`
+        : '') + '.');
+    if (d.low_view_targets && d.low_view_targets.length) {
+      lines.push('');
+      lines.push(`Mapas con ≤2 visitas que reciben clics: ${d.low_view_targets.map((row) => `${row.slug} (${row.clicks})`).join(', ')}.`);
+    }
+    lines.push('');
+  }
   lines.push('## Fuentes');
   lines.push('');
   lines.push('| Fuente | Sesiones | % atribuible |');
@@ -493,4 +602,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { buildReport, monthInfo, previousMonth, isInternal, refCategory };
+module.exports = { buildReport, markdownSkeleton, monthInfo, previousMonth, isInternal, refCategory };
