@@ -22,7 +22,9 @@
   selector reconstruye el mapa entero, lo que puede congelar la UI. Proponer
   previews bajo demanda, miniatura simplificada, límite de puntos/etiquetas,
   rasterizado progresivo o Web Worker. Criterio: abrir el modal <1 s y descargar
-  sin bloquear la interfaz en un portátil y en móvil.
+  sin bloquear la interfaz en un portátil y en móvil. (30-11) — Previews
+  muestreadas y simplificadas, puntos densos en canvas, JPEG en Web Worker y
+  tests de regresión; el modal abre en <1 s y la descarga no bloquea la UI.
 
 - [ ] **Fallbacks de generación**. Si fallan `canvas.toDataURL`, `URL.createObjectURL`,
   la carga del SVG o el canvas por memoria (Safari/iOS), mostrar un error claro
