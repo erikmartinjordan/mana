@@ -17,7 +17,7 @@
   repintado del editor/globo en cada cierre y el descarte de la generación en
   curso.
 
-- [ ] **Mapas grandes (1.000–10.000 features)**. Medir con `antenas-moviles-espana`
+- [x] **Mapas grandes (1.000–10.000 features)**. Medir con `antenas-moviles-espana`
   y mapas de puntos densos: al abrir se construyen 5 previews SVG completos y el
   selector reconstruye el mapa entero, lo que puede congelar la UI. Proponer
   previews bajo demanda, miniatura simplificada, límite de puntos/etiquetas,
