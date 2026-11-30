@@ -84,8 +84,18 @@
     return '1001+';
   }
   function errorReason(e) {
-    var reason = (e && (e.name || e.code)) || 'unknown';
+    var reason = (e && (e.code || e.name)) || 'unknown';
     return String(reason).slice(0, 40);
+  }
+  // Errores tipados de la exportación: el código decide qué alternativas se
+  // ofrecen en el pie (`encode`, `canvas`/`memory`, `svg`, `url`). Un fallo de
+  // canvas en Safari/iOS no debe dejar el botón bloqueado ni un PDF en blanco.
+  function generationError(code, message, cause) {
+    var err = new Error(message || code);
+    err.code = code;
+    err.isPdfGeneration = true;
+    if (cause) err.cause = cause;
+    return err;
   }
   function track(name, params) {
     try {
@@ -1181,16 +1191,89 @@
   }
 
   // ── Rasterizado y PDF ──
+  // `URL.createObjectURL` puede faltar o lanzar en navegadores antiguos, en
+  // modo privado o tras agotar memoria (Safari/iOS): el SVG se sirve entonces
+  // como data URL, que no necesita blob ni revocación.
+  function svgDataUrl(svg) {
+    try { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+    catch (e) { return ''; }
+  }
   function svgUrl(svg) {
-    return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+    try {
+      if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' && typeof Blob === 'function') {
+        return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      }
+    } catch (e) { /* sin blobs: se intenta el data URL */ }
+    var data = svgDataUrl(svg);
+    if (!data) throw generationError('url', tr('El navegador no pudo preparar la imagen del mapa.', 'The browser could not prepare the map image.'));
+    return data;
+  }
+  function revokeUrl(url) {
+    if (!url || String(url).indexOf('data:') === 0) return;
+    try { if (typeof URL !== 'undefined' && URL.revokeObjectURL) URL.revokeObjectURL(url); } catch (e) { /* ya liberada */ }
   }
   function makeRasterCanvas(pixelW, pixelH) {
     try {
       if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(pixelW, pixelH);
     } catch (e) { /* sin soporte: canvas normal */ }
-    var c = document.createElement('canvas');
+    var c;
+    try { c = document.createElement('canvas'); } catch (e) {
+      throw generationError('canvas', tr('El navegador no puede crear el lienzo del PDF.', 'The browser cannot create the PDF canvas.'), e);
+    }
     c.width = pixelW; c.height = pixelH;
+    if (!c.width || !c.height) {
+      throw generationError('memory', tr('No hay memoria suficiente para esta resolución.', 'Not enough memory for this resolution.'));
+    }
     return c;
+  }
+  // Carga el SVG como imagen. Si el blob URL no decodifica se reintenta con
+  // data URL una vez; si tampoco, el error permite ofrecer «Imprimir», que
+  // dibuja el SVG directamente y no depende de decodificar imágenes.
+  function loadSvgImage(svg, cancelled) {
+    return new Promise(function (resolve, reject) {
+      var url = svgUrl(svg);
+      var img = new Image();
+      var settled = false;
+      var triedData = false;
+      function finish(fn, value) {
+        if (settled) return;
+        settled = true;
+        revokeUrl(url);
+        fn(value);
+      }
+      img.onload = function () {
+        if (isCancelled(cancelled)) { finish(reject, abortError()); return; }
+        finish(resolve, img);
+      };
+      img.onerror = function () {
+        if (!triedData && String(url).indexOf('data:') !== 0) {
+          var data = svgDataUrl(svg);
+          if (data) {
+            triedData = true;
+            revokeUrl(url);
+            url = data;
+            img.src = data;
+            return;
+          }
+        }
+        finish(reject, generationError('svg', tr('No se pudo dibujar la imagen del mapa.', 'Could not draw the map image.')));
+      };
+      try { img.src = url; } catch (e) { finish(reject, generationError('svg', tr('No se pudo cargar la imagen del mapa.', 'Could not load the map image.'), e)); }
+    });
+  }
+  function paintSvgToCanvas(img, pixelW, pixelH, overlay) {
+    var c = makeRasterCanvas(pixelW, pixelH);
+    var g = null;
+    try { g = c.getContext('2d'); } catch (e) { g = null; }
+    if (!g) throw generationError('canvas', tr('El navegador no puede dibujar el mapa en el lienzo.', 'The browser cannot draw the map on the canvas.'));
+    try {
+      g.globalAlpha = 1;
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, pixelW, pixelH);
+      g.drawImage(img, 0, 0, pixelW, pixelH);
+    } catch (e) {
+      throw generationError('memory', tr('No hay memoria suficiente para dibujar el PDF.', 'Not enough memory to draw the PDF.'), e);
+    }
+    return Promise.resolve(overlay ? overlay(g) : null).then(function () { return c; });
   }
   // El worker compone el JPEG entero (fondo, SVG y puntos) con
   // `OffscreenCanvas`: así el hilo principal no copia ni codifica los 3,5 Mpx.
@@ -1247,56 +1330,46 @@
     });
   }
   function svgToJpeg(svg, pixelW, pixelH, cancelled, overlay, payload) {
-    return new Promise(function (resolve, reject) {
-      var url = svgUrl(svg);
-      var img = new Image();
-      function done() { URL.revokeObjectURL(url); }
-      // Pinta la página completa (SVG + puntos) en un lienzo nuevo del hilo
-      // principal: es el respaldo cuando no hay worker disponible.
-      function paint() {
-        var c = makeRasterCanvas(pixelW, pixelH);
-        var g = c.getContext('2d');
-        g.globalAlpha = 1;
-        g.fillStyle = '#ffffff'; g.fillRect(0, 0, pixelW, pixelH);
-        g.drawImage(img, 0, 0, pixelW, pixelH);
-        return Promise.resolve(overlay ? overlay(g) : null).then(function () { return c; });
-      }
-      function classic() {
-        var started = debugTime();
-        return paint().then(function (canvas) { return encodeCanvasClassic(canvas, 0.92); })
-          .then(function (bytes) {
-            debugPatch({ rasterMs: Math.round((debugTime() - started) * 10) / 10, jpegWorker: false });
-            return bytes;
-          });
-      }
-      img.onload = function () {
-        if (isCancelled(cancelled)) { done(); reject(abortError()); return; }
-        var started = debugTime();
-        var job = (payload && payload.layers && payload.layers.length && canUseJpegWorker())
-          ? workerJpeg(img, pixelW, pixelH, 0.92, payload)
-          : Promise.resolve(null);
-        job.then(function (bytes) {
-          if (bytes || isCancelled(cancelled)) return bytes;
-          return classic();
-        }).then(function (bytes) {
-          debugPatch({ rasterMs: Math.round((debugTime() - started) * 10) / 10, jpegWorker: JPEG_USED_WORKER });
-          done();
-          if (isCancelled(cancelled)) { reject(abortError()); return; }
-          if (!bytes) { reject(new Error('No se pudo codificar el PDF')); return; }
-          resolve({ bytes: bytes, width: pixelW, height: pixelH });
-        }).catch(function (e) { done(); reject(e); });
-      };
-      img.onerror = function () { done(); reject(new Error('No se pudo rasterizar la plantilla')); };
-      img.src = url;
+    return loadSvgImage(svg, cancelled).then(function (img) {
+      if (isCancelled(cancelled)) throw abortError();
+      var started = debugTime();
+      var job = (payload && payload.layers && payload.layers.length && canUseJpegWorker())
+        ? workerJpeg(img, pixelW, pixelH, 0.92, payload)
+        : Promise.resolve(null);
+      return job.then(function (bytes) {
+        if (bytes || isCancelled(cancelled)) return bytes;
+        // Respaldo en el hilo principal: si el lienzo no puede crearse o
+        // codificarse, `paintSvgToCanvas`/`encodeCanvasClassic` lanzan un
+        // error tipado que la UI convierte en alternativas (PNG, imprimir,
+        // reintentar con menos resolución).
+        return paintSvgToCanvas(img, pixelW, pixelH, overlay).then(function (canvas) {
+          return encodeCanvasClassic(canvas, 0.92);
+        });
+      }).then(function (bytes) {
+        debugPatch({ rasterMs: Math.round((debugTime() - started) * 10) / 10, jpegWorker: JPEG_USED_WORKER });
+        if (isCancelled(cancelled)) throw abortError();
+        if (!bytes) {
+          throw generationError('encode', tr('No se pudo codificar la imagen del PDF.', 'Could not encode the PDF image.'));
+        }
+        return { bytes: bytes, width: pixelW, height: pixelH };
+      });
     });
   }
   function encodeCanvasClassic(canvas, quality) {
-    return new Promise(function (resolve) {
+    return new Promise(function (resolve, reject) {
       var settled = false;
       var settle = function (bytes) { if (!settled) { settled = true; resolve(bytes); } };
-      var fallback = function () {
-        try { settle(dataUrlBytes(canvas.toDataURL('image/jpeg', quality))); }
-        catch (e) { settle(null); }
+      var fail = function (cause) {
+        if (settled) return;
+        settled = true;
+        reject(generationError('encode', tr('El navegador no pudo exportar la imagen. Reintenta con menos resolución.', 'The browser could not export the image. Retry at a lower resolution.'), cause));
+      };
+      var fallback = function (cause) {
+        try {
+          var dataUrl = canvas.toDataURL('image/jpeg', quality);
+          if (!dataUrl || String(dataUrl).indexOf('data:') !== 0) throw new Error('toDataURL vacío');
+          settle(dataUrlBytes(dataUrl));
+        } catch (e) { fail(e || cause); }
       };
       if (typeof canvas.convertToBlob === 'function') {
         try {
@@ -1313,8 +1386,78 @@
           if (!blob || typeof blob.arrayBuffer !== 'function') { fallback(); return; }
           blob.arrayBuffer().then(function (buf) { settle(new Uint8Array(buf)); }, fallback);
         }, 'image/jpeg', quality);
-      } catch (e) { fallback(); }
+      } catch (e) { fallback(e); }
     });
+  }
+  // PNG: alternativa cuando el JPEG del PDF falla (codificador o memoria).
+  function encodeCanvasPng(canvas) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var done = function (blob) {
+        if (settled) return;
+        if (!blob) { fromDataUrl(); return; }
+        settled = true;
+        resolve(blob);
+      };
+      var fromDataUrl = function () {
+        if (settled) return;
+        try {
+          var dataUrl = canvas.toDataURL('image/png');
+          if (!dataUrl || String(dataUrl).indexOf('data:') !== 0) throw new Error('toDataURL vacío');
+          var bytes = dataUrlBytes(dataUrl);
+          if (typeof Blob !== 'function') throw new Error('sin Blob');
+          settled = true;
+          resolve(new Blob([bytes], { type: 'image/png' }));
+        } catch (e) {
+          settled = true;
+          reject(generationError('encode', tr('El navegador no pudo exportar el PNG.', 'The browser could not export the PNG.'), e));
+        }
+      };
+      if (typeof canvas.convertToBlob === 'function') {
+        try {
+          canvas.convertToBlob({ type: 'image/png' }).then(function (blob) { done(blob); }, function () { fromDataUrl(); });
+          return;
+        } catch (e) { /* usa toBlob */ }
+      }
+      if (typeof canvas.toBlob === 'function' && typeof Blob === 'function') {
+        try {
+          canvas.toBlob(function (blob) { done(blob); }, 'image/png');
+          return;
+        } catch (e) { /* usa toDataURL */ }
+      }
+      fromDataUrl();
+    });
+  }
+  async function buildPngArtifact(tpl, opts, onStatus, cancelled, scaleFactor) {
+    if (isCancelled(cancelled)) throw abortError();
+    var ctx = state.ctx;
+    if (!ctx) throw generationError('empty', tr('No hay mapa para exportar.', 'There is no map to export.'));
+    var points = plainPointLayers(ctx.geo);
+    var densePoints = points.count >= CANVAS_POINTS_MIN;
+    var layout = null;
+    var renderOpts = {};
+    Object.keys(opts || {}).forEach(function (k) { renderOpts[k] = opts[k]; });
+    if (densePoints) {
+      renderOpts.skipPoints = true;
+      renderOpts.onLayout = function (p, rect) { layout = { p: p, rect: rect }; };
+    }
+    if (onStatus) onStatus(tr('Preparando la página…', 'Preparing page…'));
+    var svg = buildSvg(ctx, tpl, renderOpts);
+    var factor = scaleFactor || 1;
+    var pixelW = Math.max(320, Math.round(tpl.w * tpl.scale * factor));
+    var pixelH = Math.max(320, Math.round(tpl.h * tpl.scale * factor));
+    var scale = pixelW / tpl.w;
+    var overlay = null;
+    if (densePoints && layout) {
+      overlay = function (g) { return drawPointLayers(g, points.layers, layout.p, layout.rect, scale, cancelled); };
+    }
+    var img = await loadSvgImage(svg, cancelled);
+    if (isCancelled(cancelled)) throw abortError();
+    var canvas = await paintSvgToCanvas(img, pixelW, pixelH, overlay);
+    if (isCancelled(cancelled)) throw abortError();
+    var blob = await encodeCanvasPng(canvas);
+    if (isCancelled(cancelled)) throw abortError();
+    return { blob: blob, filename: slugify(ctx.title) + '-mana-maps.png' };
   }
   function dataUrlBytes(dataUrl) {
     var b64 = dataUrl.split(',')[1] || '';
@@ -1377,15 +1520,38 @@
     return new Blob(parts, { type: 'application/pdf' });
   }
   function downloadBlob(blob, filename) {
-    if (window.ManaShareCard && typeof window.ManaShareCard.downloadBlob === 'function') {
-      window.ManaShareCard.downloadBlob(blob, filename);
-      return;
-    }
+    try {
+      if (window.ManaShareCard && typeof window.ManaShareCard.downloadBlob === 'function') {
+        window.ManaShareCard.downloadBlob(blob, filename);
+        return;
+      }
+    } catch (e) { /* cae al ancla propia */ }
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
     a.download = filename || 'mapa.pdf';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 6000);
+    document.body.appendChild(a);
+    try {
+      if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        a.href = URL.createObjectURL(blob);
+        a.click(); a.remove();
+        setTimeout(function () { revokeUrl(a.href); }, 6000);
+        return;
+      }
+    } catch (e) { /* sin blob URL: se prueba con data URL */ }
+    // Último recurso sin `URL.createObjectURL` (modo privado antiguo, iOS):
+    // FileReader convierte el blob en data URL descargable.
+    if (typeof FileReader === 'function') {
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          a.href = String(reader.result || '');
+          a.click(); a.remove();
+        } catch (e) { a.remove(); }
+      };
+      reader.onerror = function () { a.remove(); };
+      try { reader.readAsDataURL(blob); return; } catch (e) { /* sin FileReader */ }
+    }
+    a.remove();
+    throw generationError('download', tr('El navegador no pudo iniciar la descarga.', 'The browser could not start the download.'));
   }
 
   // Web Share con archivos (iOS/Android y navegadores compatibles). Se prueba
@@ -1483,12 +1649,12 @@
     g.globalAlpha = 1;
   }
 
-  async function buildPdfArtifact(tpl, opts, onStatus, cancelled) {
+  async function buildPdfArtifact(tpl, opts, onStatus, cancelled, scaleFactor) {
     if (isCancelled(cancelled)) throw abortError();
     // Contexto fijado al empezar: cerrar el modal lo vacía y la generación en
     // curso debe terminar con su propia copia, nunca leer estado liberado.
     var ctx = state.ctx;
-    if (!ctx) throw new Error('Sin mapa para exportar');
+    if (!ctx) throw generationError('empty', tr('No hay mapa para exportar.', 'There is no map to export.'));
     var points = plainPointLayers(ctx.geo);
     var densePoints = points.count >= CANVAS_POINTS_MIN;
     var layout = null;
@@ -1502,8 +1668,9 @@
     var svg = buildSvg(ctx, tpl, renderOpts);
     debugPatch({ buildMs: Math.round((debugTime() - buildStart) * 10) / 10, buildBytes: svg.length });
     if (onStatus) onStatus(tr('Preparando la página…', 'Preparing page…'));
-    var pixelW = Math.round(tpl.w * tpl.scale);
-    var pixelH = Math.round(tpl.h * tpl.scale);
+    var factor = scaleFactor || 1;
+    var pixelW = Math.max(320, Math.round(tpl.w * tpl.scale * factor));
+    var pixelH = Math.max(320, Math.round(tpl.h * tpl.scale * factor));
     var scale = pixelW / tpl.w;
     var overlay = null, payload = null;
     if (densePoints && layout) {
@@ -1516,14 +1683,19 @@
     }
     var rasterStart = debugTime();
     var jpg = await svgToJpeg(svg, pixelW, pixelH, cancelled, overlay, payload);
-    debugPatch({ rasterMs: Math.round((debugTime() - rasterStart) * 10) / 10, canvasPoints: overlay ? points.count : 0 });
+    debugPatch({ rasterMs: Math.round((debugTime() - rasterStart) * 10) / 10, canvasPoints: overlay ? points.count : 0, scaleFactor: factor });
     if (isCancelled(cancelled)) throw abortError();
     if (onStatus) onStatus(tr('Construyendo el PDF…', 'Building PDF…'));
-    var blob = buildPdf([{
-      pw: tpl.pw, ph: tpl.ph,
-      width: jpg.width, height: jpg.height,
-      bytes: jpg.bytes
-    }]);
+    var blob;
+    try {
+      blob = buildPdf([{
+        pw: tpl.pw, ph: tpl.ph,
+        width: jpg.width, height: jpg.height,
+        bytes: jpg.bytes
+      }]);
+    } catch (e) {
+      throw generationError('pdf', tr('No se pudo ensamblar el PDF.', 'Could not assemble the PDF.'), e);
+    }
     var filename = slugify(ctx.title) + '-mana-maps.pdf';
     var file = null;
     try { file = new File([blob], filename, { type: 'application/pdf' }); } catch (e) { file = null; }
@@ -1588,7 +1760,10 @@
           '</div>' +
         '</div>' +
         '<div class="pdfx-foot">' +
-          '<span class="pdfx-status" id="pdfx-status" role="status" aria-live="polite"></span>' +
+          '<div class="pdfx-status-wrap">' +
+            '<span class="pdfx-status" id="pdfx-status" role="status" aria-live="polite"></span>' +
+            '<div class="pdfx-fallback" id="pdfx-fallback" hidden></div>' +
+          '</div>' +
           '<div class="pdfx-actions">' +
             '<button type="button" class="pdfx-btn ghost" data-close>' + esc(tr('Cancelar', 'Cancel')) + '</button>' +
             '<button type="button" class="pdfx-btn ghost" id="pdfx-share" hidden>' + esc(tr('Compartir PDF', 'Share PDF')) + '</button>' +
@@ -1779,8 +1954,8 @@
     return flagsKey(tpl) + ':' + frameKey();
   }
   function releaseUrls() {
-    if (state.previewUrl) { URL.revokeObjectURL(state.previewUrl); state.previewUrl = null; }
-    Object.keys(state.thumbUrls).forEach(function (k) { URL.revokeObjectURL(state.thumbUrls[k]); });
+    if (state.previewUrl) { revokeUrl(state.previewUrl); state.previewUrl = null; }
+    Object.keys(state.thumbUrls).forEach(function (k) { revokeUrl(state.thumbUrls[k]); });
     state.thumbUrls = {};
   }
   // ── Ciclo de vida del modal ──
@@ -2111,7 +2286,7 @@
   function paintPreview(svg, tpl, crop) {
     var box = document.getElementById('pdfx-preview');
     if (!box || !isOpen()) return;
-    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+    if (state.previewUrl) revokeUrl(state.previewUrl);
     state.previewUrl = svgUrl(svg);
     box.innerHTML = '<img alt="' + esc(templateName(tpl)) + '" src="' + state.previewUrl + '">';
     var cap = document.getElementById('pdfx-caption');
@@ -2223,7 +2398,7 @@
           var thumb = btn.querySelector('.pdfx-thumb');
           if (!thumb) return;
           var id = btn.getAttribute('data-id');
-          if (state.thumbUrls[id]) URL.revokeObjectURL(state.thumbUrls[id]);
+          if (state.thumbUrls[id]) revokeUrl(state.thumbUrls[id]);
           var url = svgUrl(svg);
           state.thumbUrls[id] = url;
           thumb.style.backgroundImage = 'url("' + url + '")';
@@ -2233,9 +2408,104 @@
     });
   }
 
-  function setStatus(msg) {
+  function setStatus(msg, isError) {
     var el = document.getElementById('pdfx-status');
-    if (el) el.textContent = msg || '';
+    if (el) {
+      el.textContent = msg || '';
+      el.classList.toggle('is-error', !!isError);
+    }
+    clearFallback();
+  }
+  function clearFallback() {
+    var el = document.getElementById('pdfx-fallback');
+    if (!el) return;
+    el.innerHTML = '';
+    el.hidden = true;
+  }
+  // Alternativas tras un fallo de generación: reintentar con menos resolución,
+  // descargar PNG o imprimir el SVG directamente (esta última no depende del
+  // canvas ni de blob URLs, así que funciona incluso en Safari/iOS al límite).
+  function fallbackMessage(e) {
+    switch (e && e.code) {
+      case 'memory': return tr('El navegador se quedó sin memoria para esta resolución.', 'The browser ran out of memory at this resolution.');
+      case 'canvas': return tr('El navegador no pudo crear el lienzo del PDF.', 'The browser could not create the PDF canvas.');
+      case 'svg': return tr('No se pudo cargar la imagen del mapa.', 'The map image could not be loaded.');
+      case 'url': return tr('El navegador no pudo preparar los archivos temporales.', 'The browser could not prepare temporary files.');
+      case 'encode': return tr('El navegador no pudo codificar la imagen del PDF.', 'The browser could not encode the PDF image.');
+      case 'pdf': return tr('No se pudo ensamblar el archivo PDF.', 'Could not assemble the PDF file.');
+      case 'download': return tr('El navegador no pudo iniciar la descarga.', 'The browser could not start the download.');
+      default: return tr('No se pudo generar el PDF.', 'Could not generate the PDF.');
+    }
+  }
+  function addFallbackButton(wrap, label, fn) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pdfx-btn ghost';
+    btn.textContent = label;
+    btn.addEventListener('click', function () { if (!state.busy) fn(); });
+    wrap.appendChild(btn);
+  }
+  function showGenerationFallback(e, scale) {
+    var code = (e && e.code) || 'unknown';
+    var factor = Math.max(0.3, Math.round((scale || 1) * 0.6 * 100) / 100);
+    setStatus(fallbackMessage(e) + ' ' + tr('Prueba otra alternativa:', 'Try another option:'), true);
+    var wrap = document.getElementById('pdfx-fallback');
+    if (!wrap) return;
+    if (code !== 'svg' && code !== 'url' && code !== 'empty') {
+      addFallbackButton(wrap, tr('Reintentar con menos resolución', 'Retry at lower resolution'), function () {
+        onDownload(factor);
+      });
+      addFallbackButton(wrap, tr('Descargar PNG', 'Download PNG'), function () {
+        onDownloadPng(factor);
+      });
+    }
+    if (code !== 'empty') {
+      addFallbackButton(wrap, tr('Imprimir', 'Print'), function () { printFallback(); });
+    }
+    wrap.hidden = !wrap.children.length;
+  }
+  // Imprime el SVG en un iframe oculto: no usa canvas, blob URLs ni codificador
+  // de imágenes, por lo que sigue disponible cuando esos pasos fallan.
+  function printFallback() {
+    if (state.busy || !state.ctx) return;
+    var tpl = templateById(state.template);
+    var svg;
+    try {
+      svg = buildSvg(state.ctx, tpl, currentOptions());
+    } catch (e) {
+      console.error('[pdf-export]', e);
+      setStatus(tr('No se pudo preparar la impresión.', 'Could not prepare printing.'), true);
+      return;
+    }
+    var frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(frame);
+    try {
+      var doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+      if (!doc) throw new Error('sin documento');
+      doc.open();
+      doc.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(state.ctx.title || 'Maña Maps') +
+        '</title><style>@page{size:auto;margin:0}html,body{margin:0;padding:0;background:#fff}svg{display:block;width:100%;height:auto}</style></head><body>' +
+        svg + '</body></html>');
+      doc.close();
+    } catch (e) {
+      frame.remove();
+      console.error('[pdf-export]', e);
+      setStatus(tr('El navegador no permitió preparar la impresión. Descarga el PNG.', 'The browser did not allow printing. Download the PNG instead.'), true);
+      return;
+    }
+    setStatus(tr('Abriendo el diálogo de impresión…', 'Opening the print dialog…'));
+    setTimeout(function () {
+      try {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+        setStatus(tr('Elige «Guardar como PDF» en el diálogo de impresión.', 'Choose “Save as PDF” in the print dialog.'));
+      } catch (e) {
+        setStatus(tr('El navegador bloqueó la impresión. Descarga el PNG como alternativa.', 'The browser blocked printing. Download the PNG instead.'), true);
+      }
+      setTimeout(function () { frame.remove(); }, 60000);
+    }, 350);
   }
   // Parámetros anónimos de la exportación: identifican plantilla, encuadre y
   // opciones, nunca el contenido del mapa. `via` distingue descarga y share.
@@ -2252,8 +2522,9 @@
       durationMs: Date.now() - started
     };
   }
-  async function onDownload() {
+  async function onDownload(scaleFactor) {
     if (state.busy) return;
+    var factor = (typeof scaleFactor === 'number' && scaleFactor > 0) ? Math.min(1, scaleFactor) : 1;
     var btn = document.getElementById('pdfx-download');
     var tpl = templateById(state.template);
     var started = Date.now();
@@ -2266,7 +2537,7 @@
     if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
     try {
       await new Promise(function (r) { setTimeout(r, 30); });
-      var artifact = await buildPdfArtifact(tpl, currentOptions(), status, cancelled);
+      var artifact = await buildPdfArtifact(tpl, currentOptions(), status, cancelled, factor);
       if (cancelled()) return;
       downloadBlob(artifact.blob, artifact.filename);
       track('export', exportParams(tpl, started, 'download'));
@@ -2276,7 +2547,38 @@
       if (cancelled() || (e && e.name === 'AbortError')) return;
       console.error('[pdf-export]', e);
       track('pdf_error', { stage: 'download', template: tpl.id, frame: state.frame, reason: errorReason(e) });
-      setStatus(tr('No se pudo generar el PDF. Inténtalo de nuevo.', 'Could not generate the PDF. Please try again.'));
+      showGenerationFallback(e, factor);
+    } finally {
+      state.busy = false;
+      if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
+    }
+  }
+
+  // PNG de respaldo: mismo SVG y mismas capas de puntos, sin ensamblar PDF.
+  async function onDownloadPng(scaleFactor) {
+    if (state.busy) return;
+    var factor = (typeof scaleFactor === 'number' && scaleFactor > 0) ? Math.min(1, scaleFactor) : 1;
+    var btn = document.getElementById('pdfx-download');
+    var tpl = templateById(state.template);
+    var started = Date.now();
+    var token = state.session;
+    var cancelled = function () { return isStale(token); };
+    var status = function (msg) { if (!cancelled()) setStatus(msg); };
+    state.busy = true;
+    if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+    try {
+      await new Promise(function (r) { setTimeout(r, 30); });
+      var artifact = await buildPngArtifact(tpl, currentOptions(), status, cancelled, factor);
+      if (cancelled()) return;
+      downloadBlob(artifact.blob, artifact.filename);
+      track('export', { format: 'png', via: 'download', template: tpl.id, frame: state.frame, durationMs: Date.now() - started });
+      setStatus(tr('PNG descargado ✓', 'PNG downloaded ✓'));
+      closeLater(700);
+    } catch (e) {
+      if (cancelled() || (e && e.name === 'AbortError')) return;
+      console.error('[pdf-export]', e);
+      track('pdf_error', { stage: 'png', template: tpl.id, frame: state.frame, reason: errorReason(e) });
+      showGenerationFallback(e, factor);
     } finally {
       state.busy = false;
       if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); }
@@ -2333,8 +2635,15 @@
 
   function finishShare(artifact, tpl, started, cancelled) {
     if (isCancelled(cancelled)) return;
+    try {
+      downloadBlob(artifact.blob, artifact.filename);
+    } catch (e) {
+      console.error('[pdf-export]', e);
+      track('pdf_error', { stage: 'download', template: tpl.id, frame: state.frame, reason: errorReason(e) });
+      showGenerationFallback(e, 1);
+      return;
+    }
     track('export', exportParams(tpl, started, 'download'));
-    downloadBlob(artifact.blob, artifact.filename);
     setStatus(tr('No se pudo compartir; PDF descargado ✓', 'Could not share; PDF downloaded ✓'));
     closeLater(800);
   }
@@ -2394,7 +2703,7 @@
       } else {
         console.error('[pdf-export]', e);
         track('pdf_error', { stage: 'share', template: tpl.id, frame: state.frame, reason: errorReason(e) });
-        setStatus(tr('No se pudo generar el PDF. Inténtalo de nuevo.', 'Could not generate the PDF. Please try again.'));
+        showGenerationFallback(e, 1);
       }
     } finally {
       state.busy = false;

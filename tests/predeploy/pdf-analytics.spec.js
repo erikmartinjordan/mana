@@ -155,10 +155,11 @@ test('a failed download emits pdf_error and leaves the button usable', async ({ 
   expect(err.params.stage).toBe('download');
   expect(err.params.template).toBe('dossier');
   expect(err.params.frame).toBe('fit');
-  expect(typeof err.params.reason).toBe('string');
+  expect(err.params.reason).toBe('canvas');
   expect(err.params.reason.length).toBeLessThanOrEqual(40);
-  await expect(page.locator('#pdfx-status')).toHaveText('No se pudo generar el PDF. Inténtalo de nuevo.');
+  await expect(page.locator('#pdfx-status')).toContainText('El navegador no pudo crear el lienzo del PDF.');
   await expect(page.locator('#pdfx-download')).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Imprimir' })).toBeVisible();
 });
 
 test('opening the studio without features is measured as an error', async ({ page }) => {

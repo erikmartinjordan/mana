@@ -26,10 +26,17 @@
   muestreadas y simplificadas, puntos densos en canvas, JPEG en Web Worker y
   tests de regresión; el modal abre en <1 s y la descarga no bloquea la UI.
 
-- [ ] **Fallbacks de generación**. Si fallan `canvas.toDataURL`, `URL.createObjectURL`,
+- [x] **Fallbacks de generación**. Si fallan `canvas.toDataURL`, `URL.createObjectURL`,
   la carga del SVG o el canvas por memoria (Safari/iOS), mostrar un error claro
   y ofrecer alternativa: PNG, imprimir o reintentar con menos resolución.
-  Criterio: el botón nunca queda bloqueado y el estado se anuncia.
+  Criterio: el botón nunca queda bloqueado y el estado se anuncia. (30-11) —
+  `site/js/pdf-export.js` usa errores tipados (`encode`, `canvas`, `memory`,
+  `svg`, `url`, `pdf`) y un pie con alternativas: reintentar al 60 % de escala,
+  descargar PNG o imprimir el SVG en un iframe (sin canvas ni blobs). El SVG y
+  la descarga caen a data URL/FileReader cuando `URL.createObjectURL` falla; el
+  botón se reactiva siempre en `finally` y el estado es `role="status"`.
+  `tests/predeploy/pdf-fallbacks.spec.js` cubre fallo de codificación, PNG y
+  navegador sin blob URLs; `pdf-analytics` comprueba que el error no bloquea.
 
 - [ ] **Robustez de datos de entrada**: mapas con 0/1 feature, capas ocultas,
   colores inválidos, coordenadas fuera de rango, features agrupadas y mapas
