@@ -138,6 +138,29 @@ test('changelog labels follow the page language', async ({ page }) => {
   await expect(button).toContainText('Show less');
 });
 
+test('changelog uses a single vertical scrollbar', async ({ page }) => {
+  await page.goto('/changelog/', { waitUntil: 'domcontentloaded' });
+  const scroll = await page.evaluate(() => {
+    const html = getComputedStyle(document.documentElement);
+    const body = getComputedStyle(document.body);
+    return {
+      htmlOverflowY: html.overflowY,
+      bodyOverflowY: body.overflowY,
+      htmlScrollHeight: document.documentElement.scrollHeight,
+      htmlClientHeight: document.documentElement.clientHeight,
+      bodyScrollHeight: document.body.scrollHeight,
+      bodyClientHeight: document.body.clientHeight,
+    };
+  });
+
+  // El documento scrollea en <html>; <body> no debe ser un segundo
+  // contenedor de scroll (html/body con height:100% y overflow-x:hidden).
+  expect(scroll.htmlOverflowY).toBe('auto');
+  expect(scroll.bodyOverflowY).toBe('visible');
+  expect(scroll.htmlScrollHeight).toBeGreaterThan(scroll.htmlClientHeight);
+  expect(scroll.bodyScrollHeight).toBeLessThanOrEqual(scroll.bodyClientHeight + 1);
+});
+
 test('changelog keeps the full history in the static HTML for SEO and no-JS users', () => {
   const html = fs.readFileSync(changelogFile, 'utf8');
   const dayGroups = (html.match(/class="day-group"/g) || []).length;
