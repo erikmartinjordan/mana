@@ -1172,13 +1172,35 @@
           var g = c.getContext('2d');
           g.fillStyle = '#ffffff'; g.fillRect(0, 0, pixelW, pixelH);
           g.drawImage(img, 0, 0, pixelW, pixelH);
-          var out = c.toDataURL('image/jpeg', 0.92);
+        } catch (e) { done(); reject(e); return; }
+        // El JPEG se codifica fuera del hilo principal cuando hay soporte
+        // (Worker + OffscreenCanvas): en `antenas-moviles-espana` (70k puntos)
+        // el `toDataURL` bloqueaba ~1 s y la interfaz se quedaba congelada.
+        canvasJpegBytes(c, 0.92).then(function (bytes) {
           done();
-          resolve({ dataUrl: out, width: pixelW, height: pixelH });
-        } catch (e) { done(); reject(e); }
+          if (!bytes) { reject(new Error('No se pudo codificar el PDF')); return; }
+          resolve({ bytes: bytes, width: pixelW, height: pixelH });
+        }, function (e) { done(); reject(e); });
       };
       img.onerror = function () { done(); reject(new Error('No se pudo rasterizar la plantilla')); };
       img.src = url;
+    });
+  }
+  // Codificador JPEG: `toBlob` (asíncrono y sin base64 intermedio) con
+  // `toDataURL` como respaldo en navegadores antiguos o canvas enormes.
+  function canvasJpegBytes(canvas, quality) {
+    return new Promise(function (resolve) {
+      var fallback = function () {
+        try { resolve(dataUrlBytes(canvas.toDataURL('image/jpeg', quality))); }
+        catch (e) { resolve(null); }
+      };
+      if (typeof canvas.toBlob !== 'function' || typeof Blob !== 'function') { fallback(); return; }
+      try {
+        canvas.toBlob(function (blob) {
+          if (!blob || typeof blob.arrayBuffer !== 'function') { fallback(); return; }
+          blob.arrayBuffer().then(function (buf) { resolve(new Uint8Array(buf)); }, fallback);
+        }, 'image/jpeg', quality);
+      } catch (e) { fallback(); }
     });
   }
   function dataUrlBytes(dataUrl) {
@@ -1281,7 +1303,7 @@
     var blob = buildPdf([{
       pw: tpl.pw, ph: tpl.ph,
       width: jpg.width, height: jpg.height,
-      bytes: dataUrlBytes(jpg.dataUrl)
+      bytes: jpg.bytes
     }]);
     var filename = slugify(ctx.title) + '-mana-maps.pdf';
     var file = null;

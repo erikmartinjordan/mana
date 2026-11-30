@@ -130,3 +130,34 @@ test('light maps render the full preview in one pass', async ({ page }) => {
   expect(debug.previewCost.total).toBe(debug.cost.total);
   await expect(page.locator('#pdfx-preview img')).toHaveCount(1);
 });
+
+test('dense map downloads a real PDF while the interface stays responsive', async ({ page }) => {
+  await bootPdfModal(page, denseGeo(120, 100));
+  await expect.poll(async () => (await readDebug(page)).detailRendered, { timeout: 15_000 }).toBe(true);
+
+  // El JPEG se codifica con `toBlob`: si la exportación volviera a usar
+  // `toDataURL`, el PDF no se generaría. Así la regresión cubre el camino
+  // asíncrono además del nombre y el tamaño del archivo.
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.toDataURL = function () {
+      throw new Error('toDataURL no debe usarse en la exportación');
+    };
+  });
+
+  const downloadPromise = page.waitForEvent('download', { timeout: 30_000 });
+  await page.locator('#pdfx-download').click();
+
+  // Mientras se compone el PDF la interfaz sigue pintando: el estado informa
+  // del progreso y el botón queda deshabilitado para no duplicar descargas.
+  await expect(page.locator('#pdfx-status')).toContainText(/Preparando|Construyendo/);
+  await expect(page.locator('#pdfx-download')).toBeDisabled();
+
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+  const file = await download.path();
+  expect(file).toBeTruthy();
+  expect(require('fs').statSync(file).size).toBeGreaterThan(1_000);
+
+  // El modal se cierra solo y queda listo para la siguiente apertura.
+  await expect(page.locator('#pdfx-modal')).toBeHidden({ timeout: 10_000 });
+});
