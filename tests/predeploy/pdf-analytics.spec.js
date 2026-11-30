@@ -142,9 +142,11 @@ test('a successful download emits the existing export event with the PDF setup',
 test('a failed download emits pdf_error and leaves the button usable', async ({ page }) => {
   await bootPdfModal(page);
 
-  // Fuerza el fallo de la rasterización: el canvas no puede dar contexto.
+  // Fuerza el fallo de la rasterización: ni el canvas 2D ni su variante
+  // Offscreen pueden dar contexto (las dos rutas del exportador).
   await page.evaluate(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
+    try { OffscreenCanvas.prototype.getContext = () => null; } catch (e) {}
   });
   await page.locator('#pdfx-download').click();
 

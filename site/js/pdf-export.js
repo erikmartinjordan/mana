@@ -412,6 +412,9 @@
     }
     var p = fit(b, rect, !!opts.cover);
     if (!p) { out += '</g>'; return out; }
+    // La descarga de mapas densos pinta los puntos sobre el canvas (ver
+    // `pointOverlay`): aquí solo se reserva el encuadre para dibujarlos después.
+    if (opts.onLayout) opts.onLayout(p, rect);
     var world = (b.maxX - b.minX) > 300;
 
     if (opts.graticule !== false) {
@@ -431,7 +434,7 @@
       out += '<path d="' + window.WORLD_LAND_PATH + '" fill="#efe9df" transform="' + landTransform(p) + '"/>';
     }
 
-    var polys = '', lines = '', points = '';
+    var polys = '', lines = '', points = '', pointDefs = '', pointSeq = 0;
     (geo.features || []).forEach(function (f) {
       var pr = f.properties || {};
       if (pr._manaGroupHidden) return;
@@ -457,25 +460,47 @@
           }
         });
       } else if (g.type === 'Point' || g.type === 'MultiPoint') {
+        // Los puntos normales de un mapa denso se rasterizan fuera del SVG.
+        if (opts.skipPoints && !markerEmoji(pr)) return;
         var pts = g.type === 'Point' ? [g.coordinates] : g.coordinates;
+        // Un mapa denso (antenas-moviles-espana: 70.000 puntos) con un
+        // `<circle>` por punto genera un SVG de ~650 KB y seis mil nodos que
+        // bloquean el hilo principal al parsear y rasterizar. Los puntos se
+        // agrupan en un único `<path>` por capa con un subtrazado circular por
+        // marca: mismo aspecto, una fracción de los nodos y del texto.
+        var dots = '', emojis = '';
+        var emoji = null;
         pts.forEach(function (c) {
-          if (typeof c[0] !== 'number') return;
+          if (typeof c[0] !== 'number' || typeof c[1] !== 'number') return;
           var x = p.tx(c[0]), y = p.ty(mercY(c[1]));
-          var emoji = markerEmoji(pr);
+          // Los puntos fuera del recorte no se pintan: el `clipPath` los
+          // ocultaría igual, pero cuestan memoria y tiempo de rasterizado.
+          if (!isFinite(x) || !isFinite(y)) return;
+          if (x < rect.x - 8 || x > rect.x + rect.w + 8 || y < rect.y - 8 || y > rect.y + rect.h + 8) return;
+          if (emoji === null) emoji = markerEmoji(pr);
           if (emoji) {
             var sz = Number(pr._manaEmojiSize) || 22;
             sz = Math.max(12, Math.min(34, sz * 0.42));
-            points += '<text x="' + x.toFixed(1) + '" y="' + (y + sz * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + sz.toFixed(1) + '" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,' + FONT + '">' + emoji + '</text>';
+            emojis += '<text x="' + x.toFixed(1) + '" y="' + (y + sz * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + sz.toFixed(1) + '" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,' + FONT + '">' + emoji + '</text>';
           } else {
-            // Un solo círculo con relleno de color y aro blanco: mismo
-            // aspecto que dos círculos concéntricos (radio exterior 4,6 y
-            // núcleo de 2,1) con la mitad de elementos SVG.
-            points += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.35" fill="' + col + '" fill-opacity="0.92" stroke="#fff" stroke-width="2.5"/>';
+            // Un subtrazado de longitud cero con extremo redondo pinta el
+            // mismo punto que un `<circle>` con una décima parte del texto.
+            dots += 'M' + Math.round(x) + ' ' + Math.round(y) + 'h0';
           }
         });
+        if (dots) {
+          // Aro blanco + núcleo de color sobre el mismo trazado. El trazado se
+          // declara una sola vez en `<defs>` y se reutiliza con `<use>`: en
+          // antenas-moviles-espana eso reduce el SVG de 1,4 MB a ~0,8 MB.
+          var dotId = clipId + '-dots-' + pointSeq++;
+          pointDefs += '<path id="' + dotId + '" d="' + dots + '"/>';
+          points += '<use href="#' + dotId + '" fill="none" stroke="#fff" stroke-width="6.7" stroke-linecap="round"/>' +
+            '<use href="#' + dotId + '" fill="none" stroke="' + col + '" stroke-width="4.2" stroke-linecap="round" stroke-opacity="0.92"/>';
+        }
+        points += emojis;
       }
     });
-    out += '<g>' + polys + lines + points + '</g>';
+    out += '<g>' + polys + lines + (pointDefs ? '<defs>' + pointDefs + '</defs>' : '') + points + '</g>';
     if (opts.labels) out += renderLabels(geo, p, rect, opts);
     out += '</g>';
     if (opts.border) out += '<rect x="' + rect.x + '" y="' + rect.y + '" width="' + rect.w + '" height="' + rect.h + '" rx="' + (opts.radius || 0) + '" fill="none" stroke="' + LINE + '"/>';
@@ -973,7 +998,7 @@
     var footerY = H - 34;
     var lowerH = o.includeTable ? 158 : 74;
     var mapH = Math.max(260, footerY - 24 - lowerH - 22 - mapY);
-    s += renderMap(ctx.geo, { x: P, y: mapY, w: W - 2 * P, h: mapH }, { id: 'dossier', border: true, radius: 10, labels: !!o.includeLabels, viewBounds: o.viewBounds });
+    s += renderMap(ctx.geo, { x: P, y: mapY, w: W - 2 * P, h: mapH }, { id: 'dossier', border: true, radius: 10, labels: !!o.includeLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     var lowerY = mapY + mapH + 24;
     var available = W - 2 * P;
     var legendW = o.includeTable ? available * 0.42 : available;
@@ -989,7 +1014,7 @@
 
   function tplAtlas(ctx, o) {
     var W = 1123, H = 794, s = '';
-    s += renderMap(ctx.geo, { x: 0, y: 0, w: W, h: H }, { id: 'atlas', cover: !o.viewBounds, labels: !!o.includeLabels, maxLabels: 60, labelScale: 1.08, viewBounds: o.viewBounds });
+    s += renderMap(ctx.geo, { x: 0, y: 0, w: W, h: H }, { id: 'atlas', cover: !o.viewBounds, labels: !!o.includeLabels, maxLabels: 60, labelScale: 1.08, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     s += '<defs><linearGradient id="pdfx-atlas-veil" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="#ffffff" stop-opacity="0.94"/>' +
       '<stop offset="0.20" stop-color="#ffffff" stop-opacity="0.55"/>' +
@@ -1056,7 +1081,7 @@
     s += drawKpis(P, kpisY, W - 2 * P, kpiItems(ctx));
     var mapY = kpisY + 94;
     var mapH = 500;
-    s += renderMap(ctx.geo, { x: P, y: mapY, w: W - 2 * P, h: mapH }, { id: 'ficha', border: true, radius: 10, labels: !!o.includeLabels, viewBounds: o.viewBounds });
+    s += renderMap(ctx.geo, { x: P, y: mapY, w: W - 2 * P, h: mapH }, { id: 'ficha', border: true, radius: 10, labels: !!o.includeLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     var lowerY = mapY + mapH + 24;
     var available = W - 2 * P;
     var colLegend = o.includeLegend ? available * 0.26 : 0;
@@ -1102,7 +1127,7 @@
 
     var mapY = bandH, mapH = 760;
     if (o.includeLegend) mapH -= 80;
-    s += renderMap(ctx.geo, { x: 0, y: mapY, w: W, h: mapH }, { id: 'cartel', labels: !!o.includeLabels, maxLabels: 60, labelScale: 1.4, viewBounds: o.viewBounds });
+    s += renderMap(ctx.geo, { x: 0, y: mapY, w: W, h: mapH }, { id: 'cartel', labels: !!o.includeLabels, maxLabels: 60, labelScale: 1.4, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     var by = mapY + mapH + 24;
     if (o.includeLegend) {
       var lg = drawLegendSwatches(54, by, W - 108, ctx.legend, 3);
@@ -1125,7 +1150,7 @@
     s += brand(W - P - 114, 36, 30);
     s += '<line x1="0" y1="100" x2="' + W + '" y2="100" stroke="' + LINE + '"/>';
     s += '<line x1="0" y1="100" x2="' + W + '" y2="100" stroke="' + ACC + '" stroke-width="2.4"/>';
-    s += renderMap(ctx.geo, { x: 0, y: 262, w: W, h: 560 }, { id: 'minimal', labels: !!o.includeLabels, viewBounds: o.viewBounds });
+    s += renderMap(ctx.geo, { x: 0, y: 262, w: W, h: 560 }, { id: 'minimal', labels: !!o.includeLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     if (o.includeLegend) {
       var lg = ctx.legend;
       if (lg && lg.kind !== 'none') {
@@ -1159,46 +1184,134 @@
   function svgUrl(svg) {
     return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   }
-  function svgToJpeg(svg, pixelW, pixelH, cancelled) {
+  function makeRasterCanvas(pixelW, pixelH) {
+    try {
+      if (typeof OffscreenCanvas === 'function') return new OffscreenCanvas(pixelW, pixelH);
+    } catch (e) { /* sin soporte: canvas normal */ }
+    var c = document.createElement('canvas');
+    c.width = pixelW; c.height = pixelH;
+    return c;
+  }
+  // El worker compone el JPEG entero (fondo, SVG y puntos) con
+  // `OffscreenCanvas`: así el hilo principal no copia ni codifica los 3,5 Mpx.
+  var JPEG_WORKER_SRC = 'self.onmessage=function(e){var d=e.data;try{' +
+    'var oc=new OffscreenCanvas(d.w,d.h);var g=oc.getContext("2d");' +
+    'g.fillStyle="#ffffff";g.fillRect(0,0,d.w,d.h);g.drawImage(d.base,0,0,d.w,d.h);' +
+    'var ls=d.layers||[],px=d.scale||1;' +
+    'for(var pass=0;pass<2;pass++){var r=(pass===0?3.35:2.1)*px;' +
+    'for(var i=0;i<ls.length;i++){var l=ls[i],xy=l.xy,path=new Path2D();' +
+    'g.fillStyle=pass===0?"#ffffff":l.color;g.globalAlpha=pass===0?1:l.opacity;' +
+    'for(var j=0;j<xy.length;j+=2){path.moveTo(xy[j]+r,xy[j+1]);path.arc(xy[j],xy[j+1],r,0,Math.PI*2);}' +
+    'g.fill(path);}}' +
+    'oc.convertToBlob({type:"image/jpeg",quality:d.q}).then(function(b){return b.arrayBuffer();})' +
+    '.then(function(buf){self.postMessage({buf:buf},[buf]);},function(err){self.postMessage({error:String(err&&err.message||err)});});' +
+    '}catch(err){self.postMessage({error:String(err&&err.message||err)});}};';
+  var jpegWorkerUrl;
+  var JPEG_USED_WORKER = false;
+  function jpegWorkerSrc() {
+    if (jpegWorkerUrl === undefined) {
+      try { jpegWorkerUrl = URL.createObjectURL(new Blob([JPEG_WORKER_SRC], { type: 'application/javascript' })); }
+      catch (e) { jpegWorkerUrl = ''; }
+    }
+    return jpegWorkerUrl;
+  }
+  function canUseJpegWorker() {
+    return !!(jpegWorkerSrc() && typeof Worker === 'function' && typeof OffscreenCanvas === 'function' &&
+      typeof createImageBitmap === 'function' && typeof Path2D === 'function');
+  }
+  // `payload.layers` llega con coordenadas ya proyectadas a píxeles del
+  // lienzo; los búferes se transfieren, no se copian.
+  function workerJpeg(img, pixelW, pixelH, quality, payload) {
+    return new Promise(function (resolve) {
+      if (!canUseJpegWorker()) { resolve(null); return; }
+      var worker = null, settled = false;
+      var finish = function (bytes) { if (!settled) { settled = true; if (worker) { try { worker.terminate(); } catch (e) {} } resolve(bytes); } };
+      createImageBitmap(img, { resizeWidth: pixelW, resizeHeight: pixelH, resizeQuality: 'high' }).then(function (base) {
+        try { worker = new Worker(jpegWorkerSrc()); } catch (e) { try { base.close(); } catch (e2) {} finish(null); return; }
+        worker.onmessage = function (ev) {
+          var d = ev.data || {};
+          if (!d.buf) { finish(null); return; }
+          JPEG_USED_WORKER = true;
+          finish(new Uint8Array(d.buf));
+        };
+        worker.onerror = function () { finish(null); };
+        var transfers = [base];
+        var layers = (payload.layers || []).map(function (l) {
+          transfers.push(l.xy.buffer);
+          return { color: l.color, opacity: l.opacity, xy: l.xy };
+        });
+        try {
+          worker.postMessage({ base: base, w: pixelW, h: pixelH, q: quality, scale: payload.scale || 1, layers: layers }, transfers);
+        } catch (e) { finish(null); }
+      }, function () { finish(null); });
+    });
+  }
+  function svgToJpeg(svg, pixelW, pixelH, cancelled, overlay, payload) {
     return new Promise(function (resolve, reject) {
       var url = svgUrl(svg);
       var img = new Image();
       function done() { URL.revokeObjectURL(url); }
+      // Pinta la página completa (SVG + puntos) en un lienzo nuevo del hilo
+      // principal: es el respaldo cuando no hay worker disponible.
+      function paint() {
+        var c = makeRasterCanvas(pixelW, pixelH);
+        var g = c.getContext('2d');
+        g.globalAlpha = 1;
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, pixelW, pixelH);
+        g.drawImage(img, 0, 0, pixelW, pixelH);
+        return Promise.resolve(overlay ? overlay(g) : null).then(function () { return c; });
+      }
+      function classic() {
+        var started = debugTime();
+        return paint().then(function (canvas) { return encodeCanvasClassic(canvas, 0.92); })
+          .then(function (bytes) {
+            debugPatch({ rasterMs: Math.round((debugTime() - started) * 10) / 10, jpegWorker: false });
+            return bytes;
+          });
+      }
       img.onload = function () {
         if (isCancelled(cancelled)) { done(); reject(abortError()); return; }
-        try {
-          var c = document.createElement('canvas');
-          c.width = pixelW; c.height = pixelH;
-          var g = c.getContext('2d');
-          g.fillStyle = '#ffffff'; g.fillRect(0, 0, pixelW, pixelH);
-          g.drawImage(img, 0, 0, pixelW, pixelH);
-        } catch (e) { done(); reject(e); return; }
-        // El JPEG se codifica fuera del hilo principal cuando hay soporte
-        // (Worker + OffscreenCanvas): en `antenas-moviles-espana` (70k puntos)
-        // el `toDataURL` bloqueaba ~1 s y la interfaz se quedaba congelada.
-        canvasJpegBytes(c, 0.92).then(function (bytes) {
+        var started = debugTime();
+        var job = (payload && payload.layers && payload.layers.length && canUseJpegWorker())
+          ? workerJpeg(img, pixelW, pixelH, 0.92, payload)
+          : Promise.resolve(null);
+        job.then(function (bytes) {
+          if (bytes || isCancelled(cancelled)) return bytes;
+          return classic();
+        }).then(function (bytes) {
+          debugPatch({ rasterMs: Math.round((debugTime() - started) * 10) / 10, jpegWorker: JPEG_USED_WORKER });
           done();
+          if (isCancelled(cancelled)) { reject(abortError()); return; }
           if (!bytes) { reject(new Error('No se pudo codificar el PDF')); return; }
           resolve({ bytes: bytes, width: pixelW, height: pixelH });
-        }, function (e) { done(); reject(e); });
+        }).catch(function (e) { done(); reject(e); });
       };
       img.onerror = function () { done(); reject(new Error('No se pudo rasterizar la plantilla')); };
       img.src = url;
     });
   }
-  // Codificador JPEG: `toBlob` (asíncrono y sin base64 intermedio) con
-  // `toDataURL` como respaldo en navegadores antiguos o canvas enormes.
-  function canvasJpegBytes(canvas, quality) {
+  function encodeCanvasClassic(canvas, quality) {
     return new Promise(function (resolve) {
+      var settled = false;
+      var settle = function (bytes) { if (!settled) { settled = true; resolve(bytes); } };
       var fallback = function () {
-        try { resolve(dataUrlBytes(canvas.toDataURL('image/jpeg', quality))); }
-        catch (e) { resolve(null); }
+        try { settle(dataUrlBytes(canvas.toDataURL('image/jpeg', quality))); }
+        catch (e) { settle(null); }
       };
+      if (typeof canvas.convertToBlob === 'function') {
+        try {
+          canvas.convertToBlob({ type: 'image/jpeg', quality: quality }).then(function (blob) {
+            if (!blob || typeof blob.arrayBuffer !== 'function') { fallback(); return; }
+            blob.arrayBuffer().then(function (buf) { settle(new Uint8Array(buf)); }, fallback);
+          }, fallback);
+          return;
+        } catch (e) { /* usa toBlob */ }
+      }
       if (typeof canvas.toBlob !== 'function' || typeof Blob !== 'function') { fallback(); return; }
       try {
         canvas.toBlob(function (blob) {
           if (!blob || typeof blob.arrayBuffer !== 'function') { fallback(); return; }
-          blob.arrayBuffer().then(function (buf) { resolve(new Uint8Array(buf)); }, fallback);
+          blob.arrayBuffer().then(function (buf) { settle(new Uint8Array(buf)); }, fallback);
         }, 'image/jpeg', quality);
       } catch (e) { fallback(); }
     });
@@ -1287,17 +1400,123 @@
     } catch (e) { return false; }
   }
 
+  // ── Puntos densos sobre el canvas ──
+  // Rasterizar 70.000 marcas dentro del SVG cuesta ~0,6 s y congela la
+  // interfaz (antenas-moviles-espana). Por encima del umbral los puntos se
+  // pintan con dos rellenos circulares por capa directamente sobre el canvas
+  // del JPEG: mismo aspecto y sin decodificar un SVG de varios megabytes.
+  var CANVAS_POINTS_MIN = 3000;
+  function plainPointLayers(geo) {
+    var layers = [], total = 0;
+    (geo && geo.features || []).forEach(function (f) {
+      var pr = f.properties || {};
+      if (pr._manaGroupHidden) return;
+      var g = f.geometry;
+      if (!g || (g.type !== 'Point' && g.type !== 'MultiPoint')) return;
+      if (markerEmoji(pr)) return;
+      var pts = g.type === 'Point' ? [g.coordinates] : g.coordinates;
+      var kept = [];
+      for (var i = 0; i < (pts || []).length; i++) {
+        var c = pts[i];
+        if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') continue;
+        kept.push(c);
+      }
+      if (!kept.length) return;
+      total += kept.length;
+      layers.push({ coords: kept, color: featureColor(f), opacity: featureOpacity(f) });
+    });
+    return { layers: layers, count: total };
+  }
+  function pointCoords(layer, p, rect, scale) {
+    var out = [];
+    var x0 = rect.x * scale, x1 = (rect.x + rect.w) * scale;
+    var y0 = rect.y * scale, y1 = (rect.y + rect.h) * scale;
+    var pad = 8 * scale;
+    var pts = layer.coords;
+    for (var i = 0; i < pts.length; i++) {
+      var x = p.tx(pts[i][0]) * scale;
+      var y = p.ty(mercY(pts[i][1])) * scale;
+      if (!isFinite(x) || !isFinite(y)) continue;
+      if (x < x0 - pad || x > x1 + pad || y < y0 - pad || y > y1 + pad) continue;
+      out.push(x, y);
+    }
+    return out;
+  }
+  function dotPath(xys, from, to, radius) {
+    var path = new Path2D();
+    for (var i = from; i < to; i += 2) {
+      var x = xys[i], y = xys[i + 1];
+      path.moveTo(x + radius, y);
+      path.arc(x, y, radius, 0, Math.PI * 2);
+    }
+    return path;
+  }
+  function nextTick() {
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+  }
+  // Dos pasadas (aro blanco y núcleo de color) troceadas en lotes: la interfaz
+  // sigue respondiendo aunque el mapa tenga decenas de miles de puntos.
+  async function drawPointLayers(g, layers, p, rect, scale, cancelled) {
+    var BATCH = 4000;
+    var prepared = layers.map(function (layer) {
+      return { xys: pointCoords(layer, p, rect, scale), color: layer.color, opacity: layer.opacity };
+    });
+    var pass = function (radius, color, opacity) {
+      return prepared.reduce(function (chain, layer) {
+        return chain.then(async function () {
+          var lastYield = debugTime();
+          for (var i = 0; i < layer.xys.length; i += BATCH * 2) {
+            if (isCancelled(cancelled)) return;
+            g.fillStyle = color || layer.color;
+            g.globalAlpha = (opacity == null) ? layer.opacity : opacity;
+            g.fill(dotPath(layer.xys, i, Math.min(i + BATCH * 2, layer.xys.length), radius * scale));
+            if (debugTime() - lastYield >= 12) {
+              await nextTick();
+              lastYield = debugTime();
+            }
+          }
+        });
+      }, Promise.resolve());
+    };
+    await pass(3.35, '#ffffff', 1);
+    await pass(2.1, null, null);
+    g.globalAlpha = 1;
+  }
+
   async function buildPdfArtifact(tpl, opts, onStatus, cancelled) {
     if (isCancelled(cancelled)) throw abortError();
     // Contexto fijado al empezar: cerrar el modal lo vacía y la generación en
     // curso debe terminar con su propia copia, nunca leer estado liberado.
     var ctx = state.ctx;
     if (!ctx) throw new Error('Sin mapa para exportar');
-    var svg = buildSvg(ctx, tpl, opts);
+    var points = plainPointLayers(ctx.geo);
+    var densePoints = points.count >= CANVAS_POINTS_MIN;
+    var layout = null;
+    var renderOpts = {};
+    Object.keys(opts || {}).forEach(function (k) { renderOpts[k] = opts[k]; });
+    if (densePoints) {
+      renderOpts.skipPoints = true;
+      renderOpts.onLayout = function (p, rect) { layout = { p: p, rect: rect }; };
+    }
+    var buildStart = debugTime();
+    var svg = buildSvg(ctx, tpl, renderOpts);
+    debugPatch({ buildMs: Math.round((debugTime() - buildStart) * 10) / 10, buildBytes: svg.length });
     if (onStatus) onStatus(tr('Preparando la página…', 'Preparing page…'));
     var pixelW = Math.round(tpl.w * tpl.scale);
     var pixelH = Math.round(tpl.h * tpl.scale);
-    var jpg = await svgToJpeg(svg, pixelW, pixelH, cancelled);
+    var scale = pixelW / tpl.w;
+    var overlay = null, payload = null;
+    if (densePoints && layout) {
+      // El worker recibe las coordenadas ya proyectadas: no repite la
+      // proyección y el hilo principal solo transfiere búferes.
+      overlay = function (g) { return drawPointLayers(g, points.layers, layout.p, layout.rect, scale, cancelled); };
+      payload = { scale: scale, layers: points.layers.map(function (l) {
+        return { color: l.color, opacity: l.opacity, xy: new Float32Array(pointCoords(l, layout.p, layout.rect, scale)) };
+      }) };
+    }
+    var rasterStart = debugTime();
+    var jpg = await svgToJpeg(svg, pixelW, pixelH, cancelled, overlay, payload);
+    debugPatch({ rasterMs: Math.round((debugTime() - rasterStart) * 10) / 10, canvasPoints: overlay ? points.count : 0 });
     if (isCancelled(cancelled)) throw abortError();
     if (onStatus) onStatus(tr('Construyendo el PDF…', 'Building PDF…'));
     var blob = buildPdf([{
