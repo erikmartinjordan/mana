@@ -1,6 +1,33 @@
 [
   {
     "date": "2026-11-30",
+    "event": "El escrutinio provisional del 29N deja al PP como primera fuerza en 40 de las 52 circunscripciones, al PSOE en 11 y a EH Bildu en Gipuzkoa. El PP suma 132 escaños (134 con UPN-PP) y el PSOE 116; la participación fue del 79,52 %. El mapa provincial del Ministerio del Interior muestra los ganadores, votos, porcentajes, escaños y participación, con las victorias más ajustadas en Cáceres (339 votos), Santa Cruz de Tenerife (1.688) y Bizkaia (1.978).",
+    "type": "news",
+    "format": "analisis",
+    "topic": "otro",
+    "mapSlug": "ganador-provincia-29n-espana",
+    "sourceUrls": [
+      "https://resultados.29neleccionesgenerales.es/",
+      "https://www.interior.gob.es/opencms/es/detalle/articulo/Una-web-y-una-app-facilitaran-el-seguimiento-en-tiempo-real-de-los-resultados-electorales-del-29N/",
+      "https://www.rtve.es/noticias/20261129/elecciones-2026-mapa-escanos-provincias/17321473.shtml"
+    ],
+    "translations": {
+      "es": {
+        "slug": "ganador-provincia-29n-espana",
+        "url": "/news/ganador-provincia-29n-espana/",
+        "title": "El PP gana en 40 provincias; el PSOE resiste en 11",
+        "description": "El escrutinio provisional del 29N deja al PP como primera fuerza en 40 de las 52 provincias, al PSOE en 11 y a EH Bildu en Gipuzkoa. El mapa muestra votos, escaños y participación por circunscripción."
+      },
+      "en": {
+        "slug": "spain-29n-election-province-winner",
+        "url": "/en/news/spain-29n-election-province-winner/",
+        "title": "The PP wins 40 provinces; the PSOE holds 11",
+        "description": "The provisional 29N count makes the PP the largest party in 40 of Spain’s 52 provinces, the PSOE in 11 and EH Bildu in Gipuzkoa. The map shows votes, seats and turnout by constituency."
+      }
+    }
+  },
+  {
+    "date": "2026-11-30",
     "event": "Informe mensual de noviembre de 2026: 722 sesiones externas (+124,9 % frente a octubre), 970 internas de pruebas, 58 mapas publicados y 7.187 geometrías. Todo el incremento neto llega por el directo, cuatro países de centros de datos suman 158 sesiones y España y México caen casi a la mitad; News sube al 30,5 % del tráfico externo.",
     "type": "report",
     "mapSlug": null,

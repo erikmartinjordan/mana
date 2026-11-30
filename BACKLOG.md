@@ -379,7 +379,7 @@
   cuatro eventos nuevos y `tests/predeploy/pdf-analytics.spec.js` cubre el
   payload anónimo, plantilla/encuadre, descarga, error y mapa vacío.
 
-- [ ] **Mapa «Ganador por provincia» (generales del 29N, España)**: coropleta
+- [x] **Mapa «Ganador por provincia» (generales del 29N, España)**: coropleta
   provincial con el partido más votado en cada circunscripción. Fuente
   obligatoria y citada: resultados oficiales del Ministerio del Interior
   (`infoelectoral.mir.es`, escrutinio del 29-11-2026), rellenando `dataSource` y
@@ -393,10 +393,20 @@
   partido, % de voto, escaños y participación. Criterio: 52 provincias + Ceuta y
   Melilla sin duplicados, `featureCount` coherente, tests 19/19 en verde y
   verificación REST (`isPublished`, `featureCount`) + revisión móvil/escritorio.
+  (30-11) — Publicado en Firestore como `ganador-provincia-29n-espana` (52
+  circunscripciones, 142 KB): geometría NUTS-3, PP azul / PSOE rojo / EH Bildu
+  verde, leyenda categórica y popups con votos, %, escaños y participación.
+  Datos del Ministerio del Interior (escrutinio provisional del 29N, 99,99 %);
+  landing, OG card, JSON-LD, sitemap y auditoría de galería en verde; suite
+  Playwright 132/132.
 
-- [ ] **News del 30-11-2026: resultados de las generales del 29N**: pieza ES/EN
+- [x] **News del 30-11-2026: resultados de las generales del 29N**: pieza ES/EN
   sobre el escrutinio en España con el mapa «Ganador por provincia» enlazado
   dentro del artículo (y en `/gallery/?slug=…`). Ilustración pixel art original
   1080×1080 con fondo transparente en `site/assets/news/`. Criterio: datos
   electorales reales con fuente y fecha citadas, sin bloques de «Caso de uso» ni
   enlaces relacionados en el pie, y enlace al mapa funcionando en ES y EN.
+  (30-11) — Publicada la pieza bilingüe `ganador-provincia-29n-espana` /
+  `spain-29n-election-province-winner` con ilustración pixel art 1080×1080
+  transparente, mapa embebido, tabla de las 12 provincias no ganadas por el PP y
+  fuentes oficiales; sin «Caso de uso» ni enlaces relacionados en el pie.
