@@ -153,6 +153,10 @@ nueva `- [ ]` con el resto del trabajo. Nunca termines sin marcar la tarea que
 has completado ni con cambios sin commitear. Si no puedes completar nada
 verificable, no marques la tarea y explica en el resumen qué falta.
 
+**No marques una tarea que no esté terminada.** El loop ya no marcará tareas
+por ti cuando agotes los 120 pasos: si no la marcas tú, quedará pendiente para
+la siguiente ejecución (aunque el código parcial se conserve en la rama).
+
 ## REGLAS DE SEGURIDAD
 - No publiques secretos ni credenciales. No modifiques ficheros de auth.
 - No hagas operaciones destructivas (git push --force, rm -rf, borrar ramas).
