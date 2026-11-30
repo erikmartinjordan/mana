@@ -162,66 +162,6 @@ test('dense map downloads a real PDF while the interface stays responsive', asyn
   await expect(page.locator('#pdfx-modal')).toBeHidden({ timeout: 10_000 });
 });
 
-async function measureReal(page, throttle) {
-  const fs = require('fs');
-  const path = require('path');
-  const body = fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'maps', 'antenas-moviles-espana.geojson'), 'utf8');
-  await page.route(EXTERNAL, (r) => r.abort());
-  const cdp = await page.context().newCDPSession(page);
-  if (throttle) await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.route('**/__antenas.geojson', (r) => r.fulfill({ status: 200, contentType: 'application/json', body }));
-  await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
-  await page.addStyleTag({ url: '/css/pdf-export.css' });
-  await page.evaluate(async () => {
-    window.trackEvent = () => {};
-    window.LANG = 'es';
-    window.getProjectName = () => 'Antenas';
-    window.map = { getBounds: () => ({ getWest: () => -10, getEast: () => 5, getSouth: () => 35, getNorth: () => 44 }) };
-    const geo = await (await fetch('/__antenas.geojson')).json();
-    window.getEnrichedGeoJSON = () => geo;
-  });
-  await page.addScriptTag({ url: '/js/pdf-export.js' });
-  await page.evaluate(() => {
-    window.__long = [];
-    try {
-      new PerformanceObserver((list) => list.getEntries().forEach((e) => window.__long.push({ s: Math.round(e.startTime), d: Math.round(e.duration) }))).observe({ entryTypes: ['longtask'] });
-    } catch (e) {}
-  });
-  const t1 = Date.now();
-  await page.evaluate(() => window.openPdfExport());
-  await expect(page.locator('#pdfx-preview img')).toHaveCount(1, { timeout: 30000 });
-  const visibleMs = await page.evaluate(() => new Promise((resolve) => {
-    const img = document.querySelector('#pdfx-preview img');
-    const s = performance.now();
-    const done = () => requestAnimationFrame(() => resolve({ waitMs: performance.now() - s, natural: img.naturalWidth }));
-    if (img.complete && img.naturalWidth) return done();
-    img.addEventListener('load', done, { once: true });
-    setTimeout(done, 8000);
-  }));
-  console.log('throttle', throttle, 'open+img', Date.now() - t1, JSON.stringify(visibleMs));
-  console.log('longtasks', JSON.stringify(await page.evaluate(() => window.__long)));
-  await expect.poll(async () => (await page.evaluate(() => JSON.parse(JSON.stringify(window.ManaPdfExport._debug.last)))).detailRendered, { timeout: 60000 }).toBe(true);
-  const dbg = await page.evaluate(() => JSON.parse(JSON.stringify(window.ManaPdfExport._debug.last)));
-  console.log('debug', JSON.stringify({ firstPaintMs: dbg.firstPaintMs, previewCost: dbg.previewCost, fastBytes: dbg.fastBytes, detailCost: dbg.detailCost, detailBytes: dbg.detailBytes }));
-  await page.evaluate(() => {
-    window.__lag = { max: 0, last: performance.now(), n: 0 };
-    window.__lagTimer = setInterval(() => {
-      const now = performance.now();
-      const d = now - window.__lag.last;
-      if (d > window.__lag.max) window.__lag.max = d;
-      window.__lag.last = now;
-      window.__lag.n++;
-    }, 50);
-  });
-  const dl = page.waitForEvent('download', { timeout: 90000 });
-  const t2 = Date.now();
-  await page.locator('#pdfx-download').click();
-  const d = await dl;
-  console.log('download ms', Date.now() - t2, d.suggestedFilename());
-  console.log('lag', JSON.stringify(await page.evaluate(() => { clearInterval(window.__lagTimer); return { max: Math.round(window.__lag.max), n: window.__lag.n }; })));
-  console.log('build', JSON.stringify(await page.evaluate(() => { const d = window.ManaPdfExport._debug.last; return { buildMs: d.buildMs, buildBytes: d.buildBytes, rasterMs: d.rasterMs, canvasPoints: d.canvasPoints, overlayMs: d.overlayMs, encodeMs: d.encodeMs, jpegWorker: d.jpegWorker, bitmapMs: d.bitmapMs, transferMs: d.transferMs }; })));
-}
-
-test('MEASURE real antenas mobile', async ({ page }) => { await measureReal(page, 4); });
-test('MEASURE real antenas desktop', async ({ page }) => { await measureReal(page, 0); });
+// La medición manual con antenas-moviles-espana se usó para validar el
+// rendimiento durante el desarrollo. Se retira para no dejar tests sin
+// aserciones ni ruido de consola en la suite de predeploy.
