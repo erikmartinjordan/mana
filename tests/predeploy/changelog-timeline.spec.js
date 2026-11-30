@@ -114,18 +114,28 @@ test('changelog expansion is keyboard accessible and honours reduced motion', as
   expect(await hiddenFlags(page)).toEqual([false, false]);
 });
 
-test('changelog labels follow the page language, not the stored one', async ({ page }) => {
-  // La página es solo española: una preferencia EN guardada en otra página no
-  // debe dejar el botón en inglés sobre un historial en español.
+test('changelog labels follow the page language', async ({ page }) => {
+  // La interfaz del changelog se traduce con i18n.js; el botón debe usar el
+  // mismo idioma que la página, también al cambiar de idioma sin recargar.
   await page.addInitScript(() => localStorage.setItem('mana-lang', 'en'));
   await page.goto('/changelog/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
   const button = page.locator('#timeline-more');
-  await expect(button).toContainText('Ver más');
-  await expect(button).toHaveAttribute('aria-label', 'Ver las entradas anteriores a los últimos 7 días');
+  await expect(button).toBeVisible();
+  await expect(button).toContainText('Show more');
+  await expect(button).toHaveAttribute('aria-label', 'Show entries older than the last 7 days');
 
   await button.click();
+  await expect(button).toContainText('Show less');
+
+  await page.locator('#lang-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(button).toContainText('Ver menos');
+
+  await page.locator('#lang-btn').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(button).toContainText('Show less');
 });
 
 test('changelog keeps the full history in the static HTML for SEO and no-JS users', () => {

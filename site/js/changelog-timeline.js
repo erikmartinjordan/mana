@@ -33,12 +33,13 @@
   };
 
   function getLang() {
-    // El changelog solo existe en español (no hay /en/changelog/), así que el
-    // idioma lo manda la ruta: /en es la única versión inglesa. No se usa
-    // localStorage['mana-lang'] (quien hubiera elegido inglés en otra página
-    // veía «Show more» sobre un historial en español) ni el atributo
-    // <html lang>, porque i18n.js lo reescribe con la preferencia guardada
-    // aunque el historial siga en español.
+    // i18n.js fija el idioma de la interfaz en <html lang> y lo actualiza con
+    // `mana:langchange`. Las etiquetas de fecha del historial siguen en
+    // español porque el contenido se genera así, pero el control debe hablar
+    // el mismo idioma que la página (navbar, footer y botón).
+    var lang = (document.documentElement.getAttribute('lang') || '').toLowerCase();
+    if (lang.indexOf('en') === 0) return 'en';
+    if (lang.indexOf('es') === 0) return 'es';
     if (window.location.pathname.indexOf('/en/') === 0 || window.location.pathname === '/en') return 'en';
     return 'es';
   }
