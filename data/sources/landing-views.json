@@ -16,7 +16,7 @@
     "daily-steps-world": 6,
     "electricity-access-world": 8,
     "fertility-rate-world": 2,
-    "ganador-provincia-29n-espana": 0,
+    "ganador-provincia-29n-espana": 9,
     "gdp-per-capita-world": 5,
     "gini-index-world": 53,
     "happiness-index-world": 3,
@@ -56,7 +56,7 @@
     "tourism-arrivals-world": 92,
     "unemployment-world": 15,
     "urban-population-world": 4,
-    "voto-exterior-espana": 0,
+    "voto-exterior-espana": 1,
     "water-sanitation-access-world": 1,
     "women-in-parliament-world": 5,
     "worst-wildfires-world": 33
