@@ -1,5 +1,26 @@
 [
   {
+    "date": "2026-11-30",
+    "event": "Informe mensual de noviembre de 2026: 722 sesiones externas (+124,9 % frente a octubre), 970 internas de pruebas, 58 mapas publicados y 7.187 geometrías. Todo el incremento neto llega por el directo, cuatro países de centros de datos suman 158 sesiones y España y México caen casi a la mitad; News sube al 30,5 % del tráfico externo.",
+    "type": "report",
+    "mapSlug": null,
+    "sourceUrls": [],
+    "translations": {
+      "es": {
+        "slug": "estado-mana-maps-noviembre-2026",
+        "url": "/news/estado-mana-maps-noviembre-2026/",
+        "title": "El tráfico externo sube un 125 % sin ganar audiencia",
+        "description": "Noviembre cierra con 722 sesiones externas (+124,9 %), pero el directo y cuatro países de centros de datos explican el salto. News sube al 30,5 % del tráfico."
+      },
+      "en": {
+        "slug": "mana-maps-state-november-2026",
+        "url": "/en/news/mana-maps-state-november-2026/",
+        "title": "External traffic rises 125% without gaining an audience",
+        "description": "November closes with 722 external sessions (+124.9%), but direct traffic and four data-centre countries explain the jump. News rises to 30.5% of external traffic."
+      }
+    }
+  },
+  {
     "date": "2026-11-29",
     "event": "El Ministerio de Vivienda y Agenda Urbana anunció el 27 de noviembre de 2026 la cuarta convocatoria del Portal de CASA 47: 312 viviendas de alquiler asequible en seis comunidades autónomas (Illes Balears 12, Castilla-La Mancha 15, Catalunya 60, Comunitat Valenciana 84, Galicia 113 y Región de Murcia 28), que elevan a 1.561 las casas ofertadas desde la primera tanda. El plazo de inscripción va del 27 de noviembre al 20 de enero y la asignación se resuelve por sorteo ante notario. Contrato de hasta 75 años (14 de alquiler inicial y prórrogas automáticas de 7); renta fijada sobre el tope autonómico y nunca superior al 30% de la renta media del municipio; requisitos de no tener vivienda en propiedad e ingresos de 2 a 7,5 veces el IPREM. Por provincia: Guadalajara 8 y Toledo 7; Barcelona 17, Girona 19, Lleida 1 y Tarragona 23; Valencia 38, Castellón 23 y Alicante 23; A Coruña 105, Pontevedra 7 y Lugo 1. Rentas: Baleares 440-1.012 euros (46-108 m²), Castilla-La Mancha 350-834 (39-111 m²), Catalunya 350-1.138 (36-158 m²), Comunitat Valenciana 350-1.066 (41-178 m²), Galicia desde 350 (35-140 m²) y Murcia 433-865 (52-146 m²). Contexto del mapa (ETDP, 2026 T2): Illes Balears 3.980,8 euros/m² (+13,1% anual), segunda provincia más cara tras Madrid (4.089,6; +12,6%); Pontevedra 1.825,8, A Coruña 1.749,5, Lugo 1.173,4; mediana de las 52 provincias 1.612,8 (cálculo propio); Barcelona 3.204,2, Girona 2.162,8, Tarragona 1.817,9 y Lleida 1.276,5. Cuotas sobre las 312 casas: Galicia 36,2%, Comunitat Valenciana 26,9%, Catalunya 19,2%, Murcia 9,0%, Castilla-La Mancha 4,8% e Illes Balears 3,8%.",
     "type": "news",
