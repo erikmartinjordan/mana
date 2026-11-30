@@ -168,9 +168,21 @@
     var l = Math.max(-WORLD_MAX, Math.min(WORLD_MAX, lat));
     return Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)) * DEG;
   }
+  // Los GeoJSON importados pueden traer colores que no son válidos (`fill`
+  // vacío en el SVG los pinta en negro). Se valida cada candidato y se cae al
+  // color de marca; así un `_manaColor` roto no oculta un `color` correcto.
+  function sanitizeColor(value, fallback) {
+    if (typeof value !== 'string') return fallback;
+    var s = value.trim();
+    if (!s || s.length > 64 || /[<>"'&;{}]/.test(s)) return fallback;
+    try {
+      if (typeof CSS !== 'undefined' && CSS.supports) return CSS.supports('color', s) ? s : fallback;
+    } catch (e) { /* navegadores sin CSS.supports */ }
+    return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(s) ? s : fallback;
+  }
   function featureColor(f) {
-    var p = f.properties || {};
-    return p._manaColor || p.color || ACC;
+    var p = (f && f.properties) || {};
+    return sanitizeColor(p._manaColor, null) || sanitizeColor(p.color, null) || ACC;
   }
   function featureOpacity(f) {
     var p = f.properties || {};
@@ -222,6 +234,173 @@
   }
   function intersects(a, b) {
     return a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
+  }
+  // Un único punto (o una geometría de área nula) produce minX === maxX y
+  // `validBounds` lo rechaza: el mapa salía «Sin vista previa» y el PDF en
+  // blanco. Se da un encuadre mínimo alrededor del centro.
+  var MIN_SPAN = 0.25;
+  function fitBounds(b) {
+    if (!b || !isFinite(b.minX) || !isFinite(b.maxX) || !isFinite(b.minY) || !isFinite(b.maxY)) return null;
+    var out = { minX: b.minX, maxX: b.maxX, minY: b.minY, maxY: b.maxY };
+    if (out.maxX - out.minX < MIN_SPAN) {
+      var cx = (out.minX + out.maxX) / 2;
+      out.minX = cx - MIN_SPAN / 2;
+      out.maxX = cx + MIN_SPAN / 2;
+    }
+    if (out.maxY - out.minY < MIN_SPAN) {
+      var cy = (out.minY + out.maxY) / 2;
+      out.minY = cy - MIN_SPAN / 2;
+      out.maxY = cy + MIN_SPAN / 2;
+    }
+    out.minX = Math.max(-180, out.minX);
+    out.maxX = Math.min(180, out.maxX);
+    out.minY = Math.max(-180, out.minY);
+    out.maxY = Math.min(180, out.maxY);
+    return validBounds(out) ? out : b;
+  }
+
+  // ── Robustez de datos de entrada ──
+  // Un GeoJSON importado puede traer coordenadas fuera de rango, colores
+  // inválidos, capas ocultas o etiquetas a medio configurar. Se limpia una
+  // sola vez, se cuentan las correcciones y la exportación avisa en el pie.
+  function validCoord(c) {
+    return Array.isArray(c) && c.length >= 2 &&
+      typeof c[0] === 'number' && typeof c[1] === 'number' &&
+      isFinite(c[0]) && isFinite(c[1]) &&
+      Math.abs(c[0]) <= 180 && Math.abs(c[1]) <= 90;
+  }
+  function sanitizeRing(ring, issues) {
+    if (!Array.isArray(ring)) { issues.invalidCoords++; return null; }
+    var out = [];
+    for (var i = 0; i < ring.length; i++) {
+      if (validCoord(ring[i])) out.push(ring[i]);
+      else issues.invalidCoords++;
+    }
+    return out.length >= 3 ? out : null;
+  }
+  function sanitizeLine(line, issues) {
+    var segments = [], current = [];
+    if (!Array.isArray(line)) { issues.invalidCoords++; return segments; }
+    for (var i = 0; i < line.length; i++) {
+      if (validCoord(line[i])) {
+        current.push(line[i]);
+      } else {
+        issues.invalidCoords++;
+        if (current.length >= 2) segments.push(current);
+        current = [];
+      }
+    }
+    if (current.length >= 2) segments.push(current);
+    return segments;
+  }
+  function sanitizeGeometry(g, issues) {
+    if (!g || typeof g !== 'object' || typeof g.type !== 'string') return null;
+    var t = g.type, c = g.coordinates;
+    if (t === 'Point') {
+      if (validCoord(c)) return { type: 'Point', coordinates: c };
+      issues.invalidCoords++;
+      return null;
+    }
+    if (t === 'MultiPoint') {
+      var pts = Array.isArray(c) ? c.filter(validCoord) : [];
+      issues.invalidCoords += (Array.isArray(c) ? c.length : 0) - pts.length;
+      return pts.length ? { type: 'MultiPoint', coordinates: pts } : null;
+    }
+    if (t === 'LineString') {
+      var segs = sanitizeLine(c, issues);
+      if (!segs.length) return null;
+      return segs.length === 1
+        ? { type: 'LineString', coordinates: segs[0] }
+        : { type: 'MultiLineString', coordinates: segs };
+    }
+    if (t === 'MultiLineString') {
+      var allSegs = [];
+      (Array.isArray(c) ? c : []).forEach(function (line) {
+        allSegs = allSegs.concat(sanitizeLine(line, issues));
+      });
+      return allSegs.length ? { type: 'MultiLineString', coordinates: allSegs } : null;
+    }
+    if (t === 'Polygon') {
+      if (!Array.isArray(c) || !c.length) return null;
+      var rings = [];
+      for (var i = 0; i < c.length; i++) {
+        var ring = sanitizeRing(c[i], issues);
+        // El anillo exterior manda: sin él la feature no representa nada.
+        if (i === 0 && !ring) return null;
+        if (ring) rings.push(ring);
+      }
+      return rings.length ? { type: 'Polygon', coordinates: rings } : null;
+    }
+    if (t === 'MultiPolygon') {
+      var polys = [];
+      (Array.isArray(c) ? c : []).forEach(function (poly) {
+        if (!Array.isArray(poly) || !poly.length) return;
+        var pr = [];
+        for (var j = 0; j < poly.length; j++) {
+          var r = sanitizeRing(poly[j], issues);
+          if (j === 0 && !r) return;
+          if (r) pr.push(r);
+        }
+        if (pr.length) polys.push(pr);
+      });
+      return polys.length ? { type: 'MultiPolygon', coordinates: polys } : null;
+    }
+    return null;
+  }
+  function sanitizeFeature(f, issues) {
+    if (!f || typeof f !== 'object') { issues.invalidGeometry++; return null; }
+    issues.total++;
+    var p = (f.properties && typeof f.properties === 'object' && !Array.isArray(f.properties)) ? f.properties : {};
+    if (p._manaGroupHidden) { issues.hidden++; return null; }
+    var geometry = sanitizeGeometry(f.geometry, issues);
+    if (!geometry) { issues.invalidGeometry++; return null; }
+    if (p._manaColor != null && !sanitizeColor(p._manaColor, null)) issues.invalidColors++;
+    else if (p._manaColor == null && p.color != null && !sanitizeColor(p.color, null)) issues.invalidColors++;
+    if (!p._manaLabelStyle || typeof p._manaLabelStyle !== 'object') issues.missingLabelStyle++;
+    if (p._manaGroupId || p._manaGroupName) issues.grouped++;
+    if (!p._manaName && !p.name) issues.missingName++;
+    return { type: 'Feature', properties: p, geometry: geometry };
+  }
+  function sanitizeGeo(geo) {
+    var issues = {
+      total: 0, hidden: 0, invalidGeometry: 0, invalidCoords: 0,
+      invalidColors: 0, missingLabelStyle: 0, missingName: 0, grouped: 0
+    };
+    var features = [];
+    ((geo && Array.isArray(geo.features)) ? geo.features : []).forEach(function (f) {
+      var clean = sanitizeFeature(f, issues);
+      if (clean) features.push(clean);
+    });
+    return { geo: { type: 'FeatureCollection', features: features }, issues: issues };
+  }
+  function dataWarningMessage(issues) {
+    if (!issues) return '';
+    var parts = [];
+    if (issues.hidden) parts.push(tr(issues.hidden + (issues.hidden === 1 ? ' elemento oculto no se exporta' : ' elementos ocultos no se exportan'),
+      issues.hidden + (issues.hidden === 1 ? ' hidden item is not exported' : ' hidden items are not exported')));
+    if (issues.invalidCoords) parts.push(tr(issues.invalidCoords + (issues.invalidCoords === 1 ? ' coordenada fuera de rango omitida' : ' coordenadas fuera de rango omitidas'),
+      issues.invalidCoords + (issues.invalidCoords === 1 ? ' out-of-range coordinate skipped' : ' out-of-range coordinates skipped')));
+    if (issues.invalidGeometry) parts.push(tr(issues.invalidGeometry + (issues.invalidGeometry === 1 ? ' elemento sin geometría válida omitido' : ' elementos sin geometría válida omitidos'),
+      issues.invalidGeometry + (issues.invalidGeometry === 1 ? ' item without valid geometry skipped' : ' items without valid geometry skipped')));
+    if (issues.invalidColors) parts.push(tr(issues.invalidColors + (issues.invalidColors === 1 ? ' color inválido corregido' : ' colores inválidos corregidos'),
+      issues.invalidColors + (issues.invalidColors === 1 ? ' invalid color fixed' : ' invalid colors fixed')));
+    if (issues.missingLabelStyle) parts.push(tr(issues.missingLabelStyle + (issues.missingLabelStyle === 1 ? ' elemento sin estilo de etiqueta' : ' elementos sin estilo de etiqueta') + ' (se usan valores por defecto)',
+      issues.missingLabelStyle + (issues.missingLabelStyle === 1 ? ' item without label style' : ' items without label style') + ' (defaults used)'));
+    if (!parts.length) return '';
+    return tr('Datos corregidos: ', 'Data corrected: ') + parts.join(' · ');
+  }
+  function emptyDataMessage(ctx) {
+    var issues = (ctx && ctx.issues) || {};
+    if (issues.total && issues.hidden >= issues.total) {
+      return tr('Todas las capas están ocultas. Muéstralas en el editor para exportar.',
+        'All layers are hidden. Show them in the editor to export.');
+    }
+    if (!issues.total) return tr('El mapa no tiene elementos para exportar.', 'The map has no items to export.');
+    if (ctx && ctx.allFeats && ctx.allFeats.length) {
+      return tr('No hay elementos en este encuadre. Usa todo el mapa o cambia la zona.',
+        'There are no items in this frame. Use the whole map or change the area.');
+    }
+    return tr('No hay elementos visibles para exportar.', 'There are no visible items to export.');
   }
 
   // ── Muestreo para previews ──
@@ -410,7 +589,7 @@
 
   function renderMap(geo, rect, opts) {
     opts = opts || {};
-    var b = validBounds(opts.viewBounds) ? opts.viewBounds : bounds(geo);
+    var b = validBounds(opts.viewBounds) ? opts.viewBounds : fitBounds(bounds(geo));
     var clipId = 'pdfx-clip-' + (opts.id || 'map');
     var out = '<defs><clipPath id="' + clipId + '"><rect x="' + rect.x + '" y="' + rect.y + '" width="' + rect.w + '" height="' + rect.h + '" rx="' + (opts.radius || 0) + '"/></clipPath></defs>';
     out += '<g clip-path="url(#' + clipId + ')">';
@@ -559,6 +738,27 @@
     }
     return null;
   }
+  function fontWeight(value) {
+    if (typeof value === 'number' && isFinite(value)) {
+      return String(Math.max(100, Math.min(900, Math.round(value))));
+    }
+    var s = String(value == null ? '' : value).trim().toLowerCase();
+    return /^(normal|bold|bolder|lighter|[1-9]00)$/.test(s) ? s : '600';
+  }
+  // Un mapa importado puede no traer `_manaLabelStyle` o traerlo con tipos
+  // raros. Se normaliza aquí para que activar «Etiquetas» nunca falle ni meta
+  // valores inválidos en el SVG.
+  function labelStyle(raw) {
+    var st = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    return {
+      enabled: st.enabled === true || st.enabled === 'true',
+      fontSize: Number(st.fontSize),
+      fontWeight: fontWeight(st.fontWeight),
+      color: sanitizeColor(st.color, '#1e293b'),
+      haloColor: sanitizeColor(st.haloColor, '#ffffff'),
+      haloWidth: Number(st.haloWidth)
+    };
+  }
   function renderLabels(geo, p, rect, opts) {
     var cands = [];
     (geo.features || []).forEach(function (f, idx) {
@@ -566,10 +766,10 @@
       if (pr._manaGroupHidden) return;
       var g = f.geometry;
       var name = pr._manaName || pr.name;
-      if (!name) return;
+      if (!name || typeof name === 'object') return;
       var anchor = labelAnchor(g, p);
       if (!anchor) return;
-      var st = pr._manaLabelStyle || {};
+      var st = labelStyle(pr._manaLabelStyle);
       cands.push({
         name: String(name), anchor: anchor, style: st, order: idx,
         priority: (st.enabled ? 1000000 : 0) + (anchor.area || 0)
@@ -664,8 +864,9 @@
     return 'number';
   }
   function prettyGroup(f) {
-    var p = f.properties || {};
-    return p._manaGroupName || p.group || '';
+    var p = (f && f.properties) || {};
+    var name = p._manaGroupName || p.group || '';
+    return (typeof name === 'string' || typeof name === 'number') ? String(name).trim() : '';
   }
 
   function buildLegend(geo, feats, override) {
@@ -675,7 +876,7 @@
         kind: 'cat',
         title: li.legend.title || li.title || li.key || tr('Leyenda', 'Legend'),
         steps: li.legend.steps.map(function (s) {
-          return { label: (s && (s.label || s.v)) || '', color: (s && (s.c || s.color)) || ACC };
+          return { label: (s && (s.label || s.v)) || '', color: sanitizeColor(s && (s.c || s.color), ACC) };
         }).filter(function (s) { return !!s.label; })
       };
     }
@@ -808,9 +1009,10 @@
 
   function buildContext(viewBounds) {
     var pub = state.publicCtx;
-    var geo = (pub && pub.geo) ? pub.geo : ((typeof getEnrichedGeoJSON === 'function') ? getEnrichedGeoJSON() : null);
-    if (!geo || !Array.isArray(geo.features)) geo = { type: 'FeatureCollection', features: [] };
-    var allFeats = geo.features.filter(function (f) { return f && !((f.properties || {})._manaGroupHidden); });
+    var raw = (pub && pub.geo) ? pub.geo : ((typeof getEnrichedGeoJSON === 'function') ? getEnrichedGeoJSON() : null);
+    var clean = sanitizeGeo(raw);
+    var geo = clean.geo;
+    var allFeats = geo.features;
     var feats = allFeats;
     if (validBounds(viewBounds)) {
       feats = allFeats.filter(function (f) {
@@ -832,15 +1034,15 @@
       ? legend.title + ' · ' + stats.count + ' ' + tr('elementos', 'items')
       : stats.count + ' ' + tr('elementos', 'items') + ' · ' + date;
     var visibleGeo = { type: 'FeatureCollection', features: allFeats };
-    var b = validBounds(viewBounds) ? viewBounds : bounds(visibleGeo);
+    var b = validBounds(viewBounds) ? viewBounds : fitBounds(bounds(visibleGeo));
     var world = !!(b && (b.maxX - b.minX) > 300);
     var labelsEnabled = feats.some(function (f) {
       var st = (f.properties || {})._manaLabelStyle;
-      return !!(st && st.enabled);
+      return !!(st && typeof st === 'object' && st.enabled);
     });
     return {
       geo: visibleGeo, feats: feats, allFeats: allFeats, title: title, subtitle: subtitle,
-      legend: legend, stats: stats, rows: rows,
+      legend: legend, stats: stats, rows: rows, issues: clean.issues,
       source: source, date: date, world: world, labelsEnabled: labelsEnabled,
       viewBounds: validBounds(viewBounds) ? viewBounds : null
     };
@@ -1432,6 +1634,9 @@
     if (isCancelled(cancelled)) throw abortError();
     var ctx = state.ctx;
     if (!ctx) throw generationError('empty', tr('No hay mapa para exportar.', 'There is no map to export.'));
+    // Nunca generar un PDF en blanco: si el encuadre elegido no deja ningún
+    // elemento se explica y se ofrece volver al mapa completo.
+    if (!ctx.feats.length) throw generationError('empty', emptyDataMessage(ctx));
     var points = plainPointLayers(ctx.geo);
     var densePoints = points.count >= CANVAS_POINTS_MIN;
     var layout = null;
@@ -1655,6 +1860,7 @@
     // curso debe terminar con su propia copia, nunca leer estado liberado.
     var ctx = state.ctx;
     if (!ctx) throw generationError('empty', tr('No hay mapa para exportar.', 'There is no map to export.'));
+    if (!ctx.feats.length) throw generationError('empty', emptyDataMessage(ctx));
     var points = plainPointLayers(ctx.geo);
     var densePoints = points.count >= CANVAS_POINTS_MIN;
     var layout = null;
@@ -2027,10 +2233,12 @@
     if (frame === 'region') { openRegionPicker(); return; }
     // Elegir otro encuadre estando en el selector equivale a descartarlo.
     dismissRegionPicker();
+    var viewError = false;
     if (frame === 'view') {
       var vb = currentMapViewBounds();
       if (!vb) {
         state.frame = 'fit';
+        viewError = true;
         setStatus(tr('No se pudo leer la vista actual; se usará todo el mapa.', 'Could not read the current view; using the whole map.'));
       } else {
         state.frame = 'view';
@@ -2041,6 +2249,8 @@
     }
     rebuildContextForFrame();
     updateFrameUI();
+    // Al volver de un encuadre vacío el aviso debe desaparecer.
+    if (!viewError) showDataStatus();
     track('pdf_frame', { frame: state.frame, requested: frame });
     renderPreview();
     renderThumbs();
@@ -2211,6 +2421,7 @@
     } : null;
     syncControls();
     rebuildContextForFrame();
+    showDataStatus();
     return true;
   }
   function openRegionPicker() {
@@ -2269,6 +2480,7 @@
     closeRegionPicker(false);
     rebuildContextForFrame();
     updateFrameUI();
+    showDataStatus();
     track('pdf_frame', { frame: 'region', requested: 'region' });
     renderPreview();
     renderThumbs();
@@ -2408,13 +2620,25 @@
     });
   }
 
-  function setStatus(msg, isError) {
+  function setStatus(msg, level) {
     var el = document.getElementById('pdfx-status');
     if (el) {
       el.textContent = msg || '';
-      el.classList.toggle('is-error', !!isError);
+      el.classList.toggle('is-error', level === true || level === 'error');
+      el.classList.toggle('is-warning', level === 'warning');
     }
     clearFallback();
+  }
+  // Aviso persistente de datos corregidos o de un encuadre sin elementos.
+  // Comparte el `role="status"` del pie, así que también se anuncia solo.
+  function showDataStatus() {
+    if (!state.ctx || state.busy) return;
+    if (!state.ctx.feats.length) {
+      setStatus(emptyDataMessage(state.ctx), 'warning');
+      return;
+    }
+    var warning = dataWarningMessage(state.ctx.issues);
+    setStatus(warning || '', warning ? 'warning' : '');
   }
   function clearFallback() {
     var el = document.getElementById('pdfx-fallback');
@@ -2427,6 +2651,7 @@
   // canvas ni de blob URLs, así que funciona incluso en Safari/iOS al límite).
   function fallbackMessage(e) {
     switch (e && e.code) {
+      case 'empty': return (e && e.message) || tr('No hay elementos para exportar en este encuadre.', 'There are no items to export in this frame.');
       case 'memory': return tr('El navegador se quedó sin memoria para esta resolución.', 'The browser ran out of memory at this resolution.');
       case 'canvas': return tr('El navegador no pudo crear el lienzo del PDF.', 'The browser could not create the PDF canvas.');
       case 'svg': return tr('No se pudo cargar la imagen del mapa.', 'The map image could not be loaded.');
@@ -2451,7 +2676,23 @@
     setStatus(fallbackMessage(e) + ' ' + tr('Prueba otra alternativa:', 'Try another option:'), true);
     var wrap = document.getElementById('pdfx-fallback');
     if (!wrap) return;
-    if (code !== 'svg' && code !== 'url' && code !== 'empty') {
+    // Un encuadre sin elementos no tiene PDF que reintentar: se ofrece volver
+    // al mapa completo, que es la alternativa útil.
+    if (code === 'empty') {
+      if (state.ctx && state.ctx.allFeats.length && state.frame !== 'fit') {
+        addFallbackButton(wrap, tr('Usar todo el mapa', 'Use the whole map'), function () {
+          state.frame = 'fit';
+          rebuildContextForFrame();
+          updateFrameUI();
+          showDataStatus();
+          renderPreview();
+          renderThumbs();
+        });
+      }
+      wrap.hidden = !wrap.children.length;
+      return;
+    }
+    if (code !== 'svg' && code !== 'url') {
       addFallbackButton(wrap, tr('Reintentar con menos resolución', 'Retry at lower resolution'), function () {
         onDownload(factor);
       });
@@ -2808,14 +3049,17 @@
     state.picker = null;
     state.pickerSnapshot = null;
     state.mapViewBounds = state.publicCtx ? publicViewBounds(state.publicCtx) : getMapViewBounds();
-    state.ctx = buildContext(null);
-    if (!state.ctx.feats.length) {
+    var initial = buildContext(null);
+    if (!initial.feats.length) {
+      var reason = initial.issues.hidden ? 'all-hidden' : (initial.issues.total ? 'no-visible-features' : 'no-features');
+      var message = emptyDataMessage(initial);
       state.ctx = null;
-      track('pdf_error', { stage: 'empty', template: 'none', frame: 'fit', reason: 'no-features' });
-      if (typeof showToast === 'function') showToast(tr('No hay elementos para exportar.', 'No elements to export.'), 'warning');
-      else if (typeof manaAlert === 'function') manaAlert(tr('No hay elementos para exportar.', 'No elements to export.'), 'warning');
+      track('pdf_error', { stage: 'empty', template: 'none', frame: 'fit', reason: reason });
+      if (typeof showToast === 'function') showToast(message, 'warning');
+      else if (typeof manaAlert === 'function') manaAlert(message, 'warning');
       return;
     }
+    state.ctx = initial;
     state.cache = {};
     state.template = 'dossier';
     state.includeLegend = true;
@@ -2837,7 +3081,7 @@
     // Re-sincroniza tarjetas y casillas con el estado recién reiniciado.
     syncControls(wrap);
     updateFrameUI();
-    setStatus('');
+    showDataStatus();
     track('pdf_open', {
       featureCount: featureBucket(state.ctx.feats.length),
       templates: TEMPLATES.length,
