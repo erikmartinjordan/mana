@@ -1,7 +1,7 @@
 ---
 description: Agente autonomo que implementa tareas del BACKLOG del repo
 mode: primary
-steps: 60
+steps: 120
 permission:
   question: deny
   read: allow
@@ -97,12 +97,15 @@ disponibles, la directiva escrita es suficiente.
 ## PROTOCOLO DE CADA EJECUCIÓN
 
 1. Lee `autopilot/monthly/current.md` si existe y está vigente. Lee
-   `BACKLOG.md`. Elige la PRIMERA tarea `- [ ]` alineada con `focus` y
-   `backlog_filter`. Si la primera no encaja, sigue buscando. Si ninguna encaja,
-   inserta al principio (justo después de la última `- [x]`) una tarea concreta
-   derivada de la prioridad 1 y ejecútala. Si no hay directiva, elige la primera
-   como antes. Si no hay ninguna tarea, termina sin cambiar nada más (el preflight mensual ya
-   puede haber actualizado la directiva).
+   `BACKLOG.md`. La tarea objetivo por defecto es la **PRIMERA `- [ ]`** del
+   BACKLOG. La directiva mensual sirve para ordenar y filtrar, pero no para
+   dejar tareas sin cerrar: si la primera es válida según `AGENTS.md`, ejecútala.
+   Solo puedes elegir otra si la primera contradice `AGENTS.md`, una decisión de
+   producto o la directiva; en ese caso **marca tú mismo la tarea elegida** en
+   `BACKLOG.md` (el loop no debe adivinar). Si ninguna tarea encaja, inserta al
+   principio (justo después de la última `- [x]`) una tarea concreta derivada de
+   la prioridad 1 y ejecútala. Si no hay ninguna tarea, termina sin cambiar nada
+   más (el preflight mensual ya puede haber actualizado la directiva).
    Si la directiva dice pausar la producción de mapas, no elijas tareas de
    mapmaker: prioriza medición, distribución o activación.
 2. Crea una rama de trabajo llamada autopilot/AAAAMMDD-slug (si no existe ya
@@ -126,6 +129,29 @@ disponibles, la directiva escrita es suficiente.
 11. Escribe un resumen de la sesion en ~/autopilot/logs/sessions/AAAAMMDD-HHMM.md
     si esa ruta existe en la maquina, con: tarea, cambios hechos, tests, PR url, notas y, si hubo, la directiva
     mensual con su fuente (`source`, `fallback`, prioridades).
+
+## PRESUPUESTO DE PASOS Y CIERRE OBLIGATORIO
+
+Tienes 120 pasos. El cierre es parte de la tarea, no un extra:
+
+- Pasos 1-10: leer directiva, BACKLOG y solo el código relevante. No explores el
+  repo entero ni repitas lecturas.
+- Pasos 11-80: implementar y ejecutar los tests del área afectada.
+- Pasos 81-100: dejar de añadir alcance. Ejecutar la suite completa
+  (`npx playwright test -c tests/predeploy/playwright.config.js`) y corregir
+  solo lo que hayas roto.
+- Pasos 101-120: cerrar sí o sí:
+  1. Marca la tarea en `BACKLOG.md`: `- [ ] X` -> `- [x] X (DD-MM)` con una nota
+     breve de lo hecho y de lo que quede pendiente.
+  2. Añade la entrada de changelog si el repo la tiene.
+  3. Revisa `git diff`, commitea con mensaje convencional y haz push de la rama.
+  4. Escribe el resumen de la sesión.
+
+Si una tarea no cabe en el presupuesto, **reduce el alcance**: completa un primer
+entregable verificable, márcalo como hecho y añade inmediatamente después una
+nueva `- [ ]` con el resto del trabajo. Nunca termines sin marcar la tarea que
+has completado ni con cambios sin commitear. Si no puedes completar nada
+verificable, no marques la tarea y explica en el resumen qué falta.
 
 ## REGLAS DE SEGURIDAD
 - No publiques secretos ni credenciales. No modifiques ficheros de auth.
