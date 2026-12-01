@@ -1,57 +1,61 @@
 ---
-month: 2026-11
-source: autopilot/reports/monthly/2026-10.md
+month: 2026-12
+source: autopilot/reports/monthly/2026-11.md
 fallback: false
 status: active
-updated: 2026-11-03
+updated: 2026-12-01
 ---
 
-# Directiva mensual — 2026-11
+# Directiva mensual — 2026-12
 
 ## Foco
 
-1. **Distribución antes que catálogo.** Pausar los mapas nuevos hasta el 15 de
-   noviembre y trabajar landings, OG cards y enlaces internos de los 8 mapas con
-   cero visitas. Métrica: 0 mapas con cero visitas y ≥600 visitas acumuladas a
-   mapas (desde 436).
-2. **Capturar búsqueda.** Optimizar las 10 landings con más impresiones y
-   enlazarlas desde News y desde las fichas de mapas relacionados. Métrica: ≥100
-   sesiones externas de buscadores (desde 56) y Bing por debajo del 70% de la
-   búsqueda.
-3. **Activar el embudo mapa→cuenta.** CTA de guardado en el visor y un caso de
-   uso por pieza de News. Métrica: ≥6 signups (desde 2) y ≥30 shares (desde 17).
+1. **Higiene de la medición.** El +124,9 % de noviembre es todo directo (561 de
+   722 sesiones) con geografía e idioma que no cuadran; hay que separar tráfico
+   humano de centros de datos y automatizado (ASN y user-agent) y comprobar por
+   qué `share` cayó a 0 tras 17 en octubre. Métrica: directo por debajo del 60 %
+   de las sesiones externas y `share` > 0 en la primera semana del mes.
+2. **News → mapa.** News es la única señal atribuible (220 sesiones externas,
+   30,5 % del tráfico), pero no se mide qué hace el lector después: falta un
+   evento de clic artículo→mapa y un CTA de mapa en cada pieza. Métrica:
+   ≥120 `mapview` (desde 86) y ≥8 % de conversión artículo→mapa.
+3. **Capturar búsqueda.** Buscadores sube solo de 56 a 60 y Bing sigue en el
+   73,3 % del tráfico de búsqueda. Optimizar las 10 landings con más impresiones
+   y enlazarlas desde News y desde las fichas de mapas relacionados. Métrica:
+   ≥100 sesiones de buscadores (desde 60) y Bing por debajo del 65 %.
 
 ## Instrucciones por rol
 
-- **ideator:** proponer cinco acciones de distribución y tres temas de News
-  atados a mapas con visitas, no mapas nuevos. Evitar cualquier idea que dependa
-  de abrir mercados por país (la muestra de 314 sesiones externas no lo permite)
-  y evitar propuestas de catálogo hasta el 15-11.
-- **mapmaker:** pausar la producción nueva dos semanas. Auditar los 8 mapas con
-  cero visitas (metadata, leyenda, OG, enlaces internos) y corregir el único mapa
-  sin `legendKey`; priorizar tareas de leyenda, metadata y coherencia de datos
-  de mapas ya publicados.
-- **blogger:** una pieza diaria, siempre con un mapa ya publicado y enlace a la
-  galería. Priorizar ángulos de búsqueda y Reddit (Bing 38/56 y
-  Reddit 23/30 son la única señal); no repetir mapas de los últimos 14 días ni
-  usar el informe en la deduplicación.
-- **reviewer:** vigilar que ningún texto mezcle sesiones internas y externas,
-  que toda cifra proceda del JSON de métricas y que no se publiquen mapas sin
-  fuente, fecha o leyenda. Rechazar diffs que re-habiliten `.card-desc` o
-  `.meta-source` en la galería (decisión de producto).
+- **ideator:** proponer primero tres acciones de medición (user-agent, ASN y
+  evento de clic artículo→mapa) antes que cualquier idea de captación. Evitar
+  cualquier plan apoyado en el volumen de noviembre o en abrir mercados por país:
+  la geografía del mes no es fiable.
+- **mapmaker:** no ampliar catálogo por el pico. Cerrar el único mapa con cero
+  visitas y revisar leyenda, OG y metadata de los cinco mapas con menos tráfico;
+  todo trabajo de mapa nuevo queda supeditado a que exista una tarea explícita y
+  a que la medición esté arreglada.
+- **blogger:** mantener una pieza diaria con un mapa ya publicado y enlace a la
+  galería. Priorizar tecnología, economía, bolsa e IA, registrar `format` y
+  `topic` para la rotación y añadir en el cuerpo del artículo un CTA de mapa
+  medible (nunca dentro del pie `footer-cta-dark`, que solo lleva su CTA).
+- **reviewer:** rechazar cualquier texto que presente el +124,9 % como
+  crecimiento sin la salvedad del tráfico directo, y cualquier cifra que no
+  proceda del JSON de métricas. Vigilar que no vuelvan el bloque de mapas
+  relacionados en el pie de News, el «Caso de uso», el índice de mapas ni
+  `.card-desc`/`.meta-source` visibles en la galería.
 
 ## Filtro de BACKLOG
 
-- Priorizar: leyenda (`legendKey`/`legendTitle`/`legendFormat`), metadata y
-  higiene de datos, landings y OG cards de mapas existentes, enlaces internos,
-  JSON-LD, sitemap, auditorías (`audit-gallery-quality.js`), medición,
-  distribución y activación.
-- Evitar: mapas nuevos y cualquier tarea de catálogo que amplíe la galería
-  (incluida `housing-price-spain`) hasta el 15-11; cambios de producto que
-  contradigan `AGENTS.md` (descripciones/fuente visibles en tarjetas).
+- Priorizar: medición y analytics (eventos, user-agent, ASN, `share`),
+  instrumentación del clic artículo→mapa, CTA de mapa en News, landings y OG
+  cards de mapas existentes, enlaces internos, JSON-LD, sitemap, auditorías de
+  calidad y correcciones de datos/leyenda en mapas ya publicados.
+- Evitar: mapas nuevos y cualquier tarea que amplíe el catálogo por inercia,
+  cambios que reabran bloques retirados por decisión de producto y tareas de
+  captación basadas en el pico de noviembre.
 
 ## Métricas de éxito del mes
 
-- 0 mapas con cero visitas y ≥600 visitas acumuladas a mapas.
-- ≥100 sesiones externas de buscadores y Bing <70% del tráfico de búsqueda.
-- ≥6 signups y ≥30 shares desde mapas públicos.
+- Directo < 60 % de las sesiones externas y `share` > 0 en la primera semana.
+- ≥120 `mapview` y ≥8 % de conversión artículo→mapa.
+- ≥100 sesiones de buscadores y Bing < 65 % del tráfico de búsqueda.
