@@ -49,11 +49,19 @@
   mapa». `tests/predeploy/pdf-robustness.spec.js` cubre los seis casos, el punto
   único con PDF real y el fallback del encuadre vacío.
 
-- [ ] **Tests Playwright de la feature**. Cubrir abrir modal, cambiar plantilla,
+- [x] **Tests Playwright de la feature**. Cubrir abrir modal, cambiar plantilla,
   alternar Leyenda/Etiquetas/Tabla, aplicar Región, usar Vista actual, descargar
   y comprobar nombre y tamaño >0. Incluir 0/1 feature, puntos con emoji,
   polígonos, mapa oculto y cancelación. Criterio: regresión en
-  `tests/predeploy/` sin depender de Firestore real.
+  `tests/predeploy/` sin depender de Firestore real. (01-12) —
+  `tests/predeploy/pdf-feature-flow.spec.js` recorre el estudio completo (abrir,
+  cambiar a Atlas, alternar Leyenda/Tabla/Etiquetas, aplicar Región, Vista
+  actual y descargar un PDF real con nombre `-mana-maps.pdf` y >10 KB) y añade
+  un mapa mixto de polígonos y puntos con emoji (`emoji_mountain`/`emoji_home`)
+  que conserva los iconos con y sin etiquetas. Los casos de 0/1 feature, capas
+  ocultas y cancelación ya estaban cubiertos por `pdf-robustness.spec.js`,
+  `pdf-modal-cleanup.spec.js` y `pdf-fallbacks.spec.js`; todo funciona con
+  dobles de Leaflet y las CDN abortadas, sin Firestore.
 
 - [ ] **Plantillas base de alta precisión: países, continentes y ciudades (3
   mapas)**. Crear tres plantillas editables desde «Empieza con una plantilla»,
