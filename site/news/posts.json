@@ -1,7 +1,7 @@
 [
   {
     "date": "2026-12-01",
-    "event": "Adobe prevé entre 15.200 y 15.700 millones de dólares de gasto online en EE. UU. el Cyber Monday de 2026, el primer día por encima de los 15.000 millones (entre un 7 % y un 10 % más que en 2025). El Black Friday cerró con 13.100 millones y Acción de Gracias superó los 7.000. El mapa de usuarios de internet (Banco Mundial, IT.NET.USER.ZS 2024) da 94,7 % en EE. UU., una mediana de 81,5 % en los 199 países con dato, 50 países por debajo del 50 % de penetración y 26 por encima del 95 %.",
+    "event": "Adobe calculaba entre 15.200 y 15.700 millones de dólares de gasto online en EE. UU. para el Cyber Monday de 2026, que aspiraba a ser el primer día por encima de los 15.000 millones (entre un 7 % y un 10 % más que en 2025). El Black Friday cerró con 13.100 millones y Acción de Gracias superó los 7.000. El mapa de usuarios de internet (Banco Mundial, IT.NET.USER.ZS 2024) da 94,7 % en EE. UU., una mediana de 81,5 % en los 199 países con dato, 50 países por debajo del 50 % de penetración y 26 por encima del 95 %.",
     "type": "news",
     "format": "explicador",
     "topic": "economia",
@@ -15,14 +15,14 @@
       "es": {
         "slug": "record-cyber-monday-internet",
         "url": "/news/record-cyber-monday-internet/",
-        "title": "El récord del Cyber Monday se decide donde ya hay internet",
-        "description": "Adobe prevé entre 15.200 y 15.700 millones en compras online en EE. UU. el Cyber Monday. El mapa de usuarios de internet muestra dónde está el mercado."
+        "title": "El récord del Cyber Monday se decidió donde ya hay internet",
+        "description": "Adobe calculaba entre 15.200 y 15.700 millones en compras online en EE. UU. para el Cyber Monday de ayer. El mapa de usuarios de internet muestra dónde está el mercado."
       },
       "en": {
         "slug": "cyber-monday-record-internet",
         "url": "/en/news/cyber-monday-record-internet/",
-        "title": "The Cyber Monday record is decided where the internet already is",
-        "description": "Adobe expects $15.2bn to $15.7bn in US online spending this Cyber Monday. The map of internet users by country shows where that market is, and where it is not."
+        "title": "The Cyber Monday record was decided where the internet already is",
+        "description": "Adobe estimated $15.2bn to $15.7bn in US online spending for yesterday's Cyber Monday. The map of internet users by country shows where that market is, and where it is not."
       }
     }
   },
