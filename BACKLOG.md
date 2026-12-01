@@ -38,10 +38,16 @@
   `tests/predeploy/pdf-fallbacks.spec.js` cubre fallo de codificación, PNG y
   navegador sin blob URLs; `pdf-analytics` comprueba que el error no bloquea.
 
-- [ ] **Robustez de datos de entrada**: mapas con 0/1 feature, capas ocultas,
+- [x] **Robustez de datos de entrada**: mapas con 0/1 feature, capas ocultas,
   colores inválidos, coordenadas fuera de rango, features agrupadas y mapas
   importados sin `_manaLabelStyle`. Criterio: nunca se genera un PDF en blanco
-  sin explicación; se avisa y se ofrece un fallback.
+  sin explicación; se avisa y se ofrece un fallback. (01-12) —
+  `site/js/pdf-export.js` sanea una sola vez el GeoJSON (`sanitizeGeo`), descarta
+  capas ocultas, geometrías y coordenadas inválidas, corrige colores rotos y
+  avisa en el pie de lo corregido; un mapa sin elementos (o con todo oculto) no
+  abre el modal y explica el motivo, y un encuadre vacío ofrece «Usar todo el
+  mapa». `tests/predeploy/pdf-robustness.spec.js` cubre los seis casos, el punto
+  único con PDF real y el fallback del encuadre vacío.
 
 - [ ] **Tests Playwright de la feature**. Cubrir abrir modal, cambiar plantilla,
   alternar Leyenda/Etiquetas/Tabla, aplicar Región, usar Vista actual, descargar
