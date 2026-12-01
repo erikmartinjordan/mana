@@ -299,7 +299,7 @@ function buildReport(month, events, maps) {
     }));
 
   const eventNames = ['sessionstart', 'chatmessage', 'mapview', 'featuredrawn', 'export', 'share', 'signup', 'profile_created',
-    'pdf_open', 'pdf_template', 'pdf_frame', 'pdf_error'];
+    'pdf_open', 'pdf_template', 'pdf_frame', 'pdf_error', 'article_map_click'];
   const productEvents = Object.fromEntries(eventNames.map((name) => [name, {
     month: countEvents(monthEvents, name),
     previous_month: countEvents(prevEvents, name),
@@ -311,6 +311,16 @@ function buildReport(month, events, maps) {
   const newsSlugs = topCounts(newsMonth
     .filter((e) => paramsOf(e).contentType === 'news')
     .map((e) => paramsOf(e).slug || paramsOf(e).title || 'sin_slug'), 20);
+
+  // Clic artículo→mapa: el evento `article_map_click` que emite tracking.js en
+  // los artículos de News. La conversión se calcula sobre las sesiones
+  // externas en artículos, que es el denominador que usa el informe mensual.
+  const articleSessionsExternal = newsExternal.filter((e) => paramsOf(e).contentType === 'news').length;
+  const mapClicks = monthEvents.filter((e) => e.name === 'article_map_click');
+  const mapClicksWithArticle = mapClicks.filter((e) => paramsOf(e).slug);
+  const mapClickConversionPct = articleSessionsExternal
+    ? Math.round((mapClicksWithArticle.length / articleSessionsExternal) * 1000) / 10
+    : 0;
 
   const coverage = {
     sessions: monthSessions.length,
@@ -339,6 +349,7 @@ function buildReport(month, events, maps) {
       internal_filter: 'Excluye ciudades del entorno de desarrollo y referrers localhost/127.0.0.1.',
       attribution: 'Solo se atribuyen fuentes en sesiones externas con campo referrer.',
       location: 'Agregado por país; no se guardan IPs.',
+      article_map_conversion: 'Clics `article_map_click` divididos entre sesiones externas en artículos de News; un clic cuenta aunque la landing se abra en otra pestaña.',
       caveat: 'Cobertura parcial: no hay usuarios únicos ni duración de sesión.'
     },
     sessions: {
@@ -390,8 +401,14 @@ function buildReport(month, events, maps) {
       sessions_total: newsMonth.length,
       sessions_external: newsExternal.length,
       index_sessions_external: newsExternal.filter((e) => paramsOf(e).contentType === 'news_index').length,
-      article_sessions_external: newsExternal.filter((e) => paramsOf(e).contentType === 'news').length,
-      articles: newsSlugs
+      article_sessions_external: articleSessionsExternal,
+      articles: newsSlugs,
+      map_clicks: mapClicksWithArticle.length,
+      map_clicks_previous_month: prevEvents.filter((e) => e.name === 'article_map_click').length,
+      map_click_conversion_pct: mapClickConversionPct,
+      map_click_placements: topCounts(mapClicksWithArticle.map((e) => paramsOf(e).placement), 10),
+      map_click_targets: topCounts(mapClicksWithArticle.map((e) => paramsOf(e).target), 20),
+      map_click_articles: topCounts(mapClicksWithArticle.map((e) => paramsOf(e).slug), 20)
     },
     coverage
   };
@@ -437,6 +454,20 @@ function markdownSkeleton(report) {
   lines.push('|---|---:|---:|');
   for (const row of report.markets.countries.slice(0, 8)) lines.push(`| ${row.label || row.name} | ${row.count} | ${row.pct}% |`);
   lines.push('');
+  lines.push('## News → mapa');
+  lines.push('');
+  lines.push('| Métrica | Valor |');
+  lines.push('|---|---:|');
+  lines.push(`| Sesiones externas en artículos | ${report.news.article_sessions_external} |`);
+  lines.push(`| Clics artículo→mapa | ${report.news.map_clicks} (mes anterior: ${report.news.map_clicks_previous_month}) |`);
+  lines.push(`| Conversión artículo→mapa | ${report.news.map_click_conversion_pct}% |`);
+  lines.push('');
+  if (report.news.map_click_placements.length) {
+    lines.push('| Colocación del CTA | Clics |');
+    lines.push('|---|---:|');
+    for (const row of report.news.map_click_placements) lines.push(`| ${row.name} | ${row.count} |`);
+    lines.push('');
+  }
   lines.push('## Lectura');
   lines.push('');
   lines.push('<!-- 3-5 bullets con la interpretación. No repitas la tabla. -->');

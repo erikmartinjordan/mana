@@ -261,4 +261,93 @@
     var btn = document.getElementById('chat-send');
     if (btn) btn.onclick = window.sendMsg;
   }
+
+  // ── 5. Article → map clicks (News) ──
+  // News es la única señal de tráfico atribuible, pero hasta ahora no se sabía
+  // si el lector seguía al mapa: el informe mensual solo veía la visita a la
+  // landing y no podía calcular la conversión artículo→mapa. Este bloque mide
+  // el clic en cualquiera de los enlaces al mapa del artículo (ficha
+  // /gallery/<slug>/, visor /gallery/?slug=<slug> y pantalla completa
+  // /map/?gallery=<slug>), con el artículo, el destino, el tipo y la colocación
+  // del enlace. No viaja texto del artículo ni nada que identifique al lector.
+  (function () {
+    var root = document.documentElement;
+    if (!root || root.getAttribute('data-page-type') !== 'news') return;
+    var articleSlug = root.getAttribute('data-slug') || '';
+    if (!articleSlug) return;
+    var articleMap = root.getAttribute('data-map-slug') || '';
+    var articleLang = root.getAttribute('lang') || '';
+    var CANONICAL_HOSTS = /^(xn--maa-8ma\.com|www\.xn--maa-8ma\.com)$/i;
+
+    function optedOut() {
+      try { return localStorage.getItem('mana-notrack') === '1'; } catch (e) { return false; }
+    }
+
+    function isOwnUrl(url) {
+      if (url.origin === window.location.origin) return true;
+      // El CTA de «Pantalla completa» de los artículos apunta al dominio
+      // canónico en absoluto; en predeploy y previews el origen es otro y el
+      // clic también es artículo→mapa.
+      return CANONICAL_HOSTS.test(url.hostname);
+    }
+
+    // Solo cuentan los destinos que son el mapa del artículo o una ficha de
+    // mapa del sitio: la landing canónica, el visor de la galería y la
+    // pantalla completa del visor. `kind` permite separar las tres rutas.
+    function mapTarget(href) {
+      if (!href) return null;
+      var url;
+      try { url = new URL(href, window.location.href); } catch (e) { return null; }
+      if (!isOwnUrl(url)) return null;
+      var path = url.pathname.replace(/index\.html$/, '');
+      var slug = '';
+      var kind = '';
+      var landing = path.match(/^\/gallery\/([^/]+)\/$/);
+      if (landing) {
+        slug = landing[1];
+        kind = 'landing';
+      } else if (path === '/gallery/' || path === '/gallery') {
+        slug = url.searchParams.get('slug') || '';
+        kind = 'gallery_view';
+      } else if ((path === '/map/' || path === '/map') && url.searchParams.get('gallery')) {
+        slug = url.searchParams.get('gallery');
+        kind = 'map_view';
+      }
+      if (!slug) return null;
+      try { slug = decodeURIComponent(slug); } catch (e) {}
+      return { slug: slug, kind: kind };
+    }
+
+    // El mapa embebido (`.map-help`), el CTA del cuerpo, las fuentes y los
+    // enlaces repartidos por el texto permiten saber qué colocación convierte.
+    function placementFor(anchor) {
+      if (!anchor.closest) return 'body';
+      if (anchor.closest('.map-help') || anchor.closest('.map-embed')) return 'map_embed';
+      if (anchor.closest('.article-map-cta')) return 'body_cta';
+      if (anchor.closest('.sources')) return 'sources';
+      if (anchor.closest('.cta')) return 'cta';
+      return 'body';
+    }
+
+    document.addEventListener('click', function (event) {
+      var node = event.target;
+      var anchor = node && node.closest ? node.closest('a[href]') : null;
+      if (!anchor) return;
+      var target = mapTarget(anchor.getAttribute('href'));
+      if (!target) return;
+      if (optedOut()) return;
+      if (typeof window.trackEvent !== 'function') return;
+      try {
+        window.trackEvent('article_map_click', {
+          slug: articleSlug,
+          mapSlug: articleMap,
+          target: target.slug,
+          kind: target.kind,
+          placement: placementFor(anchor),
+          lang: articleLang,
+          matchesArticle: target.slug === articleMap
+        });
+      } catch (e) { /* medición best-effort */ }
+    }, true);
+  })();
 })();

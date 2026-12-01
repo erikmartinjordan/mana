@@ -73,4 +73,6 @@ node scripts/tools/monthly-report-metrics.js --month 2026-10
 - `scripts/tools/monthly-report-metrics.js` genera las métricas del informe
   mensual de News desde Firestore (sesiones externas, fuentes, mercados,
   catálogo y eventos de producto). Es la entrada determinista del agente
-  `blogger`; no recalcules esas cifras a mano.
+  `blogger`; no recalcules esas cifras a mano. Incluye la conversión
+  artículo→mapa (`article_map_click` / sesiones externas en artículos) y el
+  desglose por colocación del enlace y mapa de destino.

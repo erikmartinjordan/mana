@@ -431,3 +431,29 @@
   `spain-29n-election-province-winner` con ilustración pixel art 1080×1080
   transparente, mapa embebido, tabla de las 12 provincias no ganadas por el PP y
   fuentes oficiales; sin «Caso de uso» ni enlaces relacionados en el pie.
+
+- [x] **Medir el clic artículo→mapa en News y calcular la conversión**.
+  El informe de noviembre sabe cuántas sesiones llegan a un artículo, pero no si
+  el lector sigue al mapa: no existía ningún evento para el enlace del mapa
+  embebido, la pantalla completa ni los enlaces del cuerpo o las fuentes. Medir
+  el clic en todos los enlaces al mapa que ya lleva cada pieza (sin tocar el pie
+  `footer-cta-dark`, que solo lleva su CTA) y publicar la conversión en el JSON
+  del informe mensual, separando colocación y mapa de destino. Criterio: el clic
+  emite un evento anónimo con artículo, mapa, tipo de destino y colocación;
+  respeta el opt-out interno; el informe expone clics, mes anterior y
+  conversión; y hay regresión Playwright. (01-12) —
+  `site/js/tracking.js` emite `article_map_click` solo en artículos de News
+  (`data-page-type="news"`): `slug`, `mapSlug`, `target`, `kind`
+  (`landing`/`gallery_view`/`map_view`), `placement` (`map_embed`, `body`,
+  `sources`, `cta`, `body_cta`), `lang` y `matchesArticle`; cubre la ficha del
+  mapa, el visor, la pantalla completa y los enlaces del cuerpo sin texto ni
+  datos personales, y respeta `mana-notrack`. `monthly-report-metrics.js` añade
+  `news.map_clicks`, `map_clicks_previous_month`, `map_click_conversion_pct`
+  (clics / sesiones externas en artículos), `map_click_placements`,
+  `map_click_targets` y `map_click_articles`, lo documenta en `methodology` y lo
+  imprime en el esqueleto Markdown. `tests/predeploy/news-map-clicks.spec.js`
+  cubre payload, colocaciones, enlaces ajenos, índices, opt-out, artículo real y
+  el cálculo de conversión. Pendiente de la directiva 2026-12: revisar la
+  instrumentación de `share` y el filtrado por ASN/user-agent (prioridad 1) y la
+  copy del CTA; las plantillas base (mapas nuevos) quedan pospuestas por el
+  filtro mensual.
