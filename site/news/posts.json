@@ -1,5 +1,32 @@
 [
   {
+    "date": "2026-12-02",
+    "event": "El 1 de diciembre de 2026 Wall Street cerró en verde por tercera sesión consecutiva: el S&P 500 subió un 0,81 % hasta 7.404,20 puntos, el Nasdaq Composite un 1,31 % hasta 24.800,05 y el Dow Jones un 0,22 % hasta 50.935,33. El índice de semiconductores PHLX ganó un 4,7 %; Nvidia subió un 2,8 % (a un 34 % de su máximo de octubre), AMD un 8,4 % tras elegir Waymo sus procesadores, Cerebras un 17 % por su alianza con Nvidia y Anthropic más del 4 % hasta 110,76 dólares. El S&P 500 cotiza a unas 17 veces beneficios esperados, su múltiplo más bajo desde 2023, y sube cerca de un 8 % en 2026. Los operadores descuentan una subida de tipos de un cuarto de punto el 8-9 de diciembre (≈90 % según CME FedWatch). El mapa de sedes de laboratorios de IA (20 laboratorios, webs corporativas y Wikipedia, noviembre de 2026) los sitúa en 9 países y 14 ciudades: 8 en EE. UU. (40 %), 6 en la bahía de San Francisco, 4 en China y 4 en Europa.",
+    "type": "news",
+    "format": "noticia",
+    "topic": "bolsa",
+    "mapSlug": "ai-labs-headquarters",
+    "sourceUrls": [
+      "https://www.straitstimes.com/business/companies-markets/wall-st-ends-higher-as-bruised-ai-trade-steadies",
+      "https://english.news.cn/20261202/1a11ce1d94a9415b9220284b23925317/c.html",
+      "https://maña.com/map/?gallery=ai-labs-headquarters"
+    ],
+    "translations": {
+      "es": {
+        "slug": "rebote-ia-bolsa-laboratorios",
+        "url": "/news/rebote-ia-bolsa-laboratorios/",
+        "title": "La IA rebota en Bolsa y sus laboratorios caben en catorce ciudades",
+        "description": "El S&P 500 encadena su tercera subida y el Nasdaq gana un 1,31 % con Nvidia y AMD al frente. El mapa de sedes de laboratorios de IA: 20 en 9 países y 14 ciudades."
+      },
+      "en": {
+        "slug": "ai-rebound-fourteen-cities",
+        "url": "/en/news/ai-rebound-fourteen-cities/",
+        "title": "AI stocks rebound, and their labs fit into fourteen cities",
+        "description": "The S&P 500 posts a third straight gain and the Nasdaq adds 1.31% with Nvidia and AMD leading. The map of AI lab headquarters: 20 labs in 9 countries and 14 cities."
+      }
+    }
+  },
+  {
     "date": "2026-12-01",
     "event": "Adobe calculaba entre 15.200 y 15.700 millones de dólares de gasto online en EE. UU. para el Cyber Monday de 2026, que aspiraba a ser el primer día por encima de los 15.000 millones (entre un 7 % y un 10 % más que en 2025). El Black Friday cerró con 13.100 millones y Acción de Gracias superó los 7.000. El mapa de usuarios de internet (Banco Mundial, IT.NET.USER.ZS 2024) da 94,7 % en EE. UU., una mediana de 81,5 % en los 199 países con dato, 50 países por debajo del 50 % de penetración y 26 por encima del 95 %.",
     "type": "news",
