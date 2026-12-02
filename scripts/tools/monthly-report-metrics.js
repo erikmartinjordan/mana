@@ -56,6 +56,48 @@ const COUNTRY_LABELS = {
   Malaysia: 'Malasia'
 };
 
+// ── Calidad del tráfico ──────────────────────────────────────────────────
+// El +124,9 % de noviembre era casi todo «directo» y la geografía no cuadraba:
+// parte de esas sesiones son centros de datos, proxies o automatización. Se
+// clasifican con las señales que el propio evento ya trae (ASN/organización y
+// flags de ipwho.is, y el bloque `ua` derivado de tracking.js). Nunca hay IPs
+// ni user-agent completo. Los navegadores reales que llegan sin geolocalización
+// (ipwho.is caído) también cuentan como humanos: el UA es la señal.
+const DATACENTER_ASNS = new Set([
+  16509, 14618, 8987, 15169, 396982, 19527, 8075, 8068, 12076,
+  14061, 16276, 24940, 63949, 8001, 20473, 64515, 13335, 209242,
+  51167, 211252, 197540, 12876, 60781, 200651, 9009, 9002, 60068,
+  212238, 132203, 45090, 45102, 37963, 31898, 46606, 32244, 26347,
+  29802, 46844, 199524, 204601, 49434
+]);
+const DATACENTER_ORG_RE = /amazon (?:technologies|data services)|amazonaws|aws |google cloud|google llc|googleusercontent|microsoft azure|azure |digitalocean|ovh |ovh\.|hetzner|linode|akamai|cloudflare|vultr|choopa|contabo|leaseweb|oracle cloud|alibaba|aliyun|tencent|m247|datacamp|cdn77|fastly|netcup|scaleway|hostinger|hosting|data ?cent(?:er|re)|server ?farm|\bvpn\b|\bproxy\b|colocation/i;
+
+function locationOf(event) {
+  const p = paramsOf(event);
+  return p.location && typeof p.location === 'object' ? p.location : null;
+}
+
+function uaOf(event) {
+  const p = paramsOf(event);
+  return p.ua && typeof p.ua === 'object' ? p.ua : null;
+}
+
+// Devuelve `automated`, `datacenter`, `human` o `unclassified` (eventos
+// antiguos sin ASN ni UA: no se pueden separar, así que se informan aparte en
+// lugar de contarlos como lectores).
+function trafficKind(event) {
+  const loc = locationOf(event);
+  const ua = uaOf(event);
+  if (ua && (ua.webdriver === true || ua.headless === true)) return 'automated';
+  if (loc) {
+    if (loc.hosting === true || loc.proxy === true || loc.tor === true || loc.vpn === true) return 'datacenter';
+    if (loc.asn !== undefined && loc.asn !== null && DATACENTER_ASNS.has(Number(loc.asn))) return 'datacenter';
+    if (loc.org && DATACENTER_ORG_RE.test(String(loc.org))) return 'datacenter';
+  }
+  if ((loc && (loc.asn !== undefined || loc.org)) || ua) return 'human';
+  return 'unclassified';
+}
+
 function usage() {
   console.log(`Uso: node scripts/tools/monthly-report-metrics.js [--month YYYY-MM] [--out FILE] [--md-out FILE]\n\n  --month    Mes a analizar (por defecto, el mes anterior)\n  --out      Guarda el JSON en FILE\n  --md-out   Guarda un esqueleto Markdown en FILE\n  --help     Muestra esta ayuda`);
 }
@@ -243,6 +285,40 @@ function buildReport(month, events, maps) {
   const prevExternal = prevSessions.filter((e) => !isInternal(e));
   const prevInternal = prevSessions.filter(isInternal);
 
+  // Clasificación de tráfico (directiva 2026-12, prioridad 1). El denominador
+  // «humano estimado» quita bots y centros de datos; el reparto de fuentes y el
+  // % de directo se recalculan sobre él sin romper las claves históricas.
+  const externalKinds = external.map((e) => trafficKind(e));
+  const prevExternalKinds = prevExternal.map((e) => trafficKind(e));
+  const countKind = (kinds, kind) => kinds.filter((k) => k === kind).length;
+  const automatedCount = countKind(externalKinds, 'automated');
+  const datacenterCount = countKind(externalKinds, 'datacenter');
+  const unclassifiedCount = countKind(externalKinds, 'unclassified');
+  const humanVerifiedCount = countKind(externalKinds, 'human');
+  const suspectCount = automatedCount + datacenterCount;
+  const humanEstimatedCount = external.length - suspectCount;
+  const prevSuspectCount = countKind(prevExternalKinds, 'automated') + countKind(prevExternalKinds, 'datacenter');
+  const prevHumanEstimatedCount = prevExternal.length - prevSuspectCount;
+  const humanDeltaPct = prevHumanEstimatedCount
+    ? Math.round(((humanEstimatedCount - prevHumanEstimatedCount) / prevHumanEstimatedCount) * 1000) / 10
+    : null;
+
+  // Mismas categorías de fuente, pero solo con tráfico humano aceptado.
+  const humanSessions = external.filter((e, i) => externalKinds[i] !== 'automated' && externalKinds[i] !== 'datacenter');
+  const humanAttributable = humanSessions.filter((e) => 'referrer' in paramsOf(e));
+  const humanSourceCategories = topCounts(humanAttributable.map((e) => refCategory(paramsOf(e).referrer)), 10);
+  const humanDirectCount = humanAttributable.filter((e) => refCategory(paramsOf(e).referrer) === 'directo').length;
+  const humanSearchCount = humanAttributable.filter((e) => refCategory(paramsOf(e).referrer) === 'buscadores').length;
+
+  const automatedSessions = external.filter((e, i) => externalKinds[i] === 'automated');
+  const datacenterSessions = external.filter((e, i) => externalKinds[i] === 'datacenter');
+  const asnTop = topCounts(external.map((e) => {
+    const loc = locationOf(e);
+    if (!loc || loc.asn === undefined || loc.asn === null) return null;
+    return `AS${loc.asn}${loc.org ? ` ${loc.org}` : ''}`;
+  }).filter(Boolean), 12);
+  const orgTop = topCounts(external.map((e) => (locationOf(e) || {}).org || null).filter(Boolean), 12);
+
   const dailyExternal = [];
   for (let d = new Date(info.start); d < info.end; d.setUTCDate(d.getUTCDate() + 1)) {
     const key = dayKey(d);
@@ -322,11 +398,23 @@ function buildReport(month, events, maps) {
     ? Math.round((mapClicksWithArticle.length / articleSessionsExternal) * 1000) / 10
     : 0;
 
+  // ── Compartir ──
+  // `share` pasó de 17 en octubre a 0 en noviembre. Se publica el desglose por
+  // fuente y red de ambos meses para distinguir «nadie compartió» de «la
+  // instrumentación dejó de emitir» (en la galería tracking.js carga en idle).
+  const monthShares = monthEvents.filter((e) => e.name === 'share');
+  const prevMonthShares = prevEvents.filter((e) => e.name === 'share');
+
   const coverage = {
     sessions: monthSessions.length,
     path: monthSessions.filter((e) => paramsOf(e).path !== undefined).length,
     referrer: monthSessions.filter((e) => 'referrer' in paramsOf(e)).length,
     location: monthSessions.filter((e) => paramsOf(e).location).length,
+    asn: monthSessions.filter((e) => {
+      const loc = locationOf(e);
+      return loc && loc.asn !== undefined && loc.asn !== null;
+    }).length,
+    ua: monthSessions.filter((e) => !!uaOf(e)).length,
     lang: monthSessions.filter((e) => paramsOf(e).lang !== undefined).length
   };
 
@@ -347,8 +435,11 @@ function buildReport(month, events, maps) {
     methodology: {
       session: 'Evento sessionstart (carga de página), no usuario único.',
       internal_filter: 'Excluye ciudades del entorno de desarrollo y referrers localhost/127.0.0.1.',
+      traffic_quality: 'Cada sesión externa se clasifica con señales del propio evento: user-agent derivado (`ua.webdriver`, `ua.headless`), ASN/organización y flags hosting/proxy/VPN/Tor de ipwho.is. Nunca se guardan IPs ni el user-agent completo. `human_estimated` = externas − (automatizado + centro de datos); los eventos antiguos sin señales quedan en `unclassified`.',
+      human_baseline: 'El reparto de fuentes y el % de directo se publican dos veces: sobre sesiones externas (histórico) y sobre sesiones humanas estimadas (`sources.human_categories`, `sources.human_direct_pct`), que es la referencia para la métrica mensual.',
       attribution: 'Solo se atribuyen fuentes en sesiones externas con campo referrer.',
       location: 'Agregado por país; no se guardan IPs.',
+      share: '`share` se emite al copiar/compartir en la galería y en las landings. La galería carga tracking.js en idle y encola los eventos previos, así que el desglose por fuente sirve para distinguir falta de uso de fallo de instrumentación.',
       article_map_conversion: 'Clics `article_map_click` divididos entre sesiones externas en artículos de News; un clic cuenta aunque la landing se abra en otra pestaña.',
       caveat: 'Cobertura parcial: no hay usuarios únicos ni duración de sesión.'
     },
@@ -359,16 +450,64 @@ function buildReport(month, events, maps) {
       previous_external: prevExternalCount,
       previous_internal: prevInternal.length,
       external_delta_pct: externalDeltaPct,
+      human_estimated: humanEstimatedCount,
+      previous_human_estimated: prevHumanEstimatedCount,
+      human_delta_pct: humanDeltaPct,
       external_per_day: info.days ? Math.round((external.length / info.days) * 10) / 10 : 0,
       external_median_daily: median(dailyExternal.map((d) => d.count)),
       daily: dailyExternal,
       weekly: weekly
+    },
+    // Calidad del tráfico: cuánto de lo «externo» no es un lector.
+    traffic_quality: {
+      automated: automatedCount,
+      datacenter: datacenterCount,
+      suspect: suspectCount,
+      suspect_pct: pct(suspectCount, external.length),
+      human_verified: humanVerifiedCount,
+      human_estimated: humanEstimatedCount,
+      unclassified: unclassifiedCount,
+      previous_suspect: prevSuspectCount,
+      signals: {
+        with_asn: external.filter((e) => {
+          const loc = locationOf(e);
+          return loc && loc.asn !== undefined && loc.asn !== null;
+        }).length,
+        with_ua: external.filter((e) => !!uaOf(e)).length,
+        with_hosting_flag: external.filter((e) => {
+          const loc = locationOf(e);
+          return loc && loc.hosting === true;
+        }).length,
+        with_vpn_or_proxy: external.filter((e) => {
+          const loc = locationOf(e);
+          return loc && (loc.vpn === true || loc.proxy === true || loc.tor === true);
+        }).length
+      },
+      automated_paths: topCounts(automatedSessions.map((e) => {
+        const raw = paramsOf(e).path;
+        if (!raw) return 'sin_dato';
+        try { return new URL(raw, 'https://maña.com').pathname || 'sin_dato'; } catch (_) { return 'sin_dato'; }
+      }), 10),
+      datacenter_paths: topCounts(datacenterSessions.map((e) => {
+        const raw = paramsOf(e).path;
+        if (!raw) return 'sin_dato';
+        try { return new URL(raw, 'https://maña.com').pathname || 'sin_dato'; } catch (_) { return 'sin_dato'; }
+      }), 10),
+      top_asns: asnTop,
+      top_orgs: orgTop
     },
     sources: {
       external_sessions: external.length,
       with_referrer: attributable.length,
       without_referrer: external.length - attributable.length,
       categories: sourceCategories.map((x) => ({ ...x, label: SOURCE_LABELS[x.name] || x.name, pct: pct(x.count, attributable.length) })),
+      // Reparto sobre tráfico humano: es el que responde a «¿el directo baja del
+      // 60 %?» sin que lo infle un centro de datos.
+      human_sessions: humanSessions.length,
+      human_with_referrer: humanAttributable.length,
+      human_categories: humanSourceCategories.map((x) => ({ ...x, label: SOURCE_LABELS[x.name] || x.name, pct: pct(x.count, humanAttributable.length) })),
+      human_direct_pct: pct(humanDirectCount, humanAttributable.length),
+      human_search_pct: pct(humanSearchCount, humanAttributable.length),
       search_hosts: searchHosts,
       social_hosts: socialHosts
     },
@@ -397,6 +536,15 @@ function buildReport(month, events, maps) {
       top_maps: topMaps
     },
     product_events: productEvents,
+    shares: {
+      month: monthShares.length,
+      previous_month: prevMonthShares.length,
+      all_time: events.filter((e) => e.name === 'share').length,
+      this_month_by_source: topCounts(monthShares.map((e) => paramsOf(e).source), 10),
+      previous_month_by_source: topCounts(prevMonthShares.map((e) => paramsOf(e).source), 10),
+      this_month_by_network: topCounts(monthShares.map((e) => paramsOf(e).network), 10),
+      previous_month_by_network: topCounts(prevMonthShares.map((e) => paramsOf(e).network), 10)
+    },
     news: {
       sessions_total: newsMonth.length,
       sessions_external: newsExternal.length,
@@ -435,18 +583,39 @@ function markdownSkeleton(report) {
   lines.push('|---|---:|');
   lines.push(`| Sesiones externas | ${s.external} |`);
   lines.push(`| Sesiones internas/QA | ${s.internal} |`);
+  lines.push(`| Sesiones humanas estimadas | ${s.human_estimated ?? 0} |`);
+  lines.push(`| Sospechosas (automatizado + centro de datos) | ${report.traffic_quality ? report.traffic_quality.suspect : 0} (${report.traffic_quality ? report.traffic_quality.suspect_pct : 0}%) |`);
   lines.push(`| Mediana diaria externa | ${s.external_median_daily} |`);
   lines.push(`| Variación vs mes anterior | ${s.external_delta_pct === null ? 'n/d' : `${s.external_delta_pct}%`} |`);
+  lines.push(`| Variación de tráfico humano | ${s.human_delta_pct === null || s.human_delta_pct === undefined ? 'n/d' : `${s.human_delta_pct}%`} |`);
   lines.push(`| Mapas publicados | ${c.published} |`);
   lines.push(`| Geometrías | ${c.feature_count_total} |`);
   lines.push(`| Visitas acumuladas a mapas | ${c.views_total} |`);
   lines.push(`| Me gusta | ${c.likes_total} |`);
   lines.push('');
+  if (report.traffic_quality) {
+    lines.push('## Calidad del tráfico');
+    lines.push('');
+    lines.push('| Clasificación | Sesiones |');
+    lines.push('|---|---:|');
+    lines.push(`| Humano verificado | ${report.traffic_quality.human_verified} |`);
+    lines.push(`| Automatizado | ${report.traffic_quality.automated} |`);
+    lines.push(`| Centro de datos / proxy | ${report.traffic_quality.datacenter} |`);
+    lines.push(`| Sin clasificar (eventos sin señales) | ${report.traffic_quality.unclassified} |`);
+    lines.push('');
+    lines.push(`Señales disponibles: ${report.traffic_quality.signals.with_asn} sesiones con ASN y ${report.traffic_quality.signals.with_ua} con user-agent.`);
+    lines.push('');
+  }
   lines.push('## Fuentes');
   lines.push('');
-  lines.push('| Fuente | Sesiones | % atribuible |');
-  lines.push('|---|---:|---:|');
-  for (const row of report.sources.categories) lines.push(`| ${row.label || row.name} | ${row.count} | ${row.pct}% |`);
+  lines.push('| Fuente | Sesiones | % atribuible | % sobre humano |');
+  lines.push('|---|---:|---:|---:|');
+  for (const row of report.sources.categories) {
+    const human = (report.sources.human_categories || []).find((h) => h.name === row.name);
+    lines.push(`| ${row.label || row.name} | ${row.count} | ${row.pct}% | ${human ? `${human.pct}%` : '—'} |`);
+  }
+  lines.push('');
+  lines.push(`Directo sobre tráfico humano: ${report.sources.human_direct_pct ?? 0}% · Buscadores sobre tráfico humano: ${report.sources.human_search_pct ?? 0}%`);
   lines.push('');
   lines.push('## Mercados');
   lines.push('');
@@ -467,6 +636,28 @@ function markdownSkeleton(report) {
     lines.push('|---|---:|');
     for (const row of report.news.map_click_placements) lines.push(`| ${row.name} | ${row.count} |`);
     lines.push('');
+  }
+  if (report.shares) {
+    lines.push('## Compartir');
+    lines.push('');
+    lines.push('| Métrica | Valor |');
+    lines.push('|---|---:|');
+    lines.push(`| Shares del mes | ${report.shares.month} (mes anterior: ${report.shares.previous_month}) |`);
+    lines.push('');
+    if (report.shares.this_month_by_source.length || report.shares.previous_month_by_source.length) {
+      lines.push('| Fuente | Este mes | Mes anterior |');
+      lines.push('|---|---:|---:|');
+      const sources = new Set([
+        ...report.shares.this_month_by_source.map((r) => r.name),
+        ...report.shares.previous_month_by_source.map((r) => r.name)
+      ]);
+      for (const source of sources) {
+        const now = report.shares.this_month_by_source.find((r) => r.name === source);
+        const before = report.shares.previous_month_by_source.find((r) => r.name === source);
+        lines.push(`| ${source} | ${now ? now.count : 0} | ${before ? before.count : 0} |`);
+      }
+      lines.push('');
+    }
   }
   lines.push('## Lectura');
   lines.push('');
@@ -524,4 +715,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { buildReport, monthInfo, previousMonth, isInternal, refCategory };
+module.exports = { buildReport, monthInfo, previousMonth, isInternal, refCategory, trafficKind };

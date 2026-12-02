@@ -962,14 +962,14 @@
   <script defer src="/js/auth.js?v=1792000000"></script>
   <script defer src="/js/user-maps.js?v=20261124"></script>
   <script defer src="/js/basemap-config.js"></script>
-  <script defer src="/js/gallery-page.js?v=20261124"></script>
+  <script defer src="/js/gallery-page.js?v=20261202"></script>
   <!-- MapLibre (image map for ?slug=) is loaded on demand by gallery-page.js -->
   <script>
     // Analytics/geo lookup is non-critical: run it once the page is idle.
     window.addEventListener('load', function () {
       var run = function () {
         var s = document.createElement('script');
-        s.src = '/js/tracking.js?v=1792742000';
+        s.src = '/js/tracking.js?v=20261202';
         s.defer = true;
         document.body.appendChild(s);
       };

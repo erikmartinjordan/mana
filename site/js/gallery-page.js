@@ -1035,7 +1035,15 @@
   function track(name, params) {
     if (typeof window.trackEvent === 'function') {
       try { window.trackEvent(name, params); } catch (e) {}
+      return;
     }
+    // tracking.js se inyecta en idle: un «Compartir» pulsado antes de esa carga
+    // se perdía (share cayó a 0 tras octubre). Se encola y tracking.js la vacía
+    // al cargar, con un tope para no crecer sin control.
+    try {
+      var queue = window.__manaTrackQueue || (window.__manaTrackQueue = []);
+      if (queue.length < 50) queue.push({ name: name, params: params || {} });
+    } catch (e) {}
   }
 
   function shareUrlFor(slug) {

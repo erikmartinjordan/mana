@@ -63,8 +63,32 @@
   `pdf-modal-cleanup.spec.js` y `pdf-fallbacks.spec.js`; todo funciona con
   dobles de Leaflet y las CDN abortadas, sin Firestore.
 
+- [ ] **Separar tráfico humano de centros de datos y automatizado (prioridad 1
+  de la directiva 2026-12)**. El +124,9 % de noviembre es casi todo directo y la
+  geografía no cuadra, así que el informe no puede seguir contando cada
+  `sessionstart` como lector: hay que clasificar cada sesión externa con las
+  señales que ya viajan en el evento y con las que faltan. Añadir al
+  `sessionstart` de `site/js/tracking.js` un bloque `ua` derivado (nada de
+  user-agent completo) con `webdriver`, `headless`, familia de navegador y
+  móvil, y enriquecer `location` con ASN, organización y los flags
+  `hosting`/`proxy`/`vpn`/`tor` que ya devuelve `ipwho.is`. En
+  `scripts/tools/monthly-report-metrics.js`, clasificar cada sesión en
+  `automated`, `datacenter`, `human` o `unclassified`, publicar el bloque
+  `traffic_quality` (sospechosas, %, señales disponibles, ASN/org dominantes,
+  rutas más automatizadas) y recalcular el reparto de fuentes y el «directo»
+  sobre las sesiones humanas estimadas, manteniendo las claves antiguas. Cerrar
+  el agujero de `share`: en la galería, `tracking.js` se inyecta en `idle` y un
+  `share` anterior a esa carga se perdía, así que encolar los eventos y vaciar
+  la cola al cargar; publicar también `shares` con el desglose por fuente y red
+  del mes y del anterior para poder explicar la caída de 17 a 0. Criterio:
+  `traffic_quality` y `shares` aparecen en el JSON y en el esqueleto Markdown,
+  una sesión con ASN de nube o UA automatizado se excluye del denominador
+  humano, el % de directo se puede leer sobre tráfico humano y hay regresión
+  Playwright de ambas señales y de la cola de eventos.
+
 - [ ] **Plantillas base de alta precisión: países, continentes y ciudades (3
-  mapas)**. Crear tres plantillas editables desde «Empieza con una plantilla»,
+  mapas)**. _(Pospuesta por el filtro mensual 2026-12: la directiva pausa el
+  catálogo nuevo hasta que la medición esté arreglada.)_ Crear tres plantillas editables desde «Empieza con una plantilla»,
   con la máxima fidelidad posible y sin geometrías aproximadas a mano: (1)
   **Países del mundo** con fronteras oficiales de todos los Estados soberanos y
   territorios dependientes (Natural Earth 1:10m Admin 0 Countries + ISO 3166-1,

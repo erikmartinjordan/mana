@@ -677,7 +677,7 @@ function buildLandingHTML(m, relatedIndex, discoveryIndex, geo, newsIndex) {
     </div>
   </div></footer>
   <script defer src="/js/firebase-config.local.js"></script>
-  <script defer src="/js/tracking.js?v=1792742000"></script>
+  <script defer src="/js/tracking.js?v=20261202"></script>
   <script defer src="/js/landing-share.js"></script>
   <script defer src="/js/landing-view.js"></script>
   <script defer src="/js/landing-discovery.js"></script>

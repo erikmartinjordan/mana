@@ -116,6 +116,19 @@
   // Expose globally
   window.trackEvent = track;
 
+  // ── Flush de eventos encolados antes de cargar este script ──
+  // En la galería `tracking.js` se inyecta en `requestIdleCallback`, así que un
+  // «Compartir» pulsado en los primeros segundos no tenía emisor y el evento se
+  // perdía (posible causa de que `share` cayera a 0 tras octubre). gallery-page.js
+  // encola ahí sus eventos y esta carga los envía de una vez.
+  try {
+    var queued = window.__manaTrackQueue || [];
+    window.__manaTrackQueue = [];
+    for (var qi = 0; qi < queued.length; qi++) {
+      if (queued[qi] && queued[qi].name) track(queued[qi].name, queued[qi].params || {});
+    }
+  } catch (e) {}
+
   // ── Internal traffic detection via signed-in uid ──
   if (hasSdk && firebase.auth) {
     try {
@@ -142,6 +155,32 @@
     return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0');
   }
 
+  // ── Señales de automatización y navegador ──
+  // No se guarda el user-agent completo (dato cuasi-identificativo y ruidoso):
+  // solo derivados que permiten separar lectores reales de bots en el informe.
+  var AUTOMATION_UA = /headlesschrome|phantomjs|puppeteer|playwright|selenium|webdriver|curl\/|wget\/|python-requests|python-urllib|go-http-client|node-fetch|axios\/|scrapy|googlebot|bingbot|yandexbot|baiduspider|duckduckbot|semrushbot|ahrefsbot|mj12bot|petalbot|gptbot|claudebot|ccbot|applebot|facebookexternalhit|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp\//i;
+
+  function browserFamily(ua) {
+    if (/Edg\//.test(ua)) return 'Edge';
+    if (/OPR\/|Opera/.test(ua)) return 'Opera';
+    if (/SamsungBrowser/.test(ua)) return 'Samsung';
+    if (/Firefox\/|FxiOS/.test(ua)) return 'Firefox';
+    if (/CriOS|Chrome\//.test(ua)) return 'Chrome';
+    if (/Safari\//.test(ua)) return 'Safari';
+    return 'Other';
+  }
+
+  function userAgentSignals() {
+    var nav = typeof navigator !== 'undefined' ? navigator : {};
+    var ua = String(nav.userAgent || '');
+    return {
+      webdriver: nav.webdriver === true,
+      headless: AUTOMATION_UA.test(ua),
+      mobile: /Mobi|Android|iPhone|iPad|iPod/i.test(ua),
+      browser: browserFamily(ua)
+    };
+  }
+
   function fetchApproxLocation() {
     if (typeof fetch !== 'function') return Promise.resolve(null);
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -155,13 +194,27 @@
         var city = (data.city || '').trim();
         var country = (data.country || '').trim();
         if (!city && !country) return null;
-        return {
+        var conn = data.connection && typeof data.connection === 'object' ? data.connection : {};
+        var sec = data.security && typeof data.security === 'object' ? data.security : {};
+        var loc = {
           country: country,
           city: city,
           lat: roundCoord(data.latitude),
           lng: roundCoord(data.longitude),
           time: localTime(new Date())
         };
+        // Red, no persona: ASN y organización permiten detectar centros de datos
+        // (el +124,9 % de noviembre era casi todo directo). Nunca se guarda la IP.
+        if (conn.asn !== undefined && conn.asn !== null && conn.asn !== '') {
+          var asn = Number(conn.asn);
+          if (isFinite(asn) && asn > 0) loc.asn = Math.round(asn);
+        }
+        if (conn.org) loc.org = String(conn.org).slice(0, 80);
+        if (sec.hosting === true) loc.hosting = true;
+        if (sec.proxy === true) loc.proxy = true;
+        if (sec.vpn === true) loc.vpn = true;
+        if (sec.tor === true) loc.tor = true;
+        return loc;
       })
       .catch(function() {
         if (timer) clearTimeout(timer);
@@ -175,7 +228,8 @@
       path: location.pathname + location.search,
       referrer: document.referrer || '',
       lang: (document.documentElement && document.documentElement.lang) || '',
-      title: document.title || ''
+      title: document.title || '',
+      ua: userAgentSignals()
     };
     // News: enriquece el evento para poder medir visitas por artículo y mapa.
     // Los artículos declaran data-page-type="news", data-slug y data-map-slug;

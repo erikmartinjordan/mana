@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mana-maps-pwa-v80';
+const CACHE_NAME = 'mana-maps-pwa-v81';
 const PRECACHE_URLS = [
   '/',
   '/map/',
@@ -55,7 +55,7 @@ const PRECACHE_URLS = [
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js',
   '/js/auth.js?v=1776927826',
   '/js/user-maps.js?v=1776927826',
-  '/js/tracking.js?v=1792742000',
+  '/js/tracking.js?v=20261202',
   '/js/collab.js?v=1776927826',
   '/js/plans.js?v=1776927826',
   '/js/upsell.js?v=1776927826',
