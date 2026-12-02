@@ -644,20 +644,22 @@ function markdownSkeleton(report) {
     lines.push('|---|---:|');
     lines.push(`| Shares del mes | ${report.shares.month} (mes anterior: ${report.shares.previous_month}) |`);
     lines.push('');
-    if (report.shares.this_month_by_source.length || report.shares.previous_month_by_source.length) {
-      lines.push('| Fuente | Este mes | Mes anterior |');
+    // El desglose por fuente y por red permite explicar una caída (17 → 0) sin
+    // confundir falta de uso con un fallo de instrumentación.
+    const shareBreakdown = (label, nowRows, beforeRows) => {
+      if (!nowRows.length && !beforeRows.length) return;
+      lines.push(`| ${label} | Este mes | Mes anterior |`);
       lines.push('|---|---:|---:|');
-      const sources = new Set([
-        ...report.shares.this_month_by_source.map((r) => r.name),
-        ...report.shares.previous_month_by_source.map((r) => r.name)
-      ]);
-      for (const source of sources) {
-        const now = report.shares.this_month_by_source.find((r) => r.name === source);
-        const before = report.shares.previous_month_by_source.find((r) => r.name === source);
-        lines.push(`| ${source} | ${now ? now.count : 0} | ${before ? before.count : 0} |`);
+      const names = new Set([...nowRows.map((r) => r.name), ...beforeRows.map((r) => r.name)]);
+      for (const name of names) {
+        const now = nowRows.find((r) => r.name === name);
+        const before = beforeRows.find((r) => r.name === name);
+        lines.push(`| ${name} | ${now ? now.count : 0} | ${before ? before.count : 0} |`);
       }
       lines.push('');
-    }
+    };
+    shareBreakdown('Fuente', report.shares.this_month_by_source, report.shares.previous_month_by_source);
+    shareBreakdown('Red', report.shares.this_month_by_network, report.shares.previous_month_by_network);
   }
   lines.push('## Lectura');
   lines.push('');
@@ -715,4 +717,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { buildReport, monthInfo, previousMonth, isInternal, refCategory, trafficKind };
+module.exports = { buildReport, markdownSkeleton, monthInfo, previousMonth, isInternal, refCategory, trafficKind };

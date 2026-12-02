@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { buildReport, trafficKind } = require('../../scripts/tools/monthly-report-metrics');
+const { buildReport, markdownSkeleton, trafficKind } = require('../../scripts/tools/monthly-report-metrics');
 
 // Regresión de la prioridad 1 de la directiva 2026-12: el +124,9 % de
 // noviembre era casi todo «directo», así que el informe no puede seguir
@@ -149,6 +149,25 @@ test('monthly report separates human, datacenter, automated and unclassified tra
     { name: 'static_map', count: 1 },
   ]);
   expect(report.shares.previous_month_by_source).toEqual([{ name: 'static_map', count: 1 }]);
+  // El desglose por red también viaja al JSON: copy_link y el share sin red.
+  expect(report.shares.this_month_by_network).toEqual([
+    { name: 'copy_link', count: 1 },
+    { name: 'sin_dato', count: 1 },
+  ]);
+  expect(report.shares.previous_month_by_network).toEqual([{ name: 'sin_dato', count: 1 }]);
+
+  // El esqueleto Markdown debe publicar ambos bloques para que el informe se
+  // redacte sin volver a consultar Firestore.
+  const md = markdownSkeleton(report);
+  expect(md).toContain('| Sesiones humanas estimadas | 8 |');
+  expect(md).toContain('## Calidad del tráfico');
+  expect(md).toContain('| Centro de datos / proxy | 2 |');
+  expect(md).toContain('Directo sobre tráfico humano: 50%');
+  expect(md).toContain('## Compartir');
+  expect(md).toContain('| Fuente | Este mes | Mes anterior |');
+  expect(md).toContain('| static_map | 1 | 1 |');
+  expect(md).toContain('| Red | Este mes | Mes anterior |');
+  expect(md).toContain('| copy_link | 1 | 0 |');
 });
 
 test('trafficKind ignores consumer ISPs and flags hosting/VPN networks', () => {

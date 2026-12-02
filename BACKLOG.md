@@ -63,7 +63,7 @@
   `pdf-modal-cleanup.spec.js` y `pdf-fallbacks.spec.js`; todo funciona con
   dobles de Leaflet y las CDN abortadas, sin Firestore.
 
-- [ ] **Separar tráfico humano de centros de datos y automatizado (prioridad 1
+- [x] **Separar tráfico humano de centros de datos y automatizado (prioridad 1
   de la directiva 2026-12)**. El +124,9 % de noviembre es casi todo directo y la
   geografía no cuadra, así que el informe no puede seguir contando cada
   `sessionstart` como lector: hay que clasificar cada sesión externa con las
@@ -84,7 +84,15 @@
   `traffic_quality` y `shares` aparecen en el JSON y en el esqueleto Markdown,
   una sesión con ASN de nube o UA automatizado se excluye del denominador
   humano, el % de directo se puede leer sobre tráfico humano y hay regresión
-  Playwright de ambas señales y de la cola de eventos.
+  Playwright de ambas señales y de la cola de eventos. (02-12) — `tracking.js`
+  emite el bloque `ua` derivado y `location` con ASN, organización y flags de
+  ipwho.is (sin IP ni UA completo); `monthly-report-metrics.js` clasifica en
+  `automated`/`datacenter`/`human`/`unclassified`, publica `traffic_quality`
+  (sospechosas, %, señales, ASN/org y rutas) y `shares` con desglose por fuente
+  y red del mes y del anterior, y añade el directo sobre humano sin romper las
+  claves antiguas; la galería encola los eventos previos a la carga de
+  `tracking.js` y este los vacía. `tests/predeploy/traffic-quality.spec.js`
+  cubre señales, cola, clasificación y esqueleto Markdown.
 
 - [ ] **Plantillas base de alta precisión: países, continentes y ciudades (3
   mapas)**. _(Pospuesta por el filtro mensual 2026-12: la directiva pausa el
