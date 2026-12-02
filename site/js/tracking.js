@@ -372,12 +372,11 @@
       return { slug: slug, kind: kind };
     }
 
-    // El mapa embebido (`.map-help`), el CTA del cuerpo, las fuentes y los
-    // enlaces repartidos por el texto permiten saber qué colocación convierte.
+    // El mapa embebido (`.map-help`), las fuentes y los enlaces repartidos por
+    // el texto permiten saber qué colocación convierte.
     function placementFor(anchor) {
       if (!anchor.closest) return 'body';
       if (anchor.closest('.map-help') || anchor.closest('.map-embed')) return 'map_embed';
-      if (anchor.closest('.article-map-cta')) return 'body_cta';
       if (anchor.closest('.sources')) return 'sources';
       if (anchor.closest('.cta')) return 'cta';
       return 'body';
