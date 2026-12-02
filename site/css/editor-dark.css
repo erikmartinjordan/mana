@@ -358,6 +358,7 @@
 :root[data-theme="dark"] #globe-spin-indicator { background: var(--accent, #e8b86d); color: #171719; }
 
 :root[data-theme="dark"] .pb-hint,
+:root[data-theme="dark"] .mana-tip,
 :root[data-theme="dark"] #basemap-stack .bm-tip {
   border: 1px solid var(--border);
   background: #1b1c1d;

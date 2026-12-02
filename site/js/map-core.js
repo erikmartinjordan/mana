@@ -2572,14 +2572,17 @@ function renderLayers() {
     }
 
     // ── Actions row
+    // Tooltips propios (`data-tip`, ver js/ui-tooltip.js) en vez de `title`
+    // nativo; `aria-label` mantiene el nombre accesible sin doble anuncio.
+    const _visLabel = g.visible ? t('layer_hide') : t('layer_show');
     html += '<div class="layer-group-actions">';
-    html += '  <button class="layer-group-action-btn vis-btn' + (g.visible ? '' : ' hidden') + '" onclick="event.stopPropagation();toggleGroupVisibility(' + gid + ')" title="' + (g.visible ? t('layer_hide') : t('layer_show')) + '" aria-label="' + (g.visible ? t('layer_hide') : t('layer_show')) + '" aria-pressed="' + (!g.visible) + '">' + (g.visible ? ICON.eye : ICON.eyeOff) + '</button>';
-    html += '  <button class="layer-group-action-btn" onclick="showLayerCtxBtn(event,\'group\',' + gid + ')" title="' + t('panel_style_title') + '">' + ICON.palette + '</button>';
-    html += '  <button class="layer-group-action-btn' + (meta.labelStyle && meta.labelStyle.enabled ? ' has-labels' : '') + '" onclick="openLayerLabelModal(' + gid + ')" title="' + t('label_section') + '">' + ICON.label + '</button>';
-    html += '  <button class="layer-group-action-btn' + (isFilterOpen ? ' active' : '') + (g.hasFilter ? ' has-filter' : '') + '" onclick="toggleFilterPanel(' + gid + ')" title="' + t('filter_title') + '">' + ICON.filter + '</button>';
-    html += '  <button class="layer-group-action-btn" onclick="openAttrTable(' + gid + ')" title="Tabla de atributos">' + ICON.table + '</button>';
-    html += '  <button class="layer-group-action-btn" onclick="focusGroup(' + gid + ')" title="' + t('lctx_zoom') + '">' + ICON.search + '</button>';
-    html += '  <button class="layer-group-action-btn danger" onclick="deleteGroup(' + gid + ')" title="' + t('lctx_delete') + '">' + ICON.trash + '</button>';
+    html += '  <button class="layer-group-action-btn vis-btn' + (g.visible ? '' : ' hidden') + '" onclick="event.stopPropagation();toggleGroupVisibility(' + gid + ')" data-tip="' + _visLabel + '" aria-label="' + _visLabel + '" aria-pressed="' + (!g.visible) + '">' + (g.visible ? ICON.eye : ICON.eyeOff) + '</button>';
+    html += '  <button class="layer-group-action-btn" onclick="showLayerCtxBtn(event,\'group\',' + gid + ')" data-tip="' + t('panel_style_title') + '" aria-label="' + t('panel_style_title') + '">' + ICON.palette + '</button>';
+    html += '  <button class="layer-group-action-btn' + (meta.labelStyle && meta.labelStyle.enabled ? ' has-labels' : '') + '" onclick="openLayerLabelModal(' + gid + ')" data-tip="' + t('label_section') + '" aria-label="' + t('label_section') + '">' + ICON.label + '</button>';
+    html += '  <button class="layer-group-action-btn' + (isFilterOpen ? ' active' : '') + (g.hasFilter ? ' has-filter' : '') + '" onclick="toggleFilterPanel(' + gid + ')" data-tip="' + t('filter_title') + '" aria-label="' + t('filter_title') + '">' + ICON.filter + '</button>';
+    html += '  <button class="layer-group-action-btn" onclick="openAttrTable(' + gid + ')" data-tip="' + t('lctx_attr_table') + '" aria-label="' + t('lctx_attr_table') + '">' + ICON.table + '</button>';
+    html += '  <button class="layer-group-action-btn" onclick="focusGroup(' + gid + ')" data-tip="' + t('lctx_zoom') + '" aria-label="' + t('lctx_zoom') + '">' + ICON.search + '</button>';
+    html += '  <button class="layer-group-action-btn danger" onclick="deleteGroup(' + gid + ')" data-tip="' + t('lctx_delete') + '" aria-label="' + t('lctx_delete') + '">' + ICON.trash + '</button>';
     html += '</div>';
     html += '</div>';
   });
