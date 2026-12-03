@@ -2,7 +2,7 @@
   "source": "Firestore maps.views",
   "views": {
     "active-volcanoes-world": 36,
-    "ai-labs-headquarters": 15,
+    "ai-labs-headquarters": 17,
     "air-pollution-pm25-world": 9,
     "airports-world": 12,
     "alcohol-consumption-world": 2,
@@ -47,7 +47,7 @@
     "patrimonio-unesco-por-pais": 3,
     "population-by-country": 7,
     "rainy-days-by-city-world": 3,
-    "renewable-energy-world": 6,
+    "renewable-energy-world": 9,
     "solar-parks-world": 8,
     "submarine-fiber-cables": 39,
     "tallest-skyscrapers-world": 1,
