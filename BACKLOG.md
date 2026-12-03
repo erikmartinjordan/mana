@@ -94,7 +94,7 @@
   `tracking.js` y este los vacía. `tests/predeploy/traffic-quality.spec.js`
   cubre señales, cola, clasificación y esqueleto Markdown.
 
-- [ ] **Plantillas base de alta precisión: países, continentes y ciudades (3
+- [x] **Plantillas base de alta precisión: países, continentes y ciudades (3 (03-12)
   mapas)**. _(Pospuesta por el filtro mensual 2026-12: la directiva pausa el
   catálogo nuevo hasta que la medición esté arreglada.)_ Crear tres plantillas editables desde «Empieza con una plantilla»,
   con la máxima fidelidad posible y sin geometrías aproximadas a mano: (1)
