@@ -1,5 +1,33 @@
 [
   {
+    "date": "2026-12-03",
+    "event": "El pool español marcó 234,59 €/MWh para el 3 de diciembre (+5,06 % frente a los 223,28 del miércoles), por encima de la media de noviembre (167,89 €/MWh), con el TTF en 87,44 €/MWh (+5,3 %) y tensión en el mercado francés. El informe de Grupo ASE del 2 de diciembre sitúa la media de noviembre en España en 167,89 €/MWh (+0,74 % mensual, +186,3 % interanual desde 58,65), por debajo de Italia (249,76), Alemania (238,90) y Francia (212,71). La eólica cubrió el 30 % de la generación española y los ciclos combinados bajaron al 18 %; la solar cayó un 33 % respecto a octubre. El mapa de renovables (Ember 2024 vía OWID, 192 países con dato) da 57,3 % en España, 58,6 % en Alemania, 50,2 % en Italia y 27,2 % en Francia, con mediana mundial del 31,5 % y 68 países por encima del 50 %: la cuota anual no ordena el precio del mes. Ember estima que el gas fijó el precio en torno al 9 % de las horas entre enero y mayo de 2026, frente al 52 % de 2021.",
+    "type": "news",
+    "format": "analisis",
+    "topic": "economia",
+    "mapSlug": "renewable-energy-world",
+    "sourceUrls": [
+      "https://www.pressdigital.es/articulo/economia/2026-12-02/6117783-eolica-contiene-pool-16789-euros-mwh-noviembre-mientras-gas-encarece-luz-europa",
+      "https://www.noticiastrabajo.es/economia/consumo/precio-luz-por-horas-3-diciembre-2026/",
+      "https://suelosolar.com/noticias/mercado-electrico/espana/3-12-2026/el-mercado-electrico-espanol-escala-hasta-23459-mwh-arrastrado-por-repunte-gas-ttf-tension-francia",
+      "https://elperiodicodelaenergia.com/todo-lo-que-debes-saber-sobre-la-factura-de-la-luz-este-invierno-renovables-gas-y-que-puede-pasar-con-los-precios"
+    ],
+    "translations": {
+      "es": {
+        "slug": "precio-luz-gas-renovables",
+        "url": "/news/precio-luz-gas-renovables/",
+        "title": "La luz salta a 234,59 €/MWh con el gas marcando el precio",
+        "description": "El pool sube a 234,59 €/MWh y el gas marca el precio. El mapa de renovables compara la cuota anual de España con la de Alemania, Italia y Francia."
+      },
+      "en": {
+        "slug": "power-price-gas-renewables",
+        "url": "/en/news/power-price-gas-renewables/",
+        "title": "Power jumps to €234.59/MWh as gas keeps setting the price",
+        "description": "The pool jumps to €234.59/MWh and gas sets the price. The renewables map compares Spain's annual share with Germany, Italy and France in 2024."
+      }
+    }
+  },
+  {
     "date": "2026-12-02",
     "event": "El 1 de diciembre de 2026 Wall Street cerró en verde por tercera sesión consecutiva: el S&P 500 subió un 0,81 % hasta 7.404,20 puntos, el Nasdaq Composite un 1,31 % hasta 24.800,05 y el Dow Jones un 0,22 % hasta 50.935,33. El índice de semiconductores PHLX ganó un 4,7 %; Nvidia subió un 2,8 % (a un 34 % de su máximo de octubre), AMD un 8,4 % tras elegir Waymo sus procesadores, Cerebras un 17 % por su alianza con Nvidia y Anthropic más del 4 % hasta 110,76 dólares. El S&P 500 cotiza a unas 17 veces beneficios esperados, su múltiplo más bajo desde 2023, y sube cerca de un 8 % en 2026. Los operadores descuentan una subida de tipos de un cuarto de punto el 8-9 de diciembre (≈90 % según CME FedWatch). El mapa de sedes de laboratorios de IA (20 laboratorios, webs corporativas y Wikipedia, noviembre de 2026) los sitúa en 9 países y 14 ciudades: 8 en EE. UU. (40 %), 6 en la bahía de San Francisco, 4 en China y 4 en Europa.",
     "type": "news",
