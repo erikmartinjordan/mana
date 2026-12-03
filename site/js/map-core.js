@@ -1081,10 +1081,17 @@ function getEnrichedGeoJSON() {
     }
     // Set color and name last (these are Maña-specific display properties)
     const isMarkerLayer = (l instanceof L.Marker);
-    const layerColor = l._manaColor || (l.options && l.options.color) || '#e8b86d';
+    const isAreaLayer = (l instanceof L.Polygon);
+    const borderColor = (l.options && l.options.color) ? l.options.color : null;
+    const fillColor = (l.options && l.options.fillColor) ? l.options.fillColor : null;
+    // En polígonos `_manaColor` es el relleno (el borde va en `_manaBorderColor`);
+    // en líneas el trazo ES el dato y en puntos el color del marcador.
+    const layerColor = isAreaLayer
+      ? (fillColor || l._manaColor || borderColor || '#e8b86d')
+      : (l._manaColor || fillColor || borderColor || '#e8b86d');
     f.properties.color = layerColor;
     f.properties._manaColor = layerColor;
-    if (!isMarkerLayer && l.options && l.options.color) f.properties._manaBorderColor = l.options.color;
+    if (!isMarkerLayer && borderColor) f.properties._manaBorderColor = borderColor;
     if (!isMarkerLayer && l.options && typeof l.options.fillOpacity === 'number') f.properties._manaFillOpacity = l.options.fillOpacity;
     if (l instanceof L.Marker) {
       f.properties.markerType = l._manaMarkerType || markerType || 'circle';

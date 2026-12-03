@@ -585,8 +585,15 @@ try {
 <div id="layer-ctx-menu" class="ctx-menu-float">
   <div id="lctx-title" class="ctx-section-label" style="padding-top:10px"></div>
 
-      <!-- Selector de color -->
+      <!-- Selector de color (borde en polígonos, trazo en líneas, marcador en puntos) -->
+      <div class="ctx-section-label" data-i18n="ctx_color">Color</div>
       <div class="ctx-color-row">
+      </div>
+
+      <!-- Selector de relleno (solo polígonos) -->
+      <div id="lctx-fill-row" style="display:none">
+        <div class="ctx-section-label" data-i18n="ctx_fill_color">Fill</div>
+        <div id="lctx-fill-color-row" class="ctx-color-row"></div>
       </div>
 
       <!-- Tipo de marcador (solo puntos) -->
@@ -676,8 +683,15 @@ try {
     <div class="ctx-sep"></div>
     <div class="ctx-section-label">Element style</div>
 
-    <!-- Selector de color -->
+    <!-- Selector de color (borde en polígonos, trazo en líneas, marcador en puntos) -->
+    <div class="ctx-section-label" data-i18n="ctx_color">Color</div>
     <div class="ctx-color-row">
+    </div>
+
+    <!-- Selector de relleno (solo polígonos) -->
+    <div id="ctx-fill-row" style="display:none">
+      <div class="ctx-section-label" data-i18n="ctx_fill_color">Fill</div>
+      <div id="ctx-fill-color-row" class="ctx-color-row"></div>
     </div>
 
     <!-- Tipo de marcador (solo puntos) -->

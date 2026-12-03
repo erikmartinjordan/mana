@@ -26,6 +26,41 @@ const CTX_PALETTE = [
   '#e11d48','#0284c7','#ca8a04','#7c3aed','#059669','#dc2626'
 ];
 
+// Fill swatch rows (polygons only). The rows are populated on load and kept in
+// sync by `_markCtxSwatch` so the menu shows the current fill and border.
+function _populateCtxSwatches(row, palette, handler) {
+  if (!row) return;
+  row.innerHTML = '';
+  palette.forEach(s => {
+    const div = document.createElement('div');
+    div.className = 'ctx-swatch';
+    div.dataset.color = s.hex;
+    div.style.background = s.hex;
+    div.title = s.name;
+    div.setAttribute('role', 'button');
+    div.setAttribute('aria-label', s.name);
+    div.onclick = function() { handler(s.hex); };
+    row.appendChild(div);
+  });
+}
+
+function _markCtxSwatch(row, color) {
+  if (!row) return;
+  const wanted = color ? String(color).toLowerCase() : '';
+  row.querySelectorAll('.ctx-swatch').forEach(el => {
+    const swatch = String(el.dataset.color || '').toLowerCase();
+    const on = !!wanted && (swatch === wanted || swatch === _normalizeHex(wanted));
+    el.classList.toggle('active', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function _normalizeHex(color) {
+  let c = String(color || '').toLowerCase();
+  if (/^#[0-9a-f]{3}$/.test(c)) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+  return c;
+}
+
 // Render swatches programmatically on load
 document.addEventListener('DOMContentLoaded', () => {
   // P3.10: Accessibility - add aria-live to toast
@@ -48,30 +83,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ── Context menu (#ctx-menu) color row ──
-  const ctxRow = document.querySelector('#ctx-style-section .ctx-color-row');
-  if (ctxRow) {
-    ctxRow.innerHTML = '';
-    SWATCH_PALETTE.forEach(s => {
-      const div = document.createElement('div');
-      div.className = 'ctx-swatch';
-      div.style.background = s.hex;
-      div.onclick = function() { ctxSetColor(s.hex); };
-      ctxRow.appendChild(div);
-    });
-  }
+  _populateCtxSwatches(
+    document.querySelector('#ctx-style-section .ctx-color-row'),
+    SWATCH_PALETTE,
+    ctxSetColor
+  );
+  _populateCtxSwatches(document.getElementById('ctx-fill-color-row'), SWATCH_PALETTE, ctxSetFillColor);
 
   // ── Layer context menu (#layer-ctx-menu) color row ──
-  const lctxRow = document.querySelector('#layer-ctx-menu .ctx-color-row');
-  if (lctxRow) {
-    lctxRow.innerHTML = '';
-    LAYER_CTX_PALETTE.forEach(s => {
-      const div = document.createElement('div');
-      div.className = 'ctx-swatch';
-      div.style.background = s.hex;
-      div.onclick = function() { lctxSetColor(s.hex); };
-      lctxRow.appendChild(div);
-    });
-  }
+  _populateCtxSwatches(
+    document.querySelector('#layer-ctx-menu .ctx-color-row'),
+    LAYER_CTX_PALETTE,
+    lctxSetColor
+  );
+  _populateCtxSwatches(document.getElementById('lctx-fill-color-row'), LAYER_CTX_PALETTE, lctxSetFillColor);
 });
 
 
@@ -320,6 +345,86 @@ function ctxDeleteLayer() {
 // LAYER STYLING (from context menu)
 // ═══════════════════════════════════════════════════════════════
 
+// `_manaColor` es el color del dato (relleno de polígonos, trazo de líneas y
+// marcador de puntos) y `options.color` el borde en polígonos. Estas ayudas
+// evitan que cambiar el borde pise el relleno (y al contrario).
+function _isAreaLayer(l) {
+  return !!(l && typeof L !== 'undefined' && l instanceof L.Polygon);
+}
+
+function _layerFillColor(l) {
+  if (!l) return null;
+  if (l.options && typeof l.options.fillColor === 'string' && l.options.fillColor) return l.options.fillColor;
+  if (typeof l._manaColor === 'string' && l._manaColor) return l._manaColor;
+  if (l.options && typeof l.options.color === 'string' && l.options.color) return l.options.color;
+  return null;
+}
+
+function _layerBorderColor(l) {
+  if (!l) return null;
+  if (l.options && typeof l.options.color === 'string' && l.options.color) return l.options.color;
+  return _layerFillColor(l);
+}
+
+function _layerMainColor(l) {
+  if (!l) return null;
+  if (_isAreaLayer(l)) return _layerFillColor(l);
+  if (typeof l._manaColor === 'string' && l._manaColor) return l._manaColor;
+  if (l.options && typeof l.options.color === 'string' && l.options.color) return l.options.color;
+  return null;
+}
+
+// Color principal del grupo: relleno del primer polígono, si no el trazo de la
+// primera línea o el color del primer punto.
+function _groupMainColor(layers) {
+  const list = layers || [];
+  for (const l of list) {
+    if (_isAreaLayer(l)) {
+      const c = _layerFillColor(l);
+      if (c) return c;
+    }
+  }
+  for (const l of list) {
+    const c = _layerMainColor(l);
+    if (c) return c;
+  }
+  return null;
+}
+
+function _syncGroupMainColor(gid) {
+  const meta = gid != null ? _manaGroupMeta[gid] : null;
+  if (!meta) return;
+  const main = _groupMainColor(meta.allLayers);
+  if (main) meta.color = main;
+}
+
+function _hasAreaLayer(layers) {
+  return (layers || []).some(l => _isAreaLayer(l));
+}
+
+function _setFillColorOnLayer(l, color) {
+  if (!_isAreaLayer(l) || typeof l.setStyle !== 'function') return false;
+  l.setStyle({ fillColor: color });
+  l._manaColor = color;
+  return true;
+}
+
+function _setBorderColorOnLayer(l, color) {
+  if (typeof l.setStyle !== 'function') return false;
+  l.setStyle({ color: color });
+  // En líneas el trazo ES el color del dato; en polígonos el relleno manda.
+  if (!_isAreaLayer(l)) l._manaColor = color;
+  return true;
+}
+
+function _refreshFillRow(rowId, layers, activeColor) {
+  const row = document.getElementById(rowId);
+  if (!row) return;
+  const wrap = row.parentElement;
+  if (wrap) wrap.style.display = _hasAreaLayer(layers) ? 'block' : 'none';
+  _markCtxSwatch(row, activeColor);
+}
+
 function ctxSetColor(color) {
   if (!ctxTargetLayer) return;
   if (typeof pushUndo === 'function') pushUndo();
@@ -327,9 +432,23 @@ function ctxSetColor(color) {
     ctxTargetLayer._manaColor = color;
     ctxTargetLayer.setIcon(makeMarkerIcon(color, ctxTargetLayer._manaMarkerType || markerType));
   } else {
-    ctxTargetLayer.setStyle({ color: color });
+    _setBorderColorOnLayer(ctxTargetLayer, color);
   }
+  if (ctxTargetLayer._manaGroupId) _syncGroupMainColor(ctxTargetLayer._manaGroupId);
+  _markCtxSwatch(document.querySelector('#ctx-style-section .ctx-color-row'), color);
   stats(); showToast(t('toast_color_applied'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
+  if (typeof saveState === 'function') saveState();
+}
+
+function ctxSetFillColor(color) {
+  if (!_isAreaLayer(ctxTargetLayer)) return;
+  if (typeof pushUndo === 'function') pushUndo();
+  _setFillColorOnLayer(ctxTargetLayer, color);
+  if (ctxTargetLayer._manaGroupId) _syncGroupMainColor(ctxTargetLayer._manaGroupId);
+  _markCtxSwatch(document.getElementById('ctx-fill-color-row'), color);
+  stats(); showToast(t('toast_fill_applied'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();
 }
 
@@ -379,7 +498,7 @@ function ctxStyleGroup() {
   if (!meta) return;
 
   // Get current style from target layer
-  let color, weight, opacity;
+  let color, weight, opacity, fill = null;
   if (ctxTargetLayer instanceof L.Marker) {
     color = ctxTargetLayer._manaColor || '#e8b86d';
     opacity = ctxTargetLayer.options.opacity || 1;
@@ -387,6 +506,7 @@ function ctxStyleGroup() {
     color = ctxTargetLayer.options.color || '#e8b86d';
     weight = ctxTargetLayer.options.weight || 2;
     opacity = ctxTargetLayer.options.opacity || 1;
+    if (_isAreaLayer(ctxTargetLayer)) fill = _layerFillColor(ctxTargetLayer);
   }
 
   // Apply to all layers in group
@@ -396,12 +516,19 @@ function ctxStyleGroup() {
       l.setIcon(makeMarkerIcon(color, l._manaMarkerType || markerType));
       l.setOpacity(opacity);
     } else {
-      l.setStyle({ color: color, weight: weight || 2, opacity: opacity, fillOpacity: opacity * 0.3 });
+      const style = { color: color, weight: weight || 2, opacity: opacity, fillOpacity: opacity * 0.3 };
+      if (_isAreaLayer(l)) {
+        if (fill) { style.fillColor = fill; l._manaColor = fill; }
+      } else {
+        l._manaColor = color;
+      }
+      l.setStyle(style);
     }
   });
-  meta.color = color;
+  _syncGroupMainColor(gid);
   closeCtx(); stats();
   showToast(t('toast_style_applied'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();
 }
 
@@ -509,6 +636,14 @@ function updateCtxStyleSection() {
 
   // Show weight row only for non-markers
   weightRow.style.display = (ctxTargetLayer instanceof L.Marker) ? 'none' : 'flex';
+
+  // Fill row only for polygons; keep the swatches in sync with the element.
+  const fillRow = document.getElementById('ctx-fill-row');
+  if (fillRow) fillRow.style.display = _isAreaLayer(ctxTargetLayer) ? 'block' : 'none';
+  _markCtxSwatch(document.querySelector('#ctx-style-section .ctx-color-row'), _layerBorderColor(ctxTargetLayer));
+  if (_isAreaLayer(ctxTargetLayer)) {
+    _markCtxSwatch(document.getElementById('ctx-fill-color-row'), _layerFillColor(ctxTargetLayer));
+  }
 
     // Show marker type selector for points only
     var ctxMkRow = document.getElementById('ctx-marker-row');
@@ -635,6 +770,11 @@ function _openLayerCtx(x, y, type, id) {
       }
     }
 
+    // Fill row only for polygon layers; swatches reflect the current style.
+    var firstArea = meta.allLayers.find(function(l) { return _isAreaLayer(l); });
+    _refreshFillRow('lctx-fill-color-row', meta.allLayers, firstArea ? _layerFillColor(firstArea) : null);
+    _markCtxSwatch(document.querySelector('#layer-ctx-menu .ctx-color-row'), _layerBorderColor(meta.allLayers[0]));
+
     // Opacity: use first layer's opacity
     let curOp = 100;
     if (meta.allLayers.length) {
@@ -685,6 +825,9 @@ function _openLayerCtx(x, y, type, id) {
         lctxMkRow2.style.display = 'none';
       }
     }
+
+    _refreshFillRow('lctx-fill-color-row', [layer], _layerFillColor(layer));
+    _markCtxSwatch(document.querySelector('#layer-ctx-menu .ctx-color-row'), _layerBorderColor(layer));
 
     let curOp = 100;
     if (layer instanceof L.Marker) {
@@ -910,18 +1053,33 @@ function _getLctxLayers() {
 
 function lctxSetColor(color) {
   if (typeof pushUndo === 'function') pushUndo();
-  _getLctxLayers().forEach(l => {
+  const layers = _getLctxLayers();
+  layers.forEach(l => {
     if (l instanceof L.Marker) {
       l._manaColor = color;
       l.setIcon(makeMarkerIcon(color, l._manaMarkerType || markerType));
     } else {
-      l.setStyle({ color: color });
+      _setBorderColorOnLayer(l, color);
     }
   });
-  if (_lctxType === 'group' && _manaGroupMeta[_lctxId]) {
-    _manaGroupMeta[_lctxId].color = color;
-  }
-  stats(); showToast('Color aplicado');
+  const gid = _lctxType === 'group' ? _lctxId : (layers[0] && layers[0]._manaGroupId);
+  _syncGroupMainColor(gid);
+  _markCtxSwatch(document.querySelector('#layer-ctx-menu .ctx-color-row'), color);
+  stats(); showToast(t('toast_color_applied'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
+  if (typeof saveState === 'function') saveState();
+}
+
+function lctxSetFillColor(color) {
+  const layers = _getLctxLayers();
+  if (!_hasAreaLayer(layers)) return;
+  if (typeof pushUndo === 'function') pushUndo();
+  layers.forEach(l => _setFillColorOnLayer(l, color));
+  const gid = _lctxType === 'group' ? _lctxId : (layers[0] && layers[0]._manaGroupId);
+  _syncGroupMainColor(gid);
+  _markCtxSwatch(document.getElementById('lctx-fill-color-row'), color);
+  stats(); showToast(t('toast_fill_applied'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();
 }
 
