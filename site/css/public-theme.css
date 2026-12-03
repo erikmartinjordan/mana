@@ -1526,6 +1526,64 @@ body.public-article .map-help a {
 
 body.public-article .map-help a:hover { color: var(--accent); text-decoration-color: currentColor; }
 
+/* CTA de mapa dentro del cuerpo del artículo. Vive fuera de `.map-embed` y del
+   pie `.footer-cta-dark` para que la medición de `article_map_click` pueda
+   distinguir esta colocación (`body_cta`) del mapa embebido. */
+body.public-article .map-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin: 26px 0 30px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+body.public-article .map-cta__text {
+  flex: 1 1 300px;
+  margin: 0;
+  color: var(--copy);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+body.public-article .map-cta__text strong { color: var(--bright); font-weight: 600; }
+
+body.public-article .map-cta__link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border: 1px solid rgba(232, 184, 109, .5);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .18s var(--ease), border-color .18s, color .18s;
+}
+
+body.public-article .map-cta__link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--bright);
+}
+
+body.public-article .map-cta__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 560px) {
+  body.public-article .map-cta { padding: 16px; }
+  body.public-article .map-cta__link { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.public-article .map-cta__link { transition: none; }
+}
+
 body.public-article .chart {
   margin: 32px 0 36px;
   padding: 20px 20px 16px;
