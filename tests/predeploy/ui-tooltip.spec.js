@@ -155,3 +155,16 @@ test('the layer action row uses data-tip + aria-label instead of native titles',
   const dark = fs.readFileSync(path.join(repoRoot, 'site/css/editor-dark.css'), 'utf8');
   expect(dark).toMatch(/data-theme="dark"\]\s*\.mana-tip/);
 });
+
+test('layer action tooltips have Spanish and English copy', () => {
+  const i18n = fs.readFileSync(path.join(repoRoot, 'site/js/i18n.js'), 'utf8');
+  const enStart = i18n.indexOf('\n  en: {');
+  expect(enStart).toBeGreaterThan(-1);
+  const es = i18n.slice(0, enStart);
+  const en = i18n.slice(enStart);
+
+  for (const key of ['layer_hide', 'layer_show', 'panel_style_title', 'label_section', 'filter_title', 'lctx_attr_table', 'lctx_zoom', 'lctx_delete']) {
+    expect(es).toContain(key + ':');
+    expect(en).toContain(key + ':');
+  }
+});

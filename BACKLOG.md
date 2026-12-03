@@ -119,7 +119,7 @@
   Playwright y `audit-gallery-quality` en verde, y revisión visual escritorio +
   móvil.
 
-- [ ] **Tooltip cuidado en las acciones de cada capa**. Sustituir los `title`
+- [x] **Tooltip cuidado en las acciones de cada capa**. Sustituir los `title`
   nativos de los botones de la fila de acciones de cada capa (ocultar/mostrar,
   estilo, etiquetas, filtro, tabla de atributos, zoom y eliminar) por un tooltip
   propio con el mismo lenguaje visual que los de las tarjetas de mapa base
@@ -132,6 +132,16 @@
   controles ni el propio botón, funciona en ES/EN y en tema claro/oscuro, no
   queda pegado tras un tap en táctil, respeta `prefers-reduced-motion` y
   conserva los `aria-label` sin duplicar anuncios en lector de pantalla.
+  (03-12) — `site/js/ui-tooltip.js` es un helper delegado en `document` que
+  sustituye los siete `title` de la fila por `data-tip` + `aria-label` (texto
+  desde `t()`, ES/EN) y pinta el nodo único `.mana-tip` con los tokens del tema
+  y el mismo movimiento que `#basemap-stack .bm-tip`: entrada con retardo,
+  salida inmediata, `position:fixed` para no recortarse en el panel, arriba o
+  abajo según el espacio, ocultación con Escape, `focus-visible`, scroll,
+  repintado y tap, y sin transición con `prefers-reduced-motion`.
+  `tests/predeploy/ui-tooltip.spec.js` cubre hover, teclado, tap, borde
+  superior/panel estrecho, la integración estática en ambos editores y el copy
+  ES/EN.
 
 - [ ] **Cambiar el color de relleno de las capas de polígono**. Hoy
   `ctxSetColor`/`lctxSetColor` solo aplican `color` (el borde) a las capas que
