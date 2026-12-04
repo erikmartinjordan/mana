@@ -177,7 +177,7 @@
   longitud razonable, `pushUndo` y `saveState`, accesible por teclado, funciona
   en ES/EN y en tema claro/oscuro, y no rompe el orden ni la selección activa.
 
-- [ ] **Elegir el tipo de geometría al crear una capa vacía**. Al pulsar
+- [x] **Elegir el tipo de geometría al crear una capa vacía**. Al pulsar
   «Nueva capa», preguntar si la capa será de **puntos**, **líneas** o
   **polígonos** (con opción explícita de cancelar) antes de crearla, usando el
   `geometryType` que ya acepta `createNewLayer(name, geometryType)`. Aplicar el
@@ -187,7 +187,12 @@
   elección se conserva al dibujar, se ve el icono correcto, no se puede dibujar
   un polígono dentro de una capa de puntos sin aviso, funciona en ES/EN y
   mantiene el flujo actual para capas creadas al vuelo desde una herramienta
-  concreta.
+  concreta. (04-12) — `site/js/layer-create.js` inyecta un diálogo accesible
+  (ES/EN, flechas, Enter, Escape, fondo y cancelación explícita) que pasa el
+  tipo a `createNewLayer(null, type)`; el panel muestra icono y resumen del
+  tipo incluso con la capa vacía, y `getOrCreateActiveGroup` reutiliza o crea
+  una capa compatible avisando con un toast cuando la activa no coincide.
+  Regresión en `tests/predeploy/layer-geometry.spec.js`.
 
 - [x] **Changelog con las tareas de la última semana y botón «Ver más»**.
   En `/changelog/`, mostrar por defecto solo las entradas de los últimos 7 días

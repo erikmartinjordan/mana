@@ -643,6 +643,32 @@ html,body{height:100%;background:var(--bg);color:var(--primary);overflow:hidden;
 .modal-btn-ok{background:var(--primary);color:white;}
 .modal-btn-ok:hover{opacity:.85;}
 
+/* ── LAYER GEOMETRY MODAL ────────────────────── */
+.layer-geometry-box{max-width:420px;text-align:left;}
+.layer-geometry-title{font-size:15px;font-weight:700;color:var(--primary);}
+.layer-geometry-sub{font-size:13px;color:var(--text-2);line-height:1.5;margin:6px 0 16px;}
+.layer-geometry-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.layer-geometry-choice{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  padding:14px 6px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface-2);color:var(--text-2);
+  font:600 12.5px/1.2 'DM Sans',sans-serif;cursor:pointer;
+  transition:border-color .15s,background .15s,color .15s,box-shadow .15s;
+}
+.layer-geometry-choice svg{width:22px;height:22px;flex-shrink:0;}
+.layer-geometry-choice:hover{border-color:var(--border-hover);color:var(--text);}
+.layer-geometry-choice[aria-checked="true"]{
+  border-color:var(--blue);color:var(--blue);
+  background:color-mix(in srgb, var(--blue) 10%, transparent);
+  box-shadow:0 0 0 1px var(--blue) inset;
+}
+.layer-geometry-choice:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+.layer-geometry-btns{margin-top:18px;justify-content:flex-end;}
+@media (max-width:420px){
+  .layer-geometry-choices{grid-template-columns:1fr;}
+  .layer-geometry-choice{flex-direction:row;justify-content:flex-start;padding:11px 14px;}
+}
+
 /* ── SHARE MODAL ─────────────────────────────── */
 .share-modal{
   display:none;position:fixed;inset:0;z-index:6100;

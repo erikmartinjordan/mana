@@ -201,6 +201,25 @@ function setActiveGroup(gid) {
   renderLayers();
 }
 
+function _geometryTypeLabel(type) {
+  if (type === 'point') return t('layer_geometry_point');
+  if (type === 'line') return t('layer_geometry_line');
+  if (type === 'polygon') return t('layer_geometry_polygon');
+  return '';
+}
+
+// Explain why a drawing tool did not stay in the active (incompatible) layer.
+function _notifyGeometryMismatch(meta, requestedType, otherGroupName) {
+  if (typeof showToast !== 'function') return;
+  const from = _geometryTypeLabel(meta && meta.geometryType);
+  const to = _geometryTypeLabel(requestedType);
+  if (!from || !to) return;
+  const msg = otherGroupName
+    ? t('layer_geometry_switch_existing', { from: from, to: to, name: otherGroupName })
+    : t('layer_geometry_switch_new', { from: from, to: to });
+  showToast(msg);
+}
+
 // Get the active group, or auto-create one if none exists
 function getOrCreateActiveGroup(geometryType) {
   if (_activeGroupId && _manaGroupMeta[_activeGroupId]) {
@@ -215,11 +234,14 @@ function getOrCreateActiveGroup(geometryType) {
       if (m && m.geometryType === geometryType && m.filter.length === 0) {
         _activeGroupId = +gid;
         renderLayers();
+        _notifyGeometryMismatch(meta, geometryType, m.name);
         return _activeGroupId;
       }
     }
     // No compatible group found → create a new one with the correct type
-    return createNewLayer(null, geometryType);
+    const newGid = createNewLayer(null, geometryType);
+    _notifyGeometryMismatch(meta, geometryType, null);
+    return newGid;
   }
   // No active group or it was deleted — create a new one
   return createNewLayer(null, geometryType || null);
@@ -2493,7 +2515,7 @@ function renderLayers() {
   let html = '';
 
   // "New layer" button at top
-  html += '<button class="new-layer-btn" onclick="createNewLayer()">';
+  html += '<button class="new-layer-btn" onclick="openNewLayerDialog()">';
   html += ICON.plus + ' ' + t('layer_new') + '</button>';
 
   // Import a published map from the public gallery as a new layer
@@ -2520,6 +2542,11 @@ function renderLayers() {
     if (pts) typeParts.push(pts + ' pt' + (pts > 1 ? 's' : ''));
     if (lns) typeParts.push(lns + ' ' + t('draw_line_label').toLowerCase() + (lns > 1 ? 's' : ''));
     if (pols) typeParts.push(pols + ' pol' + (pols > 1 ? 's' : ''));
+    // An empty layer already declares its geometry type: show it in the summary.
+    if (!typeParts.length && meta.geometryType) {
+      const emptyTypeLabel = _geometryTypeLabel(meta.geometryType);
+      if (emptyTypeLabel) typeParts.push(emptyTypeLabel);
+    }
 
     const filterBadge = g.hasFilter
       ? '<span class="filter-active-badge">' + g.visibleCount + '/' + g.totalCount + '</span>'
