@@ -68,7 +68,7 @@ function setTool(tool) {
   if (tool === 'ruler') { var tbR = document.getElementById('tb-ruler'); if (tbR) tbR.classList.add('active'); }
   const hint = document.getElementById('draw-hint');
   hint.style.display = 'block';
-  const shapeOpts = { shapeOptions: { color: drawColor, weight: 2, fillOpacity: .18 } };
+  const shapeOpts = { shapeOptions: { color: drawColor, weight: 2, fillOpacity: .8 } };
 
   if (tool === 'point') {
     // Ensure active group is compatible with points

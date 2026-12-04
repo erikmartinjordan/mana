@@ -170,7 +170,7 @@ function loadGeoJSON(geo, groupName) {
       // los polígonos (si no, los mapas de cables/rios se pintan invisibles).
       const border = isLine ? c : manaReadableColor(p._manaBorderColor ? String(p._manaBorderColor) : c);
       const weight = (typeof p._manaWeight === 'number') ? p._manaWeight : 2;
-      const fillOpacity = (typeof p._manaFillOpacity === 'number') ? p._manaFillOpacity : .18;
+      const fillOpacity = (typeof p._manaFillOpacity === 'number') ? p._manaFillOpacity : .8;
       return { color: border, weight: weight, fillColor: c, fillOpacity: isLine ? 0 : fillOpacity, bubblingMouseEvents: true };
     },
     pointToLayer: (f, ll) => {

@@ -98,7 +98,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"/>
 <link href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css" rel="stylesheet" />
-<link rel="stylesheet" href="/css/main.css?v=20261204"/>
+<link rel="stylesheet" href="/css/main.css?v=20261204b"/>
 <link rel="stylesheet" href="/css/pdf-export.css?v=20261122"/>
 <link rel="stylesheet" href="/css/editor-dark.css"/>
 <script>
@@ -587,21 +587,30 @@ try {
 
       <!-- Selector de color (borde en polígonos, trazo en líneas, marcador en puntos) -->
       <div id="lctx-color-label" class="ctx-section-label" data-i18n="ctx_color">Color</div>
-      <div class="ctx-color-row">
+      <div id="lctx-single-color-row" class="ctx-color-row">
       </div>
 
       <!-- Selector de relleno y su opacidad (solo polígonos) -->
       <div id="lctx-fill-row" style="display:none">
-        <div class="ctx-section-label" data-i18n="ctx_fill_color">Fill</div>
-        <div id="lctx-fill-color-row" class="ctx-color-row"></div>
-        <div class="ctx-option-row">
-          <span class="ctx-option-label" data-i18n="ctx_fill_opacity">Fill</span>
-          <input type="range" id="lctx-fill-opacity" class="ctx-range" min="0" max="100" value="18" oninput="lctxSetFillOpacity(this.value)"/>
-          <span id="lctx-fill-opacity-val" class="ctx-range-val">18%</span>
-        </div>
-      </div>
+    <div class="ctx-section-label" data-i18n="ctx_fill_border">Fill and border</div>
+    <div id="lctx-dual-row" class="ctx-dual-row"></div>
+    <div class="ctx-dual-hint">
+      <i class="ctx-mini-ring" id="lctx-mini-ring"></i>
+      <span data-i18n="ctx_border_color">Border</span> <b id="lctx-border-name"></b>
+      <span class="ctx-hint-sep">·</span>
+      <i class="ctx-mini-dot" id="lctx-mini-dot"></i>
+      <span data-i18n="ctx_fill_color">Fill</span> <b id="lctx-fill-name"></b>
+    </div>
+    <div class="ctx-option-row">
+      <span class="ctx-option-label" data-i18n="ctx_opacity">Opacity</span>
+      <input type="range" id="lctx-fill-opacity" class="ctx-range" min="0" max="100" value="80" oninput="lctxSetFillOpacity(this.value)"/>
+      <span class="ctx-op-val" role="spinbutton" tabindex="0" aria-label="Fill opacity. Double-click to edit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" title="Double-click to edit opacity"><span class="ctx-op-num" id="lctx-fill-opacity-val">80</span><span class="ctx-op-pct">%</span><input class="ctx-op-input" type="text" pattern="[0-9]*" value="80" inputmode="numeric" aria-label="Fill opacity. Double-click to edit" hidden></span>
+    </div>
+    <div id="lctx-custom-sec" class="ctx-section-label" style="display:none" data-i18n="ctx_custom_colors">Your colors</div>
+    <div id="lctx-custom-row" class="ctx-dual-row" style="display:none"></div>
+  </div>
 
-      <!-- Tipo de marcador (solo puntos) -->
+  <!-- Tipo de marcador (solo puntos) -->
       <div id="lctx-marker-row" class="ctx-option-row" style="display:none">
         <div class="ctx-marker-grid" id="lctx-marker-grid"></div>
       </div>
@@ -690,19 +699,28 @@ try {
 
     <!-- Selector de color (borde en polígonos, trazo en líneas, marcador en puntos) -->
     <div id="ctx-color-label" class="ctx-section-label" data-i18n="ctx_color">Color</div>
-    <div class="ctx-color-row">
+    <div id="ctx-single-color-row" class="ctx-color-row">
     </div>
 
     <!-- Selector de relleno y su opacidad (solo polígonos) -->
     <div id="ctx-fill-row" style="display:none">
-      <div class="ctx-section-label" data-i18n="ctx_fill_color">Fill</div>
-      <div id="ctx-fill-color-row" class="ctx-color-row"></div>
-      <div class="ctx-option-row">
-        <span class="ctx-option-label" data-i18n="ctx_fill_opacity">Fill</span>
-        <input type="range" id="ctx-fill-opacity" class="ctx-range" min="0" max="100" value="18" oninput="ctxSetFillOpacity(this.value)"/>
-        <span id="ctx-fill-opacity-val" class="ctx-range-val">18%</span>
-      </div>
+    <div class="ctx-section-label" data-i18n="ctx_fill_border">Fill and border</div>
+    <div id="ctx-dual-row" class="ctx-dual-row"></div>
+    <div class="ctx-dual-hint">
+      <i class="ctx-mini-ring" id="ctx-mini-ring"></i>
+      <span data-i18n="ctx_border_color">Border</span> <b id="ctx-border-name"></b>
+      <span class="ctx-hint-sep">·</span>
+      <i class="ctx-mini-dot" id="ctx-mini-dot"></i>
+      <span data-i18n="ctx_fill_color">Fill</span> <b id="ctx-fill-name"></b>
     </div>
+    <div class="ctx-option-row">
+      <span class="ctx-option-label" data-i18n="ctx_opacity">Opacity</span>
+      <input type="range" id="ctx-fill-opacity" class="ctx-range" min="0" max="100" value="80" oninput="ctxSetFillOpacity(this.value)"/>
+      <span class="ctx-op-val" role="spinbutton" tabindex="0" aria-label="Fill opacity. Double-click to edit" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" title="Double-click to edit opacity"><span class="ctx-op-num" id="ctx-fill-opacity-val">80</span><span class="ctx-op-pct">%</span><input class="ctx-op-input" type="text" pattern="[0-9]*" value="80" inputmode="numeric" aria-label="Fill opacity. Double-click to edit" hidden></span>
+    </div>
+    <div id="ctx-custom-sec" class="ctx-section-label" style="display:none" data-i18n="ctx_custom_colors">Your colors</div>
+    <div id="ctx-custom-row" class="ctx-dual-row" style="display:none"></div>
+  </div>
 
     <!-- Tipo de marcador (solo puntos) -->
     <div id="ctx-marker-row" class="ctx-option-row" style="display:none">
@@ -791,7 +809,7 @@ try {
 
 <!-- ═══ App modules (order matters) ═══ -->
 <script src="/js/lang-detect.js?v=20261127"></script>
-<script src="../js/i18n.js?v=20261129"></script>      <!-- i18n: must load first -->
+<script src="../js/i18n.js?v=20261204"></script>      <!-- i18n: must load first -->
 <script src="../js/basemap-config.js"></script>
 <script src="../js/world-land.js"></script>              <!-- silueta mundial simplificada (previews) -->
 <script src="../js/markers.js?v=1791708010"></script>      <!-- color y marcadores -->
@@ -801,9 +819,9 @@ try {
 <script src="../js/vector-renderer.js?v=1791708010"></script>  <!-- render vectorial sin drift -->
 <script src="../js/stats.js"></script>      <!-- panel de estadísticas -->
 <script src="../js/globe.js?v=20261125c"></script>        <!-- globo 3D -->
-<script src="../js/tools.js?v=1793020900"></script>        <!-- herramientas de dibujo -->
-<script src="../js/context-menu.js"></script> <!-- menú contextual -->
-<script src="../js/import-export.js?v=20261125"></script><!-- importar y exportar -->
+<script src="../js/tools.js?v=20261204"></script>        <!-- herramientas de dibujo -->
+<script src="../js/context-menu.js?v=20261204"></script> <!-- menú contextual -->
+<script src="../js/import-export.js?v=20261204"></script><!-- importar y exportar -->
 <script src="../js/pdf-export.js?v=20261122"></script><!-- descarga en PDF con plantillas -->
 <script src="../js/chat.js?v=20261108"></script>         <!-- chat y geocodificación -->
 <script src="../js/undo-redo.js"></script>    <!-- deshacer/rehacer -->

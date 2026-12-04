@@ -61,6 +61,384 @@ function _normalizeHex(color) {
   return c;
 }
 
+// ── Dual swatch (relleno + borde) ───────────────────────────────
+// Cada entrada de la paleta es un par: centro = relleno, anillo = borde
+// derivado. Al pulsarlo se aplican los dos. El selector personalizado añade
+// pares nuevos que aparecen en «Tus colores» dentro de los dos menús.
+const CUSTOM_PAIRS = [];
+let _customCtx = null;
+let _customDraft = null;
+let _customMode = 'border';
+let _customBorderLocked = false;
+let _customPop = null;
+let _customAnchor = null;
+let _customCloseTimer = null;
+
+function _pairBorder(fill) {
+  const c = _normalizeHex(fill).replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(c)) return fill;
+  const n = parseInt(c, 16);
+  const h = function(v) { return ('0' + Math.max(0, Math.min(255, v)).toString(16)).slice(-2); };
+  return '#' + h(Math.round(((n >> 16) & 255) * 0.7)) +
+               h(Math.round(((n >> 8) & 255) * 0.7)) +
+               h(Math.round((n & 255) * 0.7));
+}
+
+function _colorLabel(hex) {
+  const hit = SWATCH_PALETTE.find(function(c) {
+    return c.hex.toLowerCase() === String(hex || '').toLowerCase();
+  });
+  return hit ? hit.name : String(hex || '').toUpperCase();
+}
+
+function _makeDual(fill, border, label, tip, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ctx-dual';
+  b.dataset.fill = fill;
+  b.dataset.border = border;
+  b.style.setProperty('--c', fill);
+  b.style.setProperty('--b', border);
+  b.setAttribute('aria-label', tip || label);
+  b.setAttribute('data-tip', tip || label);
+  b.innerHTML = '<span class="ctx-dual-border"></span><span class="ctx-dual-fill"></span>';
+  b.onclick = onClick;
+  return b;
+}
+
+function _renderDualRow(rowId, kind) {
+  const row = document.getElementById(rowId);
+  if (!row) return;
+  row.innerHTML = '';
+  SWATCH_PALETTE.forEach(function(c) {
+    const border = _pairBorder(c.hex);
+    const tip = (t('ctx_apply_pair') || 'Aplicar relleno y borde') + ' · ' + c.name;
+    row.appendChild(_makeDual(c.hex, border, c.name, tip, function() {
+      _applyPair(kind, c.hex, border);
+    }));
+  });
+  const custom = document.createElement('button');
+  custom.type = 'button';
+  custom.className = 'ctx-dual ctx-dual-custom';
+  custom.setAttribute('aria-label', t('ctx_custom_title') || 'Color personalizado');
+  custom.setAttribute('data-tip', t('ctx_custom_title') || 'Color personalizado');
+  custom.innerHTML = '<span class="ctx-dual-border"></span><span class="ctx-dual-fill"></span>';
+  custom.onclick = function() { _openCustomPopover(kind, custom); };
+  row.appendChild(custom);
+}
+
+function _renderDualRows() {
+  _renderDualRow('ctx-dual-row', 'ctx');
+  _renderDualRow('lctx-dual-row', 'lctx');
+}
+
+function _renderCustomPairsUI() {
+  [['ctx'], ['lctx']].forEach(function(entry) {
+    const kind = entry[0];
+    const row = document.getElementById(kind + '-custom-row');
+    const sec = document.getElementById(kind + '-custom-sec');
+    if (!row) return;
+    row.innerHTML = '';
+    const has = CUSTOM_PAIRS.length > 0;
+    if (sec) sec.style.display = has ? 'block' : 'none';
+    row.style.display = has ? 'flex' : 'none';
+    CUSTOM_PAIRS.forEach(function(pair) {
+      const label = _colorLabel(pair.fill);
+      const tip = (t('ctx_apply_pair') || 'Aplicar relleno y borde') + ' · ' + label;
+      row.appendChild(_makeDual(pair.fill, pair.border, label, tip, function() {
+        _applyPair(kind, pair.fill, pair.border);
+      }));
+    });
+  });
+  _updateCtxDualUI();
+  _updateLctxDualUI();
+}
+
+function _applyPair(kind, fill, border) {
+  if (kind === 'ctx') {
+    if (typeof ctxApplyPair === 'function') ctxApplyPair(fill, border);
+  } else if (typeof lctxApplyPair === 'function') {
+    lctxApplyPair(fill, border);
+  }
+}
+
+function _syncDualUI(kind, layers) {
+  const areas = (layers || []).filter(_isAreaLayer);
+  if (!areas.length) return;
+  const first = areas[0];
+  const fill = _layerFillColor(first) || '#e8b86d';
+  const border = _layerBorderColor(first) || _pairBorder(fill);
+  const opacity = Math.round(_layerFillOpacity(first) * 100);
+  const rows = [document.getElementById(kind + '-dual-row'), document.getElementById(kind + '-custom-row')];
+  rows.forEach(function(row) {
+    if (!row) return;
+    row.querySelectorAll('.ctx-dual[data-fill]').forEach(function(el) {
+      const on = el.dataset.fill.toLowerCase() === fill.toLowerCase() &&
+        el.dataset.border.toLowerCase() === border.toLowerCase();
+      el.classList.toggle('is-on', on);
+    });
+  });
+  const mr = document.getElementById(kind + '-mini-ring');
+  if (mr) mr.style.borderColor = border;
+  const md = document.getElementById(kind + '-mini-dot');
+  if (md) md.style.background = fill;
+  const bn = document.getElementById(kind + '-border-name');
+  if (bn) bn.textContent = _colorLabel(border);
+  const fn = document.getElementById(kind + '-fill-name');
+  if (fn) fn.textContent = _colorLabel(fill);
+  const slider = document.getElementById(kind + '-fill-opacity');
+  if (slider) slider.value = opacity;
+  const num = document.getElementById(kind + '-fill-opacity-val');
+  if (num) {
+    if (num.classList.contains('ctx-op-num')) num.textContent = opacity;
+    const wrap = num.closest && num.closest('.ctx-op-val');
+    if (wrap) {
+      wrap.setAttribute('aria-valuenow', opacity);
+      const input = wrap.querySelector('.ctx-op-input');
+      if (input && input.hidden) input.value = opacity;
+    }
+  }
+}
+
+function _updateCtxDualUI() {
+  if (ctxTargetLayer && _isAreaLayer(ctxTargetLayer)) _syncDualUI('ctx', [ctxTargetLayer]);
+}
+
+function _updateLctxDualUI() {
+  if (_lctxType != null) _syncDualUI('lctx', _getLctxLayers());
+}
+
+function _bindOpacityField(wrap, getValue, setValue) {
+  if (!wrap || wrap.dataset.opBound) return;
+  wrap.dataset.opBound = '1';
+  const num = wrap.querySelector('.ctx-op-num');
+  const input = wrap.querySelector('.ctx-op-input');
+  if (!num || !input) return;
+  function paint(v) {
+    num.textContent = v;
+    wrap.setAttribute('aria-valuenow', v);
+  }
+  function startEdit() {
+    if (!input.hidden) return;
+    input.value = getValue();
+    input.hidden = false;
+    num.hidden = true;
+    wrap.classList.add('editing');
+    input.focus();
+    input.select();
+  }
+  function commit() {
+    if (input.hidden) return;
+    let n = parseFloat(input.value);
+    if (isNaN(n)) n = getValue();
+    n = Math.max(0, Math.min(100, Math.round(n)));
+    input.hidden = true;
+    num.hidden = false;
+    wrap.classList.remove('editing');
+    paint(n);
+    setValue(n);
+  }
+  function cancel() {
+    if (input.hidden) return;
+    input.hidden = true;
+    num.hidden = false;
+    wrap.classList.remove('editing');
+    paint(getValue());
+  }
+  wrap.addEventListener('dblclick', function(e) { e.preventDefault(); startEdit(); });
+  wrap.addEventListener('keydown', function(e) {
+    if (e.target !== wrap || !input.hidden) return;
+    if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); startEdit(); return; }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const v = Math.max(0, Math.min(100, getValue() + (e.key === 'ArrowUp' ? 1 : -1)));
+      paint(v);
+      setValue(v);
+    }
+  });
+  input.addEventListener('input', function() {
+    this.value = this.value.replace(/[^0-9]/g, '').slice(0, 3);
+  });
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+  });
+  input.addEventListener('blur', commit);
+}
+
+function _bindDualOpacityFields() {
+  const ctxWrap = document.querySelector('#ctx-fill-row .ctx-op-val');
+  if (ctxWrap) {
+    _bindOpacityField(ctxWrap,
+      function() { return ctxTargetLayer && _isAreaLayer(ctxTargetLayer) ? Math.round(_layerFillOpacity(ctxTargetLayer) * 100) : 80; },
+      function(v) { ctxSetFillOpacity(v); });
+  }
+  const lctxWrap = document.querySelector('#lctx-fill-row .ctx-op-val');
+  if (lctxWrap) {
+    _bindOpacityField(lctxWrap,
+      function() {
+        const area = _getLctxLayers().filter(_isAreaLayer)[0];
+        return area ? Math.round(_layerFillOpacity(area) * 100) : 80;
+      },
+      function(v) { lctxSetFillOpacity(v); });
+  }
+}
+
+function _customTargetArea() {
+  const layers = _customCtx === 'ctx' ? [ctxTargetLayer] : _getLctxLayers();
+  return (layers || []).filter(_isAreaLayer)[0] || null;
+}
+
+function _syncCustomPopover() {
+  if (!_customPop || !_customDraft) return;
+  const mode = _customMode;
+  const hex = mode === 'fill' ? _customDraft.fill : _customDraft.border;
+  _customPop.querySelector('#ctx-cp-native').value = hex;
+  _customPop.querySelector('#ctx-cp-hex').value = hex;
+  _customPop.querySelector('#ctx-cp-mode').textContent =
+    mode === 'fill' ? (t('ctx_fill_color') || 'Relleno') : (t('ctx_border_color') || 'Borde');
+  const area = _customTargetArea();
+  const pct = mode === 'fill' ? (area ? Math.round(_layerFillOpacity(area) * 100) : 80) : 100;
+  _customPop.querySelector('#ctx-cp-op').textContent = pct + '%';
+  const prev = _customPop.querySelector('.ctx-cp-preview');
+  prev.style.setProperty('--c', hex);
+  prev.style.setProperty('--o', mode === 'fill' ? pct / 100 : 1);
+  _customPop.querySelectorAll('.ctx-cp-tab').forEach(function(tab) {
+    const on = tab.dataset.mode === mode;
+    tab.classList.toggle('on', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const tabs = _customPop.querySelectorAll('.ctx-cp-tab');
+  if (tabs[0]) tabs[0].textContent = t('ctx_border_color') || 'Borde';
+  if (tabs[1]) tabs[1].textContent = t('ctx_fill_color') || 'Relleno';
+  const add = _customPop.querySelector('#ctx-cp-add');
+  if (add) add.textContent = t('ctx_custom_add') || 'Añadir color al menú';
+  const note = _customPop.querySelector('.ctx-cp-note');
+  if (note) note.textContent = t('ctx_custom_note') || '';
+}
+
+function _positionCustomPopover(anchor) {
+  if (!_customPop) return;
+  const r = anchor.getBoundingClientRect();
+  const pw = _customPop.offsetWidth || 236;
+  const ph = _customPop.offsetHeight || 160;
+  const left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left + r.width / 2 - pw / 2));
+  let top = r.bottom + 8;
+  if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 8);
+  _customPop.style.left = Math.round(left) + 'px';
+  _customPop.style.top = Math.round(top) + 'px';
+}
+
+function _ensureCustomPopover() {
+  if (_customPop && _customPop.isConnected) return _customPop;
+  const pop = document.createElement('div');
+  pop.className = 'ctx-custom-pop';
+  pop.hidden = true;
+  pop.innerHTML =
+    '<div class="ctx-cp-tabs" role="tablist">' +
+      '<button class="ctx-cp-tab on" type="button" data-mode="border" role="tab">' + (t('ctx_border_color') || 'Borde') + '</button>' +
+      '<button class="ctx-cp-tab" type="button" data-mode="fill" role="tab">' + (t('ctx_fill_color') || 'Relleno') + '</button>' +
+    '</div>' +
+    '<div class="ctx-cp-main">' +
+      '<label class="ctx-cp-big" title="' + (t('ctx_custom_title') || 'Color personalizado') + '">' +
+        '<input type="color" id="ctx-cp-native" aria-label="' + (t('ctx_custom_title') || 'Color personalizado') + '">' +
+        '<span class="ctx-cp-preview"></span>' +
+      '</label>' +
+      '<div class="ctx-cp-fields">' +
+        '<div class="ctx-cp-mode-row"><span class="ctx-cp-mode" id="ctx-cp-mode"></span><span class="ctx-cp-op" id="ctx-cp-op"></span></div>' +
+        '<input type="text" class="ctx-cp-hex" id="ctx-cp-hex" maxlength="7" spellcheck="false" aria-label="HEX">' +
+      '</div>' +
+    '</div>' +
+    '<button class="ctx-cp-add" id="ctx-cp-add" type="button">' + (t('ctx_custom_add') || 'Añadir color al menú') + '</button>' +
+    '<p class="ctx-cp-note">' + (t('ctx_custom_note') || '') + '</p>';
+  document.body.appendChild(pop);
+  _customPop = pop;
+  pop.querySelectorAll('.ctx-cp-tab').forEach(function(tab) {
+    tab.onclick = function() { _customMode = tab.dataset.mode; _syncCustomPopover(); };
+  });
+  pop.querySelector('#ctx-cp-native').addEventListener('input', function(e) {
+    _commitCustomColor(e.target.value);
+  });
+  const hex = pop.querySelector('#ctx-cp-hex');
+  hex.addEventListener('change', function() {
+    const v = hex.value.trim();
+    if (/^#?[0-9a-f]{6}$/i.test(v)) {
+      _commitCustomColor(v.charAt(0) === '#' ? v.toLowerCase() : '#' + v.toLowerCase());
+    } else {
+      _syncCustomPopover();
+    }
+  });
+  hex.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); hex.blur(); }
+  });
+  pop.querySelector('#ctx-cp-add').addEventListener('click', _addCustomPair);
+  document.addEventListener('pointerdown', function(e) {
+    if (!_customPop || _customPop.hidden) return;
+    if (_customPop.contains(e.target)) return;
+    if (_customAnchor && _customAnchor.contains(e.target)) return;
+    _closeCustomPopover();
+  }, true);
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') _closeCustomPopover();
+  }, true);
+  window.addEventListener('scroll', _closeCustomPopover, true);
+  window.addEventListener('resize', _closeCustomPopover);
+  return pop;
+}
+
+function _openCustomPopover(kind, anchor) {
+  const layers = kind === 'ctx' ? [ctxTargetLayer] : _getLctxLayers();
+  const area = (layers || []).filter(_isAreaLayer)[0];
+  if (!area) return;
+  _ensureCustomPopover();
+  clearTimeout(_customCloseTimer);
+  _customCtx = kind;
+  _customAnchor = anchor;
+  _customMode = 'border';
+  _customBorderLocked = false;
+  const fill = _layerFillColor(area) || '#e8b86d';
+  _customDraft = { fill: fill, border: _layerBorderColor(area) || _pairBorder(fill) };
+  _customPop.hidden = false;
+  _syncCustomPopover();
+  _positionCustomPopover(anchor);
+  requestAnimationFrame(function() { _customPop.classList.add('on'); });
+}
+
+function _closeCustomPopover() {
+  if (!_customPop || _customPop.hidden) return;
+  _customPop.classList.remove('on');
+  clearTimeout(_customCloseTimer);
+  _customCloseTimer = setTimeout(function() { if (_customPop) _customPop.hidden = true; }, 140);
+  _customAnchor = null;
+  _customCtx = null;
+}
+
+function _commitCustomColor(value) {
+  if (!_customDraft) return;
+  _customDraft[_customMode] = value;
+  if (_customMode === 'fill' && !_customBorderLocked) _customDraft.border = _pairBorder(value);
+  if (_customMode === 'border') _customBorderLocked = true;
+  _applyPair(_customCtx, _customDraft.fill, _customDraft.border);
+  _syncCustomPopover();
+}
+
+function _addCustomPair() {
+  if (!_customDraft) return;
+  const fill = _customDraft.fill;
+  const border = _customDraft.border;
+  const key = (fill + '|' + border).toLowerCase();
+  const isBase = SWATCH_PALETTE.some(function(c) {
+    return c.hex.toLowerCase() === fill.toLowerCase() && _pairBorder(c.hex).toLowerCase() === border.toLowerCase();
+  });
+  const dup = CUSTOM_PAIRS.some(function(p) {
+    return (p.fill + '|' + p.border).toLowerCase() === key;
+  });
+  if (!isBase && !dup) CUSTOM_PAIRS.push({ fill: fill, border: border });
+  _renderCustomPairsUI();
+  _applyPair(_customCtx, fill, border);
+  _closeCustomPopover();
+}
+
 // Render swatches programmatically on load
 document.addEventListener('DOMContentLoaded', () => {
   // P3.10: Accessibility - add aria-live to toast
@@ -97,6 +475,11 @@ document.addEventListener('DOMContentLoaded', () => {
     lctxSetColor
   );
   _populateCtxSwatches(document.getElementById('lctx-fill-color-row'), LAYER_CTX_PALETTE, lctxSetFillColor);
+
+  // ── Dual swatch rows + campos de opacidad editables ──
+  _renderDualRows();
+  _renderCustomPairsUI();
+  _bindDualOpacityFields();
 });
 
 
@@ -403,7 +786,7 @@ function _hasAreaLayer(layers) {
 }
 
 function _layerFillOpacity(l) {
-  if (!l || !l.options || typeof l.options.fillOpacity !== 'number') return 0.18;
+  if (!l || !l.options || typeof l.options.fillOpacity !== 'number') return 0.8;
   return Math.max(0, Math.min(1, l.options.fillOpacity));
 }
 
@@ -484,6 +867,7 @@ function ctxSetColor(color) {
   }
   if (ctxTargetLayer._manaGroupId) _syncGroupMainColor(ctxTargetLayer._manaGroupId);
   _markCtxSwatch(document.querySelector('#ctx-style-section .ctx-color-row'), color);
+  _updateCtxDualUI();
   stats(); showToast(t('toast_color_applied'));
   if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();
@@ -495,6 +879,20 @@ function ctxSetFillColor(color) {
   _setFillColorOnLayer(ctxTargetLayer, color);
   if (ctxTargetLayer._manaGroupId) _syncGroupMainColor(ctxTargetLayer._manaGroupId);
   _markCtxSwatch(document.getElementById('ctx-fill-color-row'), color);
+  _updateCtxDualUI();
+  stats(); showToast(t('toast_fill_applied'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
+  if (typeof saveState === 'function') saveState();
+}
+
+function ctxApplyPair(fill, border) {
+  if (!_isAreaLayer(ctxTargetLayer)) return;
+  if (typeof pushUndo === 'function') pushUndo();
+  _setFillColorOnLayer(ctxTargetLayer, fill);
+  _setBorderColorOnLayer(ctxTargetLayer, border);
+  if (ctxTargetLayer._manaGroupId) _syncGroupMainColor(ctxTargetLayer._manaGroupId);
+  _markCtxSwatch(document.getElementById('ctx-fill-color-row'), fill);
+  _updateCtxDualUI();
   stats(); showToast(t('toast_fill_applied'));
   if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();
@@ -503,9 +901,13 @@ function ctxSetFillColor(color) {
 function ctxSetFillOpacity(val) {
   if (!_isAreaLayer(ctxTargetLayer)) return;
   const opacity = Math.max(0, Math.min(100, Number(val) || 0)) / 100;
+  const rounded = Math.round(opacity * 100);
   _setFillOpacityOnLayer(ctxTargetLayer, opacity);
   const out = document.getElementById('ctx-fill-opacity-val');
-  if (out) out.textContent = Math.round(opacity * 100) + '%';
+  if (out) out.textContent = out.classList.contains('ctx-op-num') ? String(rounded) : rounded + '%';
+  const slider = document.getElementById('ctx-fill-opacity');
+  if (slider) slider.value = rounded;
+  _updateCtxDualUI();
   stats(); showToast(t('toast_fill_opacity'));
   if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();
@@ -701,8 +1103,16 @@ function updateCtxStyleSection() {
   weightRow.style.display = (ctxTargetLayer instanceof L.Marker) ? 'none' : 'flex';
 
   // Fill row only for polygons; keep swatches + fill opacity in sync.
-  _markCtxSwatch(document.querySelector('#ctx-style-section .ctx-color-row'), _layerBorderColor(ctxTargetLayer));
-  _refreshFillControls('ctx-fill-color-row', [ctxTargetLayer], _isAreaLayer(ctxTargetLayer) ? _layerFillColor(ctxTargetLayer) : null);
+  const isArea = _isAreaLayer(ctxTargetLayer);
+  const singleLabel = document.getElementById('ctx-color-label');
+  const singleRow = document.getElementById('ctx-single-color-row');
+  const fillRow = document.getElementById('ctx-fill-row');
+  if (singleLabel) singleLabel.style.display = isArea ? 'none' : 'block';
+  if (singleRow) singleRow.style.display = isArea ? 'none' : 'flex';
+  if (fillRow) fillRow.style.display = isArea ? 'block' : 'none';
+  _markCtxSwatch(singleRow || document.querySelector('#ctx-style-section .ctx-color-row'), _layerBorderColor(ctxTargetLayer));
+  _refreshFillControls('ctx-fill-color-row', [ctxTargetLayer], isArea ? _layerFillColor(ctxTargetLayer) : null);
+  if (isArea) _updateCtxDualUI();
   _updateMenuColorLabels();
 
     // Show marker type selector for points only
@@ -832,8 +1242,17 @@ function _openLayerCtx(x, y, type, id) {
 
     // Fill row only for polygon layers; swatches reflect the current style.
     var firstArea = meta.allLayers.find(function(l) { return _isAreaLayer(l); });
+    var hasArea = !!firstArea;
+    var hasNonArea = meta.allLayers.some(function(l) { return !_isAreaLayer(l); });
+    var lctxLabel = document.getElementById('lctx-color-label');
+    var lctxSingle = document.getElementById('lctx-single-color-row');
+    var lctxFill = document.getElementById('lctx-fill-row');
+    if (lctxLabel) lctxLabel.style.display = (hasArea && !hasNonArea) ? 'none' : 'block';
+    if (lctxSingle) lctxSingle.style.display = (hasArea && !hasNonArea) ? 'none' : 'flex';
+    if (lctxFill) lctxFill.style.display = hasArea ? 'block' : 'none';
     _refreshFillControls('lctx-fill-color-row', meta.allLayers, firstArea ? _layerFillColor(firstArea) : null);
-    _markCtxSwatch(document.querySelector('#layer-ctx-menu .ctx-color-row'), _layerBorderColor(meta.allLayers[0]));
+    _markCtxSwatch(lctxSingle || document.querySelector('#layer-ctx-menu .ctx-color-row'), _layerBorderColor(meta.allLayers[0]));
+    if (hasArea) _updateLctxDualUI();
 
     // Opacity: use first layer's opacity
     let curOp = 100;
@@ -886,8 +1305,16 @@ function _openLayerCtx(x, y, type, id) {
       }
     }
 
-    _refreshFillControls('lctx-fill-color-row', [layer], _layerFillColor(layer));
-    _markCtxSwatch(document.querySelector('#layer-ctx-menu .ctx-color-row'), _layerBorderColor(layer));
+    var layerIsArea = _isAreaLayer(layer);
+    var lctxLabel2 = document.getElementById('lctx-color-label');
+    var lctxSingle2 = document.getElementById('lctx-single-color-row');
+    var lctxFill2 = document.getElementById('lctx-fill-row');
+    if (lctxLabel2) lctxLabel2.style.display = layerIsArea ? 'none' : 'block';
+    if (lctxSingle2) lctxSingle2.style.display = layerIsArea ? 'none' : 'flex';
+    if (lctxFill2) lctxFill2.style.display = layerIsArea ? 'block' : 'none';
+    _refreshFillControls('lctx-fill-color-row', [layer], layerIsArea ? _layerFillColor(layer) : null);
+    _markCtxSwatch(lctxSingle2 || document.querySelector('#layer-ctx-menu .ctx-color-row'), _layerBorderColor(layer));
+    if (layerIsArea) _updateLctxDualUI();
 
     let curOp = 100;
     if (layer instanceof L.Marker) {
@@ -1127,6 +1554,7 @@ function lctxSetColor(color) {
   const gid = _lctxType === 'group' ? _lctxId : (layers[0] && layers[0]._manaGroupId);
   _syncGroupMainColor(gid);
   _markCtxSwatch(document.querySelector('#layer-ctx-menu .ctx-color-row'), color);
+  _updateLctxDualUI();
   stats(); showToast(t('toast_color_applied'));
   if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();
@@ -1140,6 +1568,25 @@ function lctxSetFillColor(color) {
   const gid = _lctxType === 'group' ? _lctxId : (layers[0] && layers[0]._manaGroupId);
   _syncGroupMainColor(gid);
   _markCtxSwatch(document.getElementById('lctx-fill-color-row'), color);
+  _updateLctxDualUI();
+  stats(); showToast(t('toast_fill_applied'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
+  if (typeof saveState === 'function') saveState();
+}
+
+function lctxApplyPair(fill, border) {
+  const layers = _getLctxLayers();
+  if (!_hasAreaLayer(layers)) return;
+  if (typeof pushUndo === 'function') pushUndo();
+  layers.forEach(function(l) {
+    if (_isAreaLayer(l)) {
+      _setFillColorOnLayer(l, fill);
+      _setBorderColorOnLayer(l, border);
+    }
+  });
+  const gid = _lctxType === 'group' ? _lctxId : (layers[0] && layers[0]._manaGroupId);
+  _syncGroupMainColor(gid);
+  _updateLctxDualUI();
   stats(); showToast(t('toast_fill_applied'));
   if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();
@@ -1149,9 +1596,13 @@ function lctxSetFillOpacity(val) {
   const layers = _getLctxLayers().filter(_isAreaLayer);
   if (!layers.length) return;
   const opacity = Math.max(0, Math.min(100, Number(val) || 0)) / 100;
+  const rounded = Math.round(opacity * 100);
   layers.forEach(l => _setFillOpacityOnLayer(l, opacity));
   const out = document.getElementById('lctx-fill-opacity-val');
-  if (out) out.textContent = Math.round(opacity * 100) + '%';
+  if (out) out.textContent = out.classList.contains('ctx-op-num') ? String(rounded) : rounded + '%';
+  const slider = document.getElementById('lctx-fill-opacity');
+  if (slider) slider.value = rounded;
+  _updateLctxDualUI();
   stats(); showToast(t('toast_fill_opacity'));
   if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
   if (typeof saveState === 'function') saveState();

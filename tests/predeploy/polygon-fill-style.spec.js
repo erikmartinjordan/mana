@@ -303,6 +303,64 @@ test('el menú de grupo aplica relleno solo a polígonos y sincroniza el color',
   expect(r.bordered.marker).toBe('#f97316');
 });
 
+test('el par dual aplica relleno y borde y el campo de opacidad es editable', async ({ page }) => {
+  await boot(page);
+
+  const r = await page.evaluate(() => {
+    const polygon = new L.Polygon({ color: '#ef4444', fillColor: '#0ea5e9', fillOpacity: 0.2 });
+    polygon._manaColor = '#0ea5e9';
+    polygon._manaGroupId = 11;
+    polygon._manaName = 'Polígono';
+    _manaGroupMeta[11] = { name: 'Regiones', color: '#0ea5e9', allLayers: [polygon], attrs: {}, labelStyle: { enabled: true }, visible: true };
+    ctxTargetLayer = polygon;
+
+    const fillRow = document.getElementById('ctx-fill-row');
+    fillRow.style.display = 'block';
+    fillRow.insertAdjacentHTML('beforeend',
+      '<span class="ctx-op-val"><span class="ctx-op-num" id="ctx-op-num-test">20</span><span>%</span><input class="ctx-op-input" type="text" hidden></span>');
+    _bindDualOpacityFields();
+
+    ctxApplyPair('#10b981', '#065f46');
+    const pair = {
+      fill: polygon.options.fillColor,
+      border: polygon.options.color,
+      mana: polygon._manaColor,
+      group: _manaGroupMeta[11].color
+    };
+
+    const wrap = fillRow.querySelector('.ctx-op-val');
+    wrap.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    const input = wrap.querySelector('.ctx-op-input');
+    const edit = { visible: !input.hidden, focused: document.activeElement === input };
+    input.value = '55';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const opacity = { value: polygon.options.fillOpacity, num: wrap.querySelector('.ctx-op-num').textContent };
+
+    CUSTOM_PAIRS.length = 0;
+    CUSTOM_PAIRS.push({ fill: '#123456', border: '#0b2438' });
+    fillRow.insertAdjacentHTML('beforeend',
+      '<div id="ctx-custom-sec" style="display:none"></div><div id="ctx-custom-row" style="display:none"></div>');
+    _renderCustomPairsUI();
+    const custom = {
+      count: document.querySelectorAll('#ctx-custom-row .ctx-dual').length,
+      display: getComputedStyle(document.getElementById('ctx-custom-row')).display
+    };
+
+    return { pair: pair, edit: edit, opacity: opacity, custom: custom };
+  });
+
+  expect(r.pair.fill).toBe('#10b981');
+  expect(r.pair.border).toBe('#065f46');
+  expect(r.pair.mana).toBe('#10b981');
+  expect(r.pair.group).toBe('#10b981');
+  expect(r.edit.visible).toBe(true);
+  expect(r.edit.focused).toBe(true);
+  expect(r.opacity.value).toBeCloseTo(0.55, 5);
+  expect(r.opacity.num).toBe('55');
+  expect(r.custom.count).toBe(1);
+  expect(r.custom.display).toBe('flex');
+});
+
 test('líneas y puntos conservan un único color y ocultan el relleno', async ({ page }) => {
   await boot(page);
 
@@ -403,8 +461,10 @@ test('exportar y reabrir conserva relleno, borde y opacidad del polígono', asyn
 test('los dos editores y el i18n incluyen los controles de relleno', () => {
   for (const file of ['site/map/index.html', 'site/en/index.html']) {
     const html = fs.readFileSync(path.join(repoRoot, file), 'utf8');
-    for (const id of ['ctx-fill-row', 'ctx-fill-color-row', 'ctx-fill-opacity', 'ctx-fill-opacity-val',
-      'lctx-fill-row', 'lctx-fill-color-row', 'lctx-fill-opacity', 'lctx-fill-opacity-val']) {
+    for (const id of ['ctx-fill-row', 'ctx-dual-row', 'ctx-fill-opacity', 'ctx-fill-opacity-val',
+      'ctx-custom-row', 'ctx-mini-ring', 'ctx-fill-name',
+      'lctx-fill-row', 'lctx-dual-row', 'lctx-fill-opacity', 'lctx-fill-opacity-val',
+      'lctx-custom-row', 'lctx-mini-ring', 'lctx-fill-name']) {
       expect(html).toContain('id="' + id + '"');
     }
     expect(html).toContain('ctxSetFillOpacity(this.value)');
@@ -416,7 +476,8 @@ test('los dos editores y el i18n incluyen los controles de relleno', () => {
   expect(enStart).toBeGreaterThan(-1);
   const es = i18n.slice(0, enStart);
   const en = i18n.slice(enStart);
-  for (const key of ['ctx_border_color', 'ctx_fill_color', 'ctx_fill_opacity', 'toast_fill_applied', 'toast_fill_opacity']) {
+  for (const key of ['ctx_border_color', 'ctx_fill_color', 'ctx_fill_opacity', 'ctx_fill_border',
+    'ctx_custom_colors', 'ctx_custom_add', 'ctx_apply_pair', 'toast_fill_applied', 'toast_fill_opacity']) {
     expect(es).toContain(key + ':');
     expect(en).toContain(key + ':');
   }

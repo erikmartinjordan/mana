@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mana-maps-pwa-v83';
+const CACHE_NAME = 'mana-maps-pwa-v84';
 const PRECACHE_URLS = [
   '/',
   '/map/',
@@ -8,7 +8,7 @@ const PRECACHE_URLS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css',
   'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css',
-  '/css/main.css?v=20261204',
+  '/css/main.css?v=20261204b',
   '/css/editor-dark.css',
   '/css/home-dark.css',
   '/css/public-theme.css',
@@ -27,7 +27,7 @@ const PRECACHE_URLS = [
   'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js',
   '/js/firebase-config.local.js',
   '/js/firebase.js',
-  '/js/i18n.js?v=20261129',
+  '/js/i18n.js?v=20261204',
   '/js/basemap-config.js?v=1794000000',
   '/js/markers.js?v=1791708010',
   '/js/modal.js?v=1776927826',
@@ -41,9 +41,9 @@ const PRECACHE_URLS = [
   '/js/globe-hand-3d.js?v=8',
   '/js/globe-hand.js?v=16',
   'https://unpkg.com/three@0.128.0/build/three.min.js',
-  '/js/tools.js?v=1793020900',
-  '/js/context-menu.js?v=1790749821',
-  '/js/import-export.js?v=20261125',
+  '/js/tools.js?v=20261204',
+  '/js/context-menu.js?v=20261204',
+  '/js/import-export.js?v=20261204',
   '/js/chat.js?v=1776927827',
   '/js/undo-redo.js?v=1776927827',
   '/js/persistence.js?v=1792740000',
