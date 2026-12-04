@@ -353,6 +353,10 @@ function _ensureCustomPopover() {
     '<p class="ctx-cp-note">' + (t('ctx_custom_note') || '') + '</p>';
   document.body.appendChild(pop);
   _customPop = pop;
+  // Los clics del popover no deben cerrar el menú contextual que lo abrió.
+  pop.addEventListener('click', function(e) { e.stopPropagation(); });
+  pop.addEventListener('mousedown', function(e) { e.stopPropagation(); });
+  pop.addEventListener('pointerdown', function(e) { e.stopPropagation(); });
   pop.querySelectorAll('.ctx-cp-tab').forEach(function(tab) {
     tab.onclick = function() { _customMode = tab.dataset.mode; _syncCustomPopover(); };
   });

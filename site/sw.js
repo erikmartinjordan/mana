@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mana-maps-pwa-v84';
+const CACHE_NAME = 'mana-maps-pwa-v85';
 const PRECACHE_URLS = [
   '/',
   '/map/',
@@ -42,7 +42,7 @@ const PRECACHE_URLS = [
   '/js/globe-hand.js?v=16',
   'https://unpkg.com/three@0.128.0/build/three.min.js',
   '/js/tools.js?v=20261204',
-  '/js/context-menu.js?v=20261204',
+  '/js/context-menu.js?v=20261204b',
   '/js/import-export.js?v=20261204',
   '/js/chat.js?v=1776927827',
   '/js/undo-redo.js?v=1776927827',
