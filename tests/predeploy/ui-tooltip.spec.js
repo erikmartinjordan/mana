@@ -67,6 +67,27 @@ test('hover shows the shared tooltip above the button and leaves instantly', asy
   await expect(tip).toHaveAttribute('aria-hidden', 'true');
 });
 
+test('moving between actions keeps the tooltip visible and travels like the basemap tooltip', async ({ page }) => {
+  // Lejos del borde izquierdo: el texto largo del segundo botón cabe centrado.
+  await addActions(page, 'position:fixed;left:300px;top:320px;display:flex;gap:4px;');
+  const tip = page.locator('.mana-tip');
+
+  await page.locator('#tip-a').hover();
+  await expect(tip).toHaveAttribute('data-show', 'true');
+  const transition = await tip.evaluate((el) => getComputedStyle(el).transition);
+  expect(transition).toContain('translate 0.16s cubic-bezier(0.22, 1, 0.36, 1)');
+
+  // Al pasar al botón vecino no se oculta: cambia el texto y viaja hasta él.
+  await page.locator('#tip-b').hover();
+  await expect(tip).toHaveText(/Ver tabla de atributos/);
+  await expect(tip).toHaveAttribute('data-show', 'true');
+  await expect.poll(() => page.evaluate(() => {
+    const t = document.querySelector('.mana-tip').getBoundingClientRect();
+    const b = document.getElementById('tip-b').getBoundingClientRect();
+    return Math.abs((t.left + t.width / 2) - (b.left + b.width / 2));
+  })).toBeLessThanOrEqual(2.5);
+});
+
 test('keyboard focus shows the tooltip and Escape hides it', async ({ page }) => {
   await addActions(page, 'position:fixed;left:40px;top:320px;display:flex;gap:4px;');
   const tip = page.locator('.mana-tip');

@@ -234,9 +234,11 @@ html,body{height:100%;background:var(--bg);color:var(--primary);overflow:hidden;
   .bm-card,#basemap-stack:hover .bm-card,#basemap-stack.is-open .bm-card{transition:none !important;}
 }
 
-/* Tooltip compartido (js/ui-tooltip.js) — mismo lenguaje visual que el de las
-   tarjetas de mapa base. Va en `position:fixed` sobre <body> para que el panel
-   estrecho de capas no lo recorte; arriba por defecto y abajo si no cabe. */
+/* Tooltip compartido (js/ui-tooltip.js) — mismo lenguaje visual y misma
+   animación que el de las tarjetas de mapa base (`#basemap-stack .bm-tip`):
+   fade/scale con 80 ms de retardo y viaje horizontal de 160 ms al cambiar de
+   botón. Va en `position:fixed` sobre <body> para que el panel estrecho de
+   capas no lo recorte; arriba por defecto y abajo si no cabe. */
 .mana-tip{
   position:fixed;left:0;top:0;z-index:9500;
   display:inline-flex;align-items:center;justify-content:center;
@@ -245,14 +247,15 @@ html,body{height:100%;background:var(--bg);color:var(--primary);overflow:hidden;
   font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   font-size:12px;font-weight:600;line-height:1;letter-spacing:0;
   box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.10);
+  translate:var(--mana-tip-x,0px) var(--mana-tip-y,0px);
   scale:.98;opacity:0;
-  transition:opacity 50ms ease-out,scale 50ms ease-out;
+  transition:opacity 50ms ease-out,scale 50ms ease-out,translate 160ms cubic-bezier(.22,1,.36,1);
 }
 .mana-tip[data-placement="above"]{transform-origin:50% 100%;}
 .mana-tip[data-placement="below"]{transform-origin:50% 0;}
 .mana-tip[data-show="true"]{
   opacity:1;scale:1;
-  transition:opacity 150ms ease-out 80ms,scale 150ms ease-out 80ms;
+  transition:opacity 150ms ease-out 80ms,scale 150ms ease-out 80ms,translate 160ms cubic-bezier(.22,1,.36,1);
 }
 @media (prefers-reduced-motion: reduce){
   .mana-tip{transition:none !important;}

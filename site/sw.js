@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mana-maps-pwa-v81';
+const CACHE_NAME = 'mana-maps-pwa-v83';
 const PRECACHE_URLS = [
   '/',
   '/map/',
@@ -8,7 +8,7 @@ const PRECACHE_URLS = [
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css',
   'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css',
-  '/css/main.css?v=20261125b',
+  '/css/main.css?v=20261204',
   '/css/editor-dark.css',
   '/css/home-dark.css',
   '/css/public-theme.css',
@@ -27,11 +27,12 @@ const PRECACHE_URLS = [
   'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js',
   '/js/firebase-config.local.js',
   '/js/firebase.js',
-  '/js/i18n.js?v=20261125b',
+  '/js/i18n.js?v=20261129',
   '/js/basemap-config.js?v=1794000000',
   '/js/markers.js?v=1791708010',
   '/js/modal.js?v=1776927826',
-  '/js/map-core.js?v=20261125c',
+  '/js/map-core.js?v=20261202',
+  '/js/ui-tooltip.js?v=20261202',
   '/js/map-preview.js?v=1791708010',
   '/js/vector-renderer.js?v=1791708010',
   '/js/stats.js?v=1776927826',
