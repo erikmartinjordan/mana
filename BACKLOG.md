@@ -166,7 +166,7 @@
    `tests/predeploy/polygon-fill-style.spec.js` (elemento, grupo, líneas/puntos
    y round-trip guardar/reabrir).
 
-- [ ] **Renombrar una capa con doble clic**. Permitir editar el nombre de la
+- [x] **Renombrar una capa con doble clic**. Permitir editar el nombre de la (04-12)
   capa haciendo doble clic sobre el título del grupo en el panel de capas, con
   edición inline (input sobre el nombre, Enter/blur confirma, Escape cancela,
   selección completa del texto al abrir). Evitar que el doble clic active o
