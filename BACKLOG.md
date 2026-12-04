@@ -143,7 +143,7 @@
   superior/panel estrecho, la integración estática en ambos editores y el copy
   ES/EN.
 
-- [ ] **Cambiar el color de relleno de las capas de polígono**. Hoy
+- [x] **Cambiar el color de relleno de las capas de polígono**. Hoy
   `ctxSetColor`/`lctxSetColor` solo aplican `color` (el borde) a las capas que
   no son marcadores, así que el relleno de un polígono no se puede cambiar
   desde la UI: `fillColor` y `_manaColor` quedan con el valor importado y el
@@ -156,7 +156,15 @@
   `getEnrichedGeoJSON`. Criterio: se puede elegir relleno y borde por separado,
   ambos persisten al guardar/reabrir y se ven igual en 2D y 3D; las líneas
   siguen usando un único color de trazo y los puntos su color de marcador; hay
-  regresión Playwright de estilo de polígono.
+  regresión Playwright de estilo de polígono. (04-12) — Ambos menús (elemento
+   y grupo) separan borde y relleno con swatches propios, añaden opacidad de
+   relleno y rotulan «Borde» en polígonos; `_manaGroupMeta[gid].color`, la
+   leyenda y `refreshGlobeLayers` quedan sincronizados. `getEnrichedGeoJSON`
+   exporta el relleno en `_manaColor`/`_manaFillOpacity` y el borde en
+   `_manaBorderColor`, y `loadGeoJSON` reconstruye ambos al reabrir. El slider
+   de opacidad de capa ya no pisa la opacidad de relleno. Regresión en
+   `tests/predeploy/polygon-fill-style.spec.js` (elemento, grupo, líneas/puntos
+   y round-trip guardar/reabrir).
 
 - [ ] **Renombrar una capa con doble clic**. Permitir editar el nombre de la
   capa haciendo doble clic sobre el título del grupo en el panel de capas, con

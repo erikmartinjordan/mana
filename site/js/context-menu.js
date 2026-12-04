@@ -402,10 +402,21 @@ function _hasAreaLayer(layers) {
   return (layers || []).some(l => _isAreaLayer(l));
 }
 
+function _layerFillOpacity(l) {
+  if (!l || !l.options || typeof l.options.fillOpacity !== 'number') return 0.18;
+  return Math.max(0, Math.min(1, l.options.fillOpacity));
+}
+
 function _setFillColorOnLayer(l, color) {
   if (!_isAreaLayer(l) || typeof l.setStyle !== 'function') return false;
-  l.setStyle({ fillColor: color });
+  l.setStyle({ fillColor: color, fill: true });
   l._manaColor = color;
+  return true;
+}
+
+function _setFillOpacityOnLayer(l, opacity) {
+  if (!_isAreaLayer(l) || typeof l.setStyle !== 'function') return false;
+  l.setStyle({ fillOpacity: Math.max(0, Math.min(1, opacity)), fill: true });
   return true;
 }
 
@@ -424,6 +435,43 @@ function _refreshFillRow(rowId, layers, activeColor) {
   if (wrap) wrap.style.display = _hasAreaLayer(layers) ? 'block' : 'none';
   _markCtxSwatch(row, activeColor);
 }
+
+// Rellena los swatches, la visibilidad y la opacidad de relleno de un menú.
+// IDs derivados: `<prefijo>-fill-color-row`, `<prefijo>-fill-opacity` y
+// `<prefijo>-fill-opacity-val`.
+function _refreshFillControls(rowId, layers, activeColor) {
+  _refreshFillRow(rowId, layers, activeColor);
+  const areas = (layers || []).filter(_isAreaLayer);
+  const pct = areas.length ? Math.round(_layerFillOpacity(areas[0]) * 100) : 18;
+  const slider = document.getElementById(rowId.replace('-color-row', '-opacity'));
+  const out = document.getElementById(rowId.replace('-color-row', '-opacity-val'));
+  if (slider) slider.value = pct;
+  if (out) out.textContent = pct + '%';
+}
+
+// En polígonos el primer selector es el borde; en líneas el trazo y en puntos
+// el color del marcador. El texto se recalcula al abrir el menú y al cambiar de
+// idioma, porque el `data-i18n` estático solo conoce «Color».
+function _updateMenuColorLabels() {
+  const ctxLabel = document.getElementById('ctx-color-label');
+  if (ctxLabel) ctxLabel.textContent = _isAreaLayer(ctxTargetLayer) ? t('ctx_border_color') : t('ctx_color');
+  const lctxLabel = document.getElementById('lctx-color-label');
+  if (lctxLabel) {
+    let isArea = false;
+    if (_lctxType === 'group') {
+      const meta = _manaGroupMeta[_lctxId];
+      isArea = !!(meta && _hasAreaLayer(meta.allLayers));
+    } else if (_lctxType === 'layer') {
+      isArea = _hasAreaLayer(_getLctxLayers());
+    }
+    lctxLabel.textContent = isArea ? t('ctx_border_color') : t('ctx_color');
+  }
+}
+
+document.addEventListener('mana:langchange', function () {
+  if (ctxTargetLayer) updateCtxStyleSection();
+  if (_lctxType != null) _updateMenuColorLabels();
+});
 
 function ctxSetColor(color) {
   if (!ctxTargetLayer) return;
@@ -452,6 +500,17 @@ function ctxSetFillColor(color) {
   if (typeof saveState === 'function') saveState();
 }
 
+function ctxSetFillOpacity(val) {
+  if (!_isAreaLayer(ctxTargetLayer)) return;
+  const opacity = Math.max(0, Math.min(100, Number(val) || 0)) / 100;
+  _setFillOpacityOnLayer(ctxTargetLayer, opacity);
+  const out = document.getElementById('ctx-fill-opacity-val');
+  if (out) out.textContent = Math.round(opacity * 100) + '%';
+  stats(); showToast(t('toast_fill_opacity'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
+  if (typeof saveState === 'function') saveState();
+}
+
 function ctxSetWeight(w) {
   if (!ctxTargetLayer || ctxTargetLayer instanceof L.Marker) return;
   ctxTargetLayer.setStyle({ weight: w });
@@ -470,7 +529,9 @@ function ctxSetOpacity(val) {
   if (ctxTargetLayer instanceof L.Marker) {
     ctxTargetLayer.setOpacity(op);
   } else {
-    ctxTargetLayer.setStyle({ opacity: op, fillOpacity: op * 0.3 });
+    // Solo la opacidad del trazo: el relleno tiene su propio control y no debe
+    // pisarse al mover la opacidad de la capa.
+    ctxTargetLayer.setStyle({ opacity: op });
   }
   if (typeof saveState === 'function') saveState();
 }
@@ -516,7 +577,9 @@ function ctxStyleGroup() {
       l.setIcon(makeMarkerIcon(color, l._manaMarkerType || markerType));
       l.setOpacity(opacity);
     } else {
-      const style = { color: color, weight: weight || 2, opacity: opacity, fillOpacity: opacity * 0.3 };
+      // Sin `fillOpacity`: cada polígono conserva la opacidad de relleno que
+      // tenga fijada en su propio control.
+      const style = { color: color, weight: weight || 2, opacity: opacity };
       if (_isAreaLayer(l)) {
         if (fill) { style.fillColor = fill; l._manaColor = fill; }
       } else {
@@ -637,13 +700,10 @@ function updateCtxStyleSection() {
   // Show weight row only for non-markers
   weightRow.style.display = (ctxTargetLayer instanceof L.Marker) ? 'none' : 'flex';
 
-  // Fill row only for polygons; keep the swatches in sync with the element.
-  const fillRow = document.getElementById('ctx-fill-row');
-  if (fillRow) fillRow.style.display = _isAreaLayer(ctxTargetLayer) ? 'block' : 'none';
+  // Fill row only for polygons; keep swatches + fill opacity in sync.
   _markCtxSwatch(document.querySelector('#ctx-style-section .ctx-color-row'), _layerBorderColor(ctxTargetLayer));
-  if (_isAreaLayer(ctxTargetLayer)) {
-    _markCtxSwatch(document.getElementById('ctx-fill-color-row'), _layerFillColor(ctxTargetLayer));
-  }
+  _refreshFillControls('ctx-fill-color-row', [ctxTargetLayer], _isAreaLayer(ctxTargetLayer) ? _layerFillColor(ctxTargetLayer) : null);
+  _updateMenuColorLabels();
 
     // Show marker type selector for points only
     var ctxMkRow = document.getElementById('ctx-marker-row');
@@ -772,7 +832,7 @@ function _openLayerCtx(x, y, type, id) {
 
     // Fill row only for polygon layers; swatches reflect the current style.
     var firstArea = meta.allLayers.find(function(l) { return _isAreaLayer(l); });
-    _refreshFillRow('lctx-fill-color-row', meta.allLayers, firstArea ? _layerFillColor(firstArea) : null);
+    _refreshFillControls('lctx-fill-color-row', meta.allLayers, firstArea ? _layerFillColor(firstArea) : null);
     _markCtxSwatch(document.querySelector('#layer-ctx-menu .ctx-color-row'), _layerBorderColor(meta.allLayers[0]));
 
     // Opacity: use first layer's opacity
@@ -826,7 +886,7 @@ function _openLayerCtx(x, y, type, id) {
       }
     }
 
-    _refreshFillRow('lctx-fill-color-row', [layer], _layerFillColor(layer));
+    _refreshFillControls('lctx-fill-color-row', [layer], _layerFillColor(layer));
     _markCtxSwatch(document.querySelector('#layer-ctx-menu .ctx-color-row'), _layerBorderColor(layer));
 
     let curOp = 100;
@@ -844,6 +904,8 @@ function _openLayerCtx(x, y, type, id) {
     var labelBtn2 = document.getElementById('lctx-label-toggle');
     if (labelBtn2) labelBtn2.style.display = 'none';
   }
+
+  _updateMenuColorLabels();
 
   // Position and show
   menu.classList.add('open');
@@ -1083,6 +1145,18 @@ function lctxSetFillColor(color) {
   if (typeof saveState === 'function') saveState();
 }
 
+function lctxSetFillOpacity(val) {
+  const layers = _getLctxLayers().filter(_isAreaLayer);
+  if (!layers.length) return;
+  const opacity = Math.max(0, Math.min(100, Number(val) || 0)) / 100;
+  layers.forEach(l => _setFillOpacityOnLayer(l, opacity));
+  const out = document.getElementById('lctx-fill-opacity-val');
+  if (out) out.textContent = Math.round(opacity * 100) + '%';
+  stats(); showToast(t('toast_fill_opacity'));
+  if (typeof refreshGlobeLayers === 'function') refreshGlobeLayers();
+  if (typeof saveState === 'function') saveState();
+}
+
 function lctxSetWeight(w) {
   _getLctxLayers().forEach(l => {
     if (!(l instanceof L.Marker)) l.setStyle({ weight: w });
@@ -1101,7 +1175,8 @@ function lctxSetOpacity(val) {
     if (l instanceof L.Marker) {
       l.setOpacity(op);
     } else {
-      l.setStyle({ opacity: op, fillOpacity: op * 0.3 });
+      // El relleno conserva su propia opacidad (control separado).
+      l.setStyle({ opacity: op });
     }
   });
   if (typeof saveState === 'function') saveState();
