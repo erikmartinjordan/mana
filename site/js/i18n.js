@@ -177,6 +177,9 @@ const I18N = {
     template_loaded: "Plantilla cargada",
     layer_active: "▶ Capa activa — dibuja para añadir elementos",
     layer_drag_hint: "Arrastra para reordenar",
+    layer_rename_hint: "Doble clic o F2 para renombrar",
+    layer_rename_aria: "Renombrar capa: {name}",
+    layer_rename_input: "Renombrar capa",
     layer_hide: "Ocultar capa",
     layer_show: "Mostrar capa",
     // ── Basemap ──
@@ -880,6 +883,9 @@ const I18N = {
     template_loaded: "Template loaded",
     layer_active: "▶ Active layer — draw to add elements",
     layer_drag_hint: "Drag to reorder",
+    layer_rename_hint: "Double-click or F2 to rename",
+    layer_rename_aria: "Rename layer: {name}",
+    layer_rename_input: "Rename layer",
     layer_hide: "Hide layer",
     layer_show: "Show layer",
     // ── Basemap ──

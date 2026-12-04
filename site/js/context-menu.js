@@ -1646,22 +1646,24 @@ async function lctxRename() {
     if (!meta) return;
     const name = await askName(t('ctx_rename_layer'), meta.name);
     if (name === null) return;
-    meta.name = name;
-  } else {
-    const layers = [];
-    drawnItems.eachLayer(l => layers.push(l));
-    const layer = layers[_lctxId];
-    if (!layer) return;
-    renamedLayer = layer;
-    const name = await askName(t('ctx_rename_element'), layer._manaName || t('generic_element'));
-    if (name === null) return;
-    layer._manaName = name;
-    if (layer.getPopup && layer.getPopup()) {
-      layer.setPopupContent('<strong>' + name + '</strong>');
-    }
+    // Mismo camino que el renombrado inline: actualiza `_manaGroupName` de
+    // todas las features para que se exporte y se vea en etiquetas y leyendas.
+    if (typeof renameGroup !== 'function' || !renameGroup(_lctxId, name, { skipUndo: true, silent: true })) return;
+    showToast(t('toast_renamed'));
+    return;
   }
-  if (_lctxType === 'group') refreshLabelsForLayer(_lctxId);
-  else if (renamedLayer && renamedLayer._manaGroupId) refreshLabelsForLayer(renamedLayer._manaGroupId);
+  const layers = [];
+  drawnItems.eachLayer(l => layers.push(l));
+  const layer = layers[_lctxId];
+  if (!layer) return;
+  renamedLayer = layer;
+  const name = await askName(t('ctx_rename_element'), layer._manaName || t('generic_element'));
+  if (name === null) return;
+  layer._manaName = name;
+  if (layer.getPopup && layer.getPopup()) {
+    layer.setPopupContent('<strong>' + name + '</strong>');
+  }
+  if (renamedLayer && renamedLayer._manaGroupId) refreshLabelsForLayer(renamedLayer._manaGroupId);
   stats(); showToast('Renombrado');
   if (typeof saveState === 'function') saveState();
 }

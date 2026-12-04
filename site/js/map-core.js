@@ -2531,8 +2531,11 @@ function renderLayers() {
     var orderIdx = _groupOrder.indexOf(gid);
     html += '<div class="layer-group' + (g.hasFilter ? ' has-filter' : '') + (isActive ? ' active-layer' : '') + (!g.visible ? ' is-hidden' : '') + '" data-gid="' + gid + '" data-order="' + orderIdx + '" draggable="true" ondragstart="onLayerDragStart(event,' + orderIdx + ')" ondragend="onLayerDragEnd(event)">';
 
-    // ── Header: click sets active, chevron toggles expand
-    html += '<div class="layer-group-header" onclick="setActiveGroup(' + gid + ')" oncontextmenu="showLayerCtx(event,\'group\',' + gid + ')">';
+    // ── Header: click sets active, chevron toggles expand. El nombre espera
+    // el umbral del doble clic (renombrado inline, ver js/layer-rename.js).
+    const _renameHint = t('layer_rename_hint');
+    const _renameAria = t('layer_rename_aria', { name: g.name });
+    html += '<div class="layer-group-header" onclick="onGroupHeaderClick(event,' + gid + ')" oncontextmenu="showLayerCtx(event,\'group\',' + gid + ')">';
     html += '  <span class="layer-drag-handle" title="' + t('layer_drag_hint') + '" aria-hidden="true">' + ICON.grip + '</span>';
     html += '  <div class="layer-dot" style="background:' + g.color + '"></div>';
     // Geometry type icon
@@ -2540,7 +2543,7 @@ function renderLayers() {
                    : meta.geometryType === 'line' ? ICON.geomLine
                    : meta.geometryType === 'polygon' ? ICON.geomPolygon : '';
     html += '  <span class="layer-geom-icon">' + _gtIcon + '</span>';
-    html += '  <span class="layer-name">' + esc(g.name) + '</span>';
+    html += '  <span class="layer-name" role="button" tabindex="0" data-tip="' + esc(_renameHint) + '" aria-label="' + esc(_renameAria) + '">' + esc(g.name) + '</span>';
     html += '  ' + filterBadge + labelBadge;
     html += '  <span class="layer-group-badge">' + g.totalCount + '</span>';
     html += '  <span class="' + chevronCls + '" onclick="event.stopPropagation();toggleLayerGroup(' + gid + ')">' + ICON.chevron + '</span>';
