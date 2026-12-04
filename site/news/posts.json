@@ -1,5 +1,33 @@
 [
   {
+    "date": "2026-12-04",
+    "event": "GlobalConnect confirmó el 2 de diciembre de 2026 que el tramo submarino de 56 km entre Suecia y Åland había llegado a tierra en Suecia, dentro de un sistema de 150 km que cruzará el archipiélago de Åland y seguirá hasta Finlandia (desembarco finlandés pendiente). La obra llevaba dos años: perforación direccional de unos 100 m bajo el lecho marino en el punto sueco, tendido guiado con drones submarinos y velocidad de fondeo de hasta 2 km/h. Será la segunda ruta submarina de GlobalConnect entre Suecia y Finlandia; la existente transporta alrededor del 30 % del tráfico de datos entre ambos países. La compañía afirma que el nuevo cable podrá mover un volumen equivalente a todos los datos que se generan hoy en los países nórdicos (cifra propia) y que algunos clientes piden entre tres y cuatro rutas de red independientes. EFE cifra en siete las infraestructuras submarinas de telecomunicaciones que conectan Finlandia y Suecia; desde la guerra de Ucrania se han registrado roturas en el Báltico que Finlandia, Estonia, Suecia, Letonia, Lituania y Alemania consideran sabotajes, y el 5 de noviembre de 2026 un tribunal de Helsinki condenó a tres años y medio de prisión al capitán del Fitburg por arrastrar el ancla 130 km y dañar dos cables el 31-12-2025. Mapa de cables troncales (TeleGeography y submarinecablemap.com, 20-10-2026): 24 cables, 23 con longitud entre 5.900 km (EllaLink, 2021) y 45.000 km (2Africa, 2024), mediana de 15.000 km y solo seis por debajo de 10.000 km; MAREA (6.600 km, 2018) aterriza en Bilbao y el Pan-Arctic sigue en proyecto con trazado indicativo. El cable sueco-finlandés equivale al 0,33 % del 2Africa, al 1 % de la mediana del mapa y es 44 veces más corto que MAREA; el mapa mide longitud, no capacidad, y no incluye enlaces regionales como el de Åland.",
+    "type": "news",
+    "format": "comparativa",
+    "topic": "tech",
+    "mapSlug": "submarine-fiber-cables",
+    "sourceUrls": [
+      "https://mynewsdesk.com/globalconnect/pressreleases/globalconnect-brings-new-subsea-cable-ashore-to-strengthen-sweden-finland-connectivity-3485322",
+      "https://www.infobae.com/america/agencias/2026/12/02/finlandia-y-suecia-refuerzan-su-conectividad-con-un-nuevo-cable-submarino-de-fibra-optica/",
+      "https://eutoday.net/finland-fitburg-captain-baltic-sea-cable-sabotage/",
+      "https://subtelforum.com/globalconnect-joins-pan-arctic-cable-project/"
+    ],
+    "translations": {
+      "es": {
+        "slug": "cable-baltico-escala-red-troncal",
+        "url": "/news/cable-baltico-escala-red-troncal/",
+        "title": "150 km frente a 45.000: la escala de un cable submarino",
+        "description": "GlobalConnect lleva a tierra en Suecia un cable de 150 km. El mapa de 24 cables troncales, de 5.900 a 45.000 km, mide la escala de la red que sostiene internet."
+      },
+      "en": {
+        "slug": "baltic-cable-trunk-network-scale",
+        "url": "/en/news/baltic-cable-trunk-network-scale/",
+        "title": "150 km against 45,000: the scale of a subsea cable",
+        "description": "GlobalConnect has landed a 150 km subsea cable in Sweden. The map of 24 trunk cables, from 5,900 to 45,000 km, measures the scale of the network it joins."
+      }
+    }
+  },
+  {
     "date": "2026-12-03",
     "event": "El pool español marcó 234,59 €/MWh para el 3 de diciembre (+5,06 % frente a los 223,28 del miércoles), por encima de la media de noviembre (167,89 €/MWh), con el TTF en 87,44 €/MWh (+5,3 %) y tensión en el mercado francés. El informe de Grupo ASE del 2 de diciembre sitúa la media de noviembre en España en 167,89 €/MWh (+0,74 % mensual, +186,3 % interanual desde 58,65), por debajo de Italia (249,76), Alemania (238,90) y Francia (212,71). La eólica cubrió el 30 % de la generación española y los ciclos combinados bajaron al 18 %; la solar cayó un 33 % respecto a octubre. El mapa de renovables (Ember 2024 vía OWID, 192 países con dato) da 57,3 % en España, 58,6 % en Alemania, 50,2 % en Italia y 27,2 % en Francia, con mediana mundial del 31,5 % y 68 países por encima del 50 %: la cuota anual no ordena el precio del mes. Ember estima que el gas fijó el precio en torno al 9 % de las horas entre enero y mayo de 2026, frente al 52 % de 2021.",
     "type": "news",

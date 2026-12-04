@@ -68,7 +68,7 @@ test('every News article with a map has one body map CTA to its landing', () => 
     expect(article.html.indexOf('class="map-cta"'), article.file)
       .toBeLessThan(article.html.indexOf('<section class="sources"'));
   }
-  expect(withCta).toBe(88);
+  expect(withCta).toBe(90);
 });
 
 test('the CTA generator is idempotent and skips articles without a map', () => {
@@ -168,8 +168,8 @@ test('a published article measures its body CTA against its own map', async ({ p
 test('each language gets its own CTA copy', () => {
   const es = articles().filter((a) => a.lang === 'es' && mapSlug(a.html) && !EXCLUDED.has(a.name));
   const en = articles().filter((a) => a.lang === 'en' && mapSlug(a.html) && !EXCLUDED.has(a.name));
-  expect(es.length).toBe(44);
-  expect(en.length).toBe(44);
+  expect(es.length).toBe(45);
+  expect(en.length).toBe(45);
   for (const item of es) {
     expect(item.html, item.file).toContain('Abrir el mapa completo');
     expect(item.html, item.file).not.toContain('Open the full map');
