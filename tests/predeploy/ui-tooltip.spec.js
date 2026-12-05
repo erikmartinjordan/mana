@@ -49,6 +49,10 @@ test('hover shows the shared tooltip above the button and leaves instantly', asy
   await expect(tip).toHaveAttribute('aria-hidden', 'false');
   await expect(tip).toHaveAttribute('data-placement', 'above');
 
+  // Por encima de los menús flotantes (`.ctx-menu-float`, z-index 10000).
+  const zIndex = await tip.evaluate((el) => Number(getComputedStyle(el).zIndex));
+  expect(zIndex).toBeGreaterThan(10000);
+
   const box = await page.evaluate(() => {
     const b = document.getElementById('tip-a').getBoundingClientRect();
     const t = document.querySelector('.mana-tip').getBoundingClientRect();

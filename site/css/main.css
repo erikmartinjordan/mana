@@ -240,7 +240,7 @@ html,body{height:100%;background:var(--bg);color:var(--primary);overflow:hidden;
    botón. Va en `position:fixed` sobre <body> para que el panel estrecho de
    capas no lo recorte; arriba por defecto y abajo si no cabe. */
 .mana-tip{
-  position:fixed;left:0;top:0;z-index:9500;
+  position:fixed;left:0;top:0;z-index:12000;
   display:inline-flex;align-items:center;justify-content:center;
   padding:6px 10px;border-radius:9px;white-space:nowrap;pointer-events:none;
   background:var(--surface);color:var(--text);border:0.5px solid var(--border);
