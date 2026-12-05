@@ -67,13 +67,13 @@ test('the selected language survives home → gallery → pricing → news → l
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page).toHaveTitle('News in maps — Maña Maps');
   await expect(page.locator('h1')).toHaveText('Current affairs, explained with maps');
-  await expect(page.locator('.site-footer__tagline')).toHaveText('Clear maps, fast decisions.');
+  await expect(page.locator('.site-footer__tagline')).toHaveText('Clear maps, right decisions.');
   await expect(page.locator('#lang-btn')).toHaveText('ES');
 
   await page.goto('/gallery/antenas-moviles-espana/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('.site-navbar__cta')).toHaveText('Open app');
-  await expect(page.locator('.site-footer__tagline')).toHaveText('Clear maps, fast decisions.');
+  await expect(page.locator('.site-footer__tagline')).toHaveText('Clear maps, right decisions.');
   await expect(page.locator('#lang-btn')).toHaveText('ES');
   await expect(page.locator('.breadcrumb a').first()).toHaveText('Home');
 
