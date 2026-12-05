@@ -51,17 +51,17 @@
   }
 
   function menuDetails() {
-    return document.querySelectorAll(".masthead__more, .site-navbar__more, .topbar-more");
+    return document.querySelectorAll(".site-navbar__more");
   }
 
   function panelFor(details) {
-    return details.querySelector(".masthead__panel, .site-navbar__panel, .topbar-panel");
+    return details.querySelector(".site-navbar__panel");
   }
 
   function ctaFor(details) {
-    var scope = details.closest(".masthead, .site-navbar, .topbar");
+    var scope = details.closest(".site-navbar");
     if (!scope) return null;
-    return scope.querySelector(".masthead__cta, .site-navbar__cta, .topbar-actions .btn-primary");
+    return scope.querySelector(".site-navbar__cta");
   }
 
   function summaryFor(details) {

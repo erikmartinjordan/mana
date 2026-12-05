@@ -236,7 +236,7 @@
   compartido (tarea aparte), así que se añade al config y se adapta a la
   topbar propia de la galería. La suite completa queda en 185/185.
 
-- [ ] **Mismo menú superior en `/gallery/` que en la portada**. La galería usa
+- [x] **Mismo menú superior en `/gallery/` que en la portada**. La galería usa
   hoy un `.topbar` propio con «Menú / Inicio / Mis mapas / Crear mapa» y estilos
   distintos, mientras la portada usa `.masthead` con «News / Changelog /
   Precios / Menú / Abrir app». Extraer el menú de la portada a un componente
@@ -245,7 +245,23 @@
   mapa» (por ejemplo, en el panel «Menú») y conservando las acciones de sesión
   si las hay. Criterio: misma jerarquía visual, orden de enlaces, hover/focus,
   comportamiento del menú móvil, `aria-label` y estilos a 320 px y escritorio;
-  una sola fuente de verdad para el CSS/HTML de la cabecera.
+  una sola fuente de verdad para el CSS/HTML de la cabecera. (05-12) — La
+  portada abandona `.masthead`, la galería abandona `.topbar` y ambas adoptan el
+  mismo markup que News, Precios, Changelog, About, Tasks y las landings:
+  `header.site-navbar > .site-navbar__inner > .brand + nav.site-navbar__actions`
+  con «News / Changelog / Precios» y el panel «Menú». `site-navbar.css` queda
+  como única fuente (base clara + `--overlay` para la barra flotante de la
+  portada + focus/hover y corte móvil a 760 px); `public-theme.css` sólo le
+  aplica el tema oscuro. La galería conserva «Mis mapas» como enlace de
+  escritorio y en el panel, y usa «Crear mapa» como CTA. Se eliminan los restos
+  de `.masthead`/`.topbar` del CSS
+  de portada, galería y `public-theme.css`, y `mobile-menu.js` sólo conoce
+  `.site-navbar__more`. Regresión en `tests/predeploy/site-navbar.spec.js`
+  (jerarquía, orden de enlaces, overlay de portada, 320 px y panel móvil en
+  portada y galería); `lang-navigation` actualizado. Suite completa: 190/190.
+  Quedan fuera, por no ser cabeceras de contenido público, `site/tasks.html`
+  (plantilla de `sync-tasks-page.js`) y las superficies de cuenta
+  `my-maps`/`profile`.
 
 - [ ] **Auditar el estudio PDF contra el design system de la app**. El modal usa
   hoy una superficie de papel cálido con tokens propios (`--pdfx-*`) que no

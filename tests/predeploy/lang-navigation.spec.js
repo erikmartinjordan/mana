@@ -51,10 +51,9 @@ test('the selected language survives home → gallery → pricing → news → l
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page).toHaveTitle('Maña Maps — Gallery');
   await expect(page.locator('h1')).toHaveText('Map gallery');
-  // The gallery still uses its own topbar (a separate backlog task unifies it
-  // with the shared navbar); its own strings must follow the same language.
-  await expect(page.locator('.topbar-more summary')).toHaveText('Menu');
-  await expect(page.locator('.topbar-actions .btn-primary')).toHaveText('Create map');
+  // The gallery now shares the site navbar component (markup and CSS).
+  await expect(page.locator('.site-navbar__more summary')).toHaveText('Menu');
+  await expect(page.locator('.site-navbar__cta')).toHaveText('Create map');
   await expect(page.locator('#lang-btn')).toHaveAttribute('aria-label', /Current language: English/i);
 
   await page.goto('/pricing/', { waitUntil: 'domcontentloaded' });

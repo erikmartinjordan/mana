@@ -87,7 +87,11 @@ fuente cruda → scripts/maps/gen-*.js → data/maps/*.geojson
 - `site/css/main.css`: hoja principal del editor.
 - `site/css/auth-gallery.css`: autenticación y acciones de galería.
 - `site/css/site-footer.css`: pie de página compartido y fondo del overscroll iOS.
-- `site/css/site-navbar.css`: barra superior compartida de las páginas públicas.
+- `site/css/site-navbar.css`: cabecera única de las páginas públicas (portada,
+  galería, News, Precios, Changelog, About, Tasks y landings). El markup
+  `.site-navbar` es idéntico en todas; `public-theme.css` le aplica el tema
+  oscuro y `site-navbar--overlay` mantiene la barra flotante de la portada. No
+  crear cabeceras alternativas (`.masthead`, `.topbar`) en páginas públicas.
 - `site/css/pdf-export.css`: modal de descarga en PDF con plantillas.
 - `site/og-cards/`: una tarjeta 1200×630 por mapa publicado.
 

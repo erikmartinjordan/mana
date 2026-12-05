@@ -394,160 +394,6 @@ p { color: var(--copy); }
    ═══════════════════════════════════════════════════════════════════════ */
 body.public-gallery .frame { display: block; }
 
-body.public-gallery .topbar {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  height: 72px;
-  padding: 0 max(24px, calc((100% - 1120px) / 2));
-  background: linear-gradient(to bottom,
-    #080909 0%,
-    #080909 56%,
-    rgba(8, 9, 9, .72) 78%,
-    rgba(8, 9, 9, 0) 100%);
-  border-bottom: 0;
-  overflow: visible;
-}
-
-body.public-gallery .topbar .brand {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 3;
-}
-
-body.public-gallery .brand-word { color: var(--bright); }
-body.public-gallery .brand-sub { color: var(--quiet); }
-
-body.public-gallery .topbar-actions {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  width: 100%;
-}
-
-body.public-gallery .topbar-actions .btn {
-  height: auto;
-  padding: 10px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--copy);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-body.public-gallery .topbar-actions .btn:hover { color: #fff; }
-
-body.public-gallery .topbar-actions .btn-primary {
-  height: 40px;
-  margin-left: auto;
-  padding: 0 20px;
-  border-radius: 999px;
-  background: #fff;
-  color: #171719;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-body.public-gallery .topbar-actions .btn-primary:hover { background: #e9e7ed; }
-
-body.public-gallery .topbar-more { display: none; position: relative; }
-body.public-gallery .topbar-more summary {
-  position: relative;
-  list-style: none;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  font-size: 0;
-  border-radius: 999px;
-  color: var(--copy);
-  background: transparent;
-  cursor: pointer;
-  transition: background-color .2s;
-}
-
-body.public-gallery .topbar-more summary::before,
-body.public-gallery .topbar-more summary::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  width: 16px;
-  height: 1.5px;
-  border-radius: 2px;
-  background: currentColor;
-  transform: translateX(-50%);
-  transition:
-    top .3s cubic-bezier(.22, 1, .36, 1),
-    transform .3s cubic-bezier(.22, 1, .36, 1) .05s;
-}
-
-body.public-gallery .topbar-more summary::before { top: 17px; }
-body.public-gallery .topbar-more summary::after { top: 21.5px; }
-
-body.public-gallery .topbar-more summary:hover {
-  background-color: rgba(255, 255, 255, .06);
-}
-
-body.public-gallery .topbar-more[open] summary::before,
-body.mana-menu-open body.public-gallery .topbar-more summary::before {
-  top: 19.25px;
-  transform: translateX(-50%) rotate(45deg);
-}
-
-body.public-gallery .topbar-more[open] summary::after,
-body.mana-menu-open body.public-gallery .topbar-more summary::after {
-  top: 19.25px;
-  transform: translateX(-50%) rotate(-45deg);
-}
-
-body.public-gallery .topbar-more summary::-webkit-details-marker { display: none; }
-
-@media (max-width: 600px) {
-  body.public-gallery .topbar-panel { display: none !important; }
-}
-
-body.public-gallery .topbar-panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  z-index: 20;
-  display: grid;
-  gap: 2px;
-  min-width: 180px;
-  padding: 7px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: rgba(20, 21, 21, .97);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 22px 48px rgba(0, 0, 0, .55);
-}
-
-body.public-gallery .topbar-panel a {
-  display: flex;
-  align-items: center;
-  min-height: 42px;
-  padding: 0 12px;
-  border-radius: 11px;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-body.public-gallery .topbar-panel a:hover {
-  background: rgba(255, 255, 255, .06);
-  color: var(--bright);
-}
-
 body.public-gallery .hero {
   width: min(1080px, calc(100% - 48px));
   margin: 0 auto;
@@ -895,19 +741,6 @@ body.public-gallery .modal-close-btn:hover { background: rgba(255, 255, 255, .06
 }
 
 @media (max-width: 600px) {
-  body.public-gallery .topbar {
-    height: 64px;
-    padding: 0 16px;
-  }
-  body.public-gallery .topbar-actions { gap: 8px; }
-  body.public-gallery .topbar-more { display: block; }
-  body.public-gallery .topbar-actions .btn { display: none; }
-  body.public-gallery .topbar-actions .btn-primary {
-    display: inline-flex;
-    height: 34px;
-    padding: 0 14px;
-    font-size: 12px;
-  }
   body.public-gallery .hero { width: calc(100% - 40px); padding-top: 64px; }
   body.public-gallery .hero h1 { font-size: 38px; letter-spacing: -1.5px; }
   body.public-gallery .hero p { font-size: 16px; }
@@ -3032,11 +2865,6 @@ body.public-tasks .empty {
   .site-navbar__cta { height: 34px; padding: 0 12px; font-size: 12px; }
   .site-navbar__link { font-size: 12px; }
 
-  body.public-gallery .topbar .brand-logo { width: 30px; height: 30px; }
-  body.public-gallery .topbar .brand-word { font-size: 15px; }
-  body.public-gallery .topbar .brand-sub { display: none; }
-  body.public-gallery .topbar-actions .btn-primary { height: 34px; padding: 0 12px; font-size: 12px; }
-  body.public-gallery .topbar-more summary { font-size: 12px; }
 
   body.public-mymaps .top .brand-logo { width: 30px; height: 30px; }
   body.public-mymaps .top .brand-word { font-size: 15px; }
@@ -3050,7 +2878,6 @@ body.public-tasks .empty {
 
 /* Match the landing masthead's animated underline on secondary links. */
 .site-navbar .site-navbar__link--desktop,
-body.public-gallery .topbar-actions .btn:not(.btn-primary),
 body.public-mymaps .top .btn:not(.primary),
 body.public-profile .profile-nav .btn-ghost {
   position: relative;
@@ -3069,7 +2896,6 @@ body.public-profile .profile-nav .btn-ghost:hover {
 }
 
 .site-navbar .site-navbar__link--desktop::after,
-body.public-gallery .topbar-actions .btn:not(.btn-primary)::after,
 body.public-mymaps .top .btn:not(.primary)::after,
 body.public-profile .profile-nav .btn-ghost::after {
   content: "";
@@ -3086,7 +2912,6 @@ body.public-profile .profile-nav .btn-ghost::after {
 
 .site-navbar .site-navbar__link--desktop:hover::after,
 .site-navbar .site-navbar__link--desktop:focus-visible::after,
-body.public-gallery .topbar-actions .btn:not(.btn-primary):hover::after,
 body.public-mymaps .top .btn:not(.primary):hover::after,
 body.public-profile .profile-nav .btn-ghost:hover::after {
   transform: scaleX(1);
@@ -3246,8 +3071,7 @@ body.mana-menu-closing .mana-menu__cta {
 }
 
 /* Keep the full-screen menu crisp and avoid a duplicate CTA. */
-body.mana-menu-open .site-navbar__cta,
-body.mana-menu-open .topbar-actions .btn-primary {
+body.mana-menu-open .site-navbar__cta {
   opacity: 0;
   pointer-events: none;
 }

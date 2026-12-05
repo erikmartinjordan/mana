@@ -1,7 +1,28 @@
 /* ── Site navbar ──────────────────────────────────────────────────────────
-   Barra superior común para las páginas públicas. La galería y el editor
-   conservan su propia interfaz. En móvil los tres enlaces se agrupan en un
-   menú desplegable para no romper el ancho. */
+   Cabecera única de las páginas públicas: la portada, la galería, News,
+   Precios, Changelog, About, Tasks y las landings de mapas comparten el mismo
+   markup y este mismo CSS:
+
+     <header class="site-navbar">
+       <div class="site-navbar__inner">
+         <a class="brand" href="/">…</a>
+         <nav class="site-navbar__actions" aria-label="Navegación principal">
+           <a class="site-navbar__link site-navbar__link--desktop">News</a>
+           …
+           <details class="site-navbar__more">
+             <summary class="site-navbar__link site-navbar__menu">Menú</summary>
+             <div class="site-navbar__panel">…</div>
+           </details>
+           <a class="site-navbar__link site-navbar__cta">Abrir app</a>
+         </nav>
+       </div>
+     </header>
+
+   Aquí vive la base clara y el modificador `--overlay` de la portada (barra
+   fija sobre el héroe oscuro). El aspecto editorial oscuro de las páginas
+   temáticas lo aplica `public-theme.css` sobre estos mismos nombres. En móvil
+   los enlaces se agrupan en el panel «Menú» y el overlay de `mobile-menu.js`.
+   No añadas variantes de cabecera fuera de este componente. */
 
 .site-navbar {
   --nav-ink: var(--text, var(--primary, var(--ink, #111214)));
@@ -55,6 +76,8 @@
   font-weight: 800;
   letter-spacing: -.02em;
 }
+
+.site-navbar .brand-copy { white-space: nowrap; }
 
 .site-navbar .brand-sub {
   font-size: 11px;
@@ -146,7 +169,7 @@ body .site-navbar__menu::before { top: 16px; }
 body .site-navbar__menu::after { top: 20.5px; }
 
 body .site-navbar__menu:hover {
-  background-color: rgba(255, 255, 255, .06);
+  background-color: rgba(0, 0, 0, .06);
   transform: none;
 }
 
@@ -164,7 +187,7 @@ body.mana-menu-open .site-navbar__more > .site-navbar__menu::after {
 
 body .site-navbar__menu::-webkit-details-marker { display: none; }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   body .site-navbar__panel { display: none !important; }
 }
 
@@ -198,7 +221,7 @@ body .site-navbar__menu::-webkit-details-marker { display: none; }
 
 .site-navbar__panel a:hover { background: rgba(0, 0, 0, .05); }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .site-navbar {
     position: relative;
     z-index: 50;
@@ -218,4 +241,181 @@ body .site-navbar__menu::-webkit-details-marker { display: none; }
   .site-navbar__cta { padding: 0 14px; }
   .site-navbar__link--desktop { display: none; }
   .site-navbar__more { display: block; }
+}
+
+/* ── Overlay variant — portada ────────────────────────────────────────────
+   La portada arranca con un héroe a pantalla completa, así que su cabecera
+   flota sobre el contenido. Comparte markup con el resto de páginas; sólo
+   cambia la posición, el fondo y los colores. */
+.site-navbar--overlay {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1120px, calc(100% - 40px));
+  height: 56px;
+  z-index: 80;
+  isolation: isolate;
+  border-bottom: 0;
+  background: transparent;
+  color: var(--ink, #d9d5e1);
+}
+
+.site-navbar--overlay::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -22px;
+  left: 50%;
+  width: 100vw;
+  height: 152px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    #080909 0%,
+    #080909 48%,
+    rgba(8, 9, 9, .9) 68%,
+    rgba(8, 9, 9, 0) 100%);
+}
+
+.site-navbar--overlay .site-navbar__inner {
+  position: relative;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  gap: 16px;
+}
+
+.site-navbar--overlay .brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  gap: 9px;
+  color: var(--ink, #d9d5e1);
+  transition: filter .4s;
+}
+
+.site-navbar--overlay .brand:hover {
+  filter: drop-shadow(0 0 10px rgba(217, 213, 225, .35));
+}
+
+.site-navbar--overlay .brand-logo { width: 36px; height: 36px; }
+.site-navbar--overlay .brand-word { color: var(--bright, #f0edf4); }
+.site-navbar--overlay .brand-sub { color: var(--quiet, #737179); }
+
+.site-navbar--overlay .site-navbar__actions {
+  width: 100%;
+  gap: 22px;
+}
+
+.site-navbar--overlay .site-navbar__link {
+  position: relative;
+  height: auto;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--copy, #9c9aa2);
+  font-weight: 500;
+  transition: color .25s;
+}
+
+.site-navbar--overlay .site-navbar__link:hover {
+  background: transparent;
+  color: #fff;
+  transform: none;
+}
+
+.site-navbar--overlay a.site-navbar__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  height: 1px;
+  background: var(--ink, #d9d5e1);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .45s var(--ease, cubic-bezier(.2, .75, .15, 1));
+}
+
+.site-navbar--overlay a.site-navbar__link:hover::after { transform: scaleX(1); }
+
+.site-navbar--overlay .site-navbar__cta {
+  height: 40px;
+  margin-left: auto;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #fff;
+  color: #171719 !important;
+  font-weight: 600;
+  transition: background .2s, transform .2s var(--ease, cubic-bezier(.2, .75, .15, 1));
+}
+
+.site-navbar--overlay .site-navbar__cta:hover {
+  background: #e9e7ed;
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.site-navbar--overlay .site-navbar__panel {
+  top: calc(100% + 10px);
+  left: 0;
+  right: auto;
+  padding: 7px;
+  border: 1px solid var(--line, rgba(255, 255, 255, .08));
+  border-radius: 18px;
+  background: rgba(20, 21, 21, .96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, .55);
+}
+
+.site-navbar--overlay .site-navbar__panel a {
+  min-height: 42px;
+  border-radius: 11px;
+  color: var(--ink, #d9d5e1);
+  font-size: 13px;
+}
+
+.site-navbar--overlay .site-navbar__panel a:hover { background: rgba(255, 255, 255, .06); }
+
+body .site-navbar--overlay .site-navbar__menu:hover { background-color: rgba(255, 255, 255, .06); }
+
+.site-navbar__link:focus-visible,
+.site-navbar__menu:focus-visible,
+.site-navbar__panel a:focus-visible,
+.site-navbar .brand:focus-visible {
+  outline: 1px solid var(--accent, #e8b86d);
+  outline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+  .site-navbar--overlay {
+    position: fixed;
+    top: 14px;
+    width: calc(100% - 28px);
+    height: 48px;
+  }
+  .site-navbar--overlay::before { top: -14px; height: 128px; }
+  .site-navbar--overlay .site-navbar__inner {
+    min-height: 0;
+    padding: 0;
+  }
+  .site-navbar--overlay .brand-logo { width: 30px; height: 30px; }
+  .site-navbar--overlay .brand-word { font-size: 16px; }
+  .site-navbar--overlay .site-navbar__cta {
+    height: 34px;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+  .site-navbar--overlay .site-navbar__more { color: var(--copy, #9c9aa2); }
+}
+
+@media (max-width: 380px) {
+  .site-navbar--overlay .site-navbar__cta { padding: 0 11px; }
+  .site-navbar--overlay .brand-word { font-size: 15px; }
+  .site-navbar--overlay .brand-sub { display: none; }
 }
