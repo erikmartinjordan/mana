@@ -224,11 +224,6 @@
         <div><strong>13.506 $</strong><span>Brecha de renta por habitante con Alemania (2025)</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para comparar la renta por habitante de España con la de Alemania, Francia, Italia o Japón.</p>
-        <a class="map-cta__link" href="/gallery/gdp-per-capita-world/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Dos cifras, dos unidades</h2>
       <p>El mapa mide otra cosa: el PIB por habitante de 2025 en dólares corrientes, según el Banco Mundial. España figura con 49.318 dólares y Alemania, con 62.824. La distancia es de 13.506 dólares por persona y año: la renta española equivale al 78,5 % de la alemana. Con Italia (53.606) la brecha se reduce al 8 % y con Francia (55.125), al 10,5 %. Frente a Estados Unidos (76.931), España se queda en el 64,1 %.</p>
       <p>El mapa ordena el resto de la tabla: Portugal (42.577) y Grecia (38.219) quedan por debajo, Países Bajos (71.378) e Irlanda (131.338) muy por encima, y España supera a Japón (48.283) por 1.035 dólares.</p>
@@ -289,8 +284,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -340,6 +337,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>
