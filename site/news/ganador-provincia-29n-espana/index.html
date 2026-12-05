@@ -230,11 +230,6 @@
           <div><strong>1</strong><span>Provincia donde gana EH Bildu</span></div>
         </div>
 
-        <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-          <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-          <a class="map-cta__link" href="/gallery/ganador-provincia-29n-espana/">Abrir el mapa completo</a>
-        </aside>
-
         <h2>Un mapa de 40 provincias azules</h2>
         <p>El PP gana en Madrid con 1.660.453 votos (40,04 %) y 17 escaños, y también en Sevilla (398.405 votos, 31,91 % y 4 escaños), Málaga (332.746, 35,6 %), Murcia (352.523, 40,39 %) y Valencia (531.535, 32,99 % y 6 escaños). En el noroeste, sus mejores porcentajes llegan en Ourense (50,3 %), Lugo (49,93 %), Salamanca (47,21 %) y Zamora (44,47 %).</p>
         <p>El mapa no es el reparto de escaños: ganar más provincias no garantiza más diputados. El PP suma 132 escaños y, con UPN-PP en Navarra, 134; el PSOE, con 116, gana en menos provincias, pero entre ellas están Barcelona —la segunda circunscripción por población— y las otras tres provincias catalanas.</p>
@@ -300,8 +295,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -351,6 +348,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

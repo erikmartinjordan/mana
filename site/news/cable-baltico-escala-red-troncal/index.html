@@ -224,11 +224,6 @@
         <div><strong>45.000 km</strong><span>2Africa, el cable más largo del mapa</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para seguir cada ruta, ver sus puntos de aterrizaje y comparar las longitudes.</p>
-        <a class="map-cta__link" href="/gallery/submarine-fiber-cables/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Un corredor con siete enlaces</h2>
       <p>Suecia y Finlandia ya están unidas por siete infraestructuras submarinas de telecomunicaciones, según EFE. El Báltico es, además, una de las zonas más vigiladas de Europa: desde el inicio de la guerra en Ucrania se han registrado roturas de cables en Finlandia, Estonia, Suecia, Letonia, Lituania y Alemania que esos países consideran sabotajes. El 5 de noviembre, un tribunal de Helsinki condenó a tres años y medio de prisión al capitán del carguero Fitburg por arrastrar el ancla 130 kilómetros y dañar dos cables de telecomunicaciones el 31 de diciembre de 2025. La redundancia no es un lujo técnico: es la respuesta a un riesgo físico.</p>
 
@@ -286,8 +281,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -337,6 +334,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

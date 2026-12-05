@@ -221,11 +221,6 @@
         <div><strong>105</strong><span>Terremotos en el mapa: 104 históricos M≥8 y Nagqu 2026</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/biggest-earthquakes-world/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Qué ha pasado</h2>
       <p>El seísmo se produjo a las 22:33 hora de Pekín (14:33 UTC) del jueves 22 de octubre. El epicentro se situó en el municipio de Maru, en el condado de Baqen, ciudad de Nagqu, a unos 191 kilómetros al este-noreste de Nagqu y 390 kilómetros al noreste de Lhasa, según el Servicio Geológico de Estados Unidos (USGS). La zona es montañosa, está poco poblada y tiene una altitud media de unos 4.800 metros, según el Ministerio de Gestión de Emergencias chino citado por Shanghai Daily.</p>
       <p>A las 2:25 hora de Pekín del viernes, el balance oficial era de 16 muertos y 32 heridos —11 graves y 21 leves—, con 339 viviendas derrumbadas, según Xinhua, que cita al departamento de gestión de emergencias de Nagqu. Una actualización posterior de CCTV elevó la cifra a 46 heridos: 11 graves y 35 leves. El recuento sigue abierto y las autoridades advierten de que el daño se está evaluando todavía.</p>
@@ -287,8 +282,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -338,6 +335,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

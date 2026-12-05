@@ -222,11 +222,6 @@
         <div><strong>86</strong><span>Volcanes activos incluidos en el mapa</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/active-volcanoes-world/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Qué ha pasado</h2>
       <p>El episodio 55 fue corto pero intenso. Según el parte diario del Observatorio Vulcanológico de Hawái (HVO) del Servicio Geológico de Estados Unidos (USGS), la fuente del respiradero norte alcanzó unos 220 metros (720 pies) y la columna eruptiva llegó a unos 7.500 metros (25.000 pies) sobre el nivel del mar. La caída de tefra quedó restringida sobre todo a la zona cerrada del Parque Nacional de los Volcanes de Hawái, al suroeste de los respiraderos.</p>
       <p>Los respiraderos sur y oeste no formaron fuentes, aunque produjeron desbordamientos antes del episodio. Toda la actividad y las coladas se mantuvieron dentro del cráter Halemaʻumaʻu. El nivel de alerta pasó de «watch» y código de aviación naranja durante la erupción a «advisory» y amarillo después.</p>
@@ -286,8 +281,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -337,6 +334,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

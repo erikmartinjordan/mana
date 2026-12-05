@@ -508,7 +508,7 @@
   `site/js/tracking.js` emite `article_map_click` solo en artículos de News
   (`data-page-type="news"`): `slug`, `mapSlug`, `target`, `kind`
   (`landing`/`gallery_view`/`map_view`), `placement` (`map_embed`, `body`,
-  `sources`, `cta`, `body_cta`), `lang` y `matchesArticle`; cubre la ficha del
+  `sources`, `cta`), `lang` y `matchesArticle`; cubre la ficha del
   mapa, el visor, la pantalla completa y los enlaces del cuerpo sin texto ni
   datos personales, y respeta `mana-notrack`. `monthly-report-metrics.js` añade
   `news.map_clicks`, `map_clicks_previous_month`, `map_click_conversion_pct`

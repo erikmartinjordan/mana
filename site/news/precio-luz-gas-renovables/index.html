@@ -231,11 +231,6 @@
         <div><strong>57,3 %</strong><span>Electricidad renovable en España en 2024, según el mapa</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/renewable-energy-world/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Qué dice el mapa</h2>
       <p>El mapa reúne la cuota de electricidad renovable de 192 países con datos de Ember para 2024. España figura con el 57,3 %, Alemania con el 58,6 %, Italia con el 50,2 % y Francia con el 27,2 %. La mediana mundial es del 31,5 % y 68 países superan el 50 %.</p>
       <p>Con esas cifras, la relación se rompe. Alemania tenía 1,3 puntos más de renovables que España y pagó la luz un 42,3 % más cara en noviembre; Italia, con 7,1 puntos menos, un 48,8 % más. Francia, con menos de la mitad de la cuota española, pagó un 26,7 % más. La cuota anual no ordena el precio del mes.</p>
@@ -276,8 +271,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -327,6 +324,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

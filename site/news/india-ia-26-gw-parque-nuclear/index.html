@@ -214,11 +214,6 @@
       <div><strong>3,4×</strong><span>Veces que la primera cifra supera a la segunda</span></div>
     </div>
 
-    <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-      <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-      <a class="map-cta__link" href="/gallery/nuclear-reactors-world/">Abrir el mapa completo</a>
-    </aside>
-
     <h2>Tres parques, tres escalas</h2>
     <p>La comparación directa deja tres casos muy separados. Estados Unidos concentra 96.952 MW en 94 reactores y 54 centrales: el 25,5% de la potencia nuclear del planeta. Francia suma 63.000 MW en 57 reactores y 18 centrales, el 16,6%. Con 7.730 MW, la India tiene 8,1 veces menos potencia que Francia y 12,5 veces menos que Estados Unidos. Su reactor medio es menor: 336 MW frente a los 910 MW de media mundial.</p>
 
@@ -277,8 +272,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -328,6 +325,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

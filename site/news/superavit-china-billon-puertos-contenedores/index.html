@@ -228,11 +228,6 @@
         <div><strong>44,7%</strong><span>Cuota de los 15 puertos chinos en el tráfico del top 50 mundial</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/busiest-ports-world/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Una cifra que se mide en contenedores</h2>
       <p>El mapa reúne los 50 puertos de contenedores más transitados del mundo, cada uno en su ubicación real, con el tráfico de 2024 en TEUs (unidades equivalentes a un contenedor de 20 pies). En total suman 601,5 millones de TEUs, según Lloyd's List y el World Shipping Council.</p>
       <p>Quince de esos 50 puertos están en China continental y movieron 268,8 millones de TEUs, el 44,7% del total. Seis de los diez primeros son chinos. Shanghái, con 51,5 millones, es el único que supera los 50 millones en un año y concentra por sí solo el 8,6% del tráfico de la lista. Le siguen Ningbo-Zhoushan (39,3 millones), Shenzhen (33,4), Qingdao (30,9) y Guangzhou (26,1).</p>
@@ -296,8 +291,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -347,6 +344,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

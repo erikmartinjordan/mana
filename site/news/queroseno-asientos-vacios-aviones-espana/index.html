@@ -221,11 +221,6 @@
         <div><strong>68,1 M</strong><span>Pasajeros de Madrid-Barajas en 2025, puesto 18 del mundo</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/airports-world/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Qué ha pasado</h2>
       <p>El verano, que va de abril a septiembre, dejó por primera vez una señal incómoda. Hubo 1,35 millones de vuelos comerciales, un 4,7% más que el verano anterior, pero los pasajeros crecieron menos: un 4,4%, hasta unos 192 millones. Es la primera vez que la oferta de vuelos avanza por delante de la demanda. «Los factores de ocupación están empezando a verse resentidos por el impacto de los precios del queroseno», dijo el presidente de ALA, Javier Gándara, en la presentación de las previsiones de invierno.</p>
       <p>ALA atribuye buena parte del ajuste al combustible. El queroseno ha llegado a rozar los 1.600 dólares por tonelada en los últimos meses, más del doble que antes del inicio de la guerra de Irán, y representa alrededor del 30% de los costes de las aerolíneas. Las compañías que operan en España mantienen cubierto entre el 60% y el 80% del consumo para este invierno a precios parecidos a los anteriores al conflicto; el resto queda expuesto al mercado.</p>
@@ -285,8 +280,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -336,6 +333,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

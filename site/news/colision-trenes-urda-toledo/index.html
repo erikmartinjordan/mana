@@ -221,11 +221,6 @@
         <div><strong>17 min</strong><span>Entre la autorización para reanudar la marcha y la colisión, según el Ministerio de Transportes</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/linea-ave-madrid-sevilla-urda/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Qué ha pasado</h2>
       <p>Según el relato del ministro de Transportes, Óscar Puente, sobre las 8:30 el sistema de señalización LZB —el que da las garantías de seguridad plena en la línea Madrid-Sevilla— dejó de funcionar por un fallo de comunicación entre ordenadores. El tramo afectado, de unos 63 kilómetros, quedó sin ese sistema y los trenes que circulaban por él se detuvieron de forma automática. Eran al menos seis, entre ellos el AVE de Renfe y el Iryo que después colisionaron.</p>
       <p>Seis minutos después, el Centro de Control de Adif en Atocha, que había asumido el mando manual, autorizó al AVE a reanudar la marcha «con normalidad» pese a que el Iryo seguía detenido más adelante y había una señal roja, según Puente. El AVE recorrió unos 25 kilómetros antes de alcanzar al otro convoy a las 8:53. El ministro calificó la orden de «inexplicable» e «inverosímil» y sostuvo que los maquinistas no son responsables. La investigación deberá determinar qué instrucción recibió exactamente el conductor y por qué circulaba a velocidad ordinaria en un tramo donde, en condiciones normales, se puede llegar a 200 km/h.</p>
@@ -277,8 +272,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -328,6 +325,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

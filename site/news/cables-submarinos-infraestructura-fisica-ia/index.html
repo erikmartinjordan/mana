@@ -228,11 +228,6 @@
         <div><strong>30,3%</strong><span>De la longitud total pasa por Egipto</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/submarine-fiber-cables/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Qué dicen los 343.486 km</h2>
       <p>La suma de longitudes de los 23 cables en servicio da 343.486 km. La mediana es de 14.530 km y 11 superan los 15.000 km. El más largo es 2Africa (45.000 km, 2024); el más corto, EllaLink (5.900 km entre Portugal y Brasil).</p>
       <p>La concentración es la primera conclusión. Estados Unidos aparece en 12 de los 23 cables (52%) y acumula 151.256 km, el 44% del total. Francia aparece en 8 (35%) y acumula 149.400 km (43,5%). Portugal (6), Sudáfrica (5), Nigeria (5), Egipto (4), Senegal (4), Reino Unido (4), Singapur (4), Angola (4) y Brasil (4) completan el grupo.</p>
@@ -294,8 +289,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -345,6 +342,8 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

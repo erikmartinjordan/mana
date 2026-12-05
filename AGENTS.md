@@ -156,6 +156,11 @@ replicado en `site/js/vector-renderer.js` y `site/js/globe.js`), `_manaColor`,
   relacionados, secciones extra o cualquier otro contenido. Hay un test que lo
   bloquea: `tests/predeploy/seo-metadata.spec.js`
   ("News article footers keep only the CTA without related links or extra sections").
+- **CTA de mapa del cuerpo de News (`.map-cta`)**: eliminado por decisión de
+  producto. Está prohibido reintroducirlo en los artículos ES o EN; el mapa
+  embebido y su enlace a la ficha ya cubren la navegación al mapa. Hay un test
+  que lo bloquea: `tests/predeploy/seo-metadata.spec.js`
+  ("News articles do not render the removed body map CTA").
 - **Bloque «Caso de uso» / «Use case» de los artículos de News**: eliminado por
   decisión de producto. Está prohibido reintroducirlo (`<aside data-use-case>`,
   `use-case-kicker`, estilos `.use-case`) en cualquier artículo ES o EN. Hay un

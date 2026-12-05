@@ -36,8 +36,8 @@ updated: 2026-12-01
   a que la medición esté arreglada.
 - **blogger:** mantener una pieza diaria con un mapa ya publicado y enlace a la
   galería. Priorizar tecnología, economía, bolsa e IA, registrar `format` y
-  `topic` para la rotación y añadir en el cuerpo del artículo un CTA de mapa
-  medible (nunca dentro del pie `footer-cta-dark`, que solo lleva su CTA).
+  `topic` para la rotación. El CTA de mapa del cuerpo (`.map-cta`) está
+  retirado: no añadirlo; el pie `footer-cta-dark` solo lleva su CTA.
 - **reviewer:** rechazar cualquier texto que presente el +124,9 % como
   crecimiento sin la salvedad del tráfico directo, y cualquier cifra que no
   proceda del JSON de métricas. Vigilar que no vuelvan el bloque de mapas

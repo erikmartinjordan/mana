@@ -228,11 +228,6 @@
           <div><strong>94,7 %</strong><span>Población de EE. UU. que usaba internet en 2024</span></div>
         </div>
 
-        <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-          <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-          <a class="map-cta__link" href="/gallery/internet-users-world/">Abrir el mapa completo</a>
-        </aside>
-
         <h2>El récord se decidía en el país más conectado</h2>
         <p>El mercado que aspiraba al récord era también uno de los mejor conectados del planeta. En el mapa, Estados Unidos aparece con un 94,7 % de su población usando internet en 2024. Son 13,2 puntos más que la mediana de los 199 países y territorios con dato numérico, que se queda en el 81,5 %.</p>
         <p>Ese 94,7 % dejaba poco margen de crecimiento por audiencia: como mucho, 5,3 puntos de población. A partir de ahí, un nuevo récord tenía que salir de que cada comprador gastara más o de vender fuera de casa, no de sumar internautas nuevos en el mercado doméstico.</p>
@@ -273,8 +268,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -324,6 +321,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

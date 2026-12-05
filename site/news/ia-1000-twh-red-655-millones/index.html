@@ -222,11 +222,6 @@
         <div><strong>88,4%</strong><span>Parte de ese déficit que está en África subsahariana</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/electricity-access-world/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Lo que dice el informe</h2>
       <p>La AIE calcula que los centros de datos son hoy cerca del 1,7% de la electricidad mundial y que la IA explica tres cuartas partes del crecimiento hasta 2030. La consecuencia menos cómoda está en el mix: en Estados Unidos el gas cubrirá cerca del 60% de la electricidad de los centros de datos en 2030, en China la mitad saldrá del carbón y solo en la UE el 70% será renovable. Con ese reparto, las emisiones asociadas al sector subirían un 70% en cuatro años.</p>
       <p>El cuello de botella es la conexión. La AIE avisa de que ya faltan cobre, transformadores y cables, de que la demanda punta crecerá entre un 40% y un 50% hasta 2035 y de que el gasto en redes deberá subir un 75% en la próxima década. Menos de cien grandes proyectos de IA suman 50 gigavatios, una potencia comparable a la demanda punta de Gran Bretaña.</p>
@@ -292,8 +287,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -343,6 +340,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

@@ -221,11 +221,6 @@
         <div><strong>31,84%</strong><span>Cuota de China en el CO₂ fósil mundial, según el mapa</span></div>
       </div>
 
-      <aside class="map-cta" aria-label="Mapa interactivo del artículo">
-        <p class="map-cta__text"><strong>El mapa completo, con todos sus datos.</strong> Abre la ficha interactiva para mover el zoom, tocar cada territorio y comparar las cifras de esta pieza.</p>
-        <a class="map-cta__link" href="/gallery/co2-total-emissions-world/">Abrir el mapa completo</a>
-      </aside>
-
       <h2>Qué ha pasado</h2>
       <p>El club de países miembros tampoco está en la senda que dice haber asumido. Sus miembros deberían pasar de 12,8 gigatoneladas de gases de efecto invernadero en 2024 a 10,2 gigatoneladas en 2030, según los compromisos del Acuerdo de París. Con las políticas actuales, la OCDE estima que se quedarán un 4% por encima de la trayectoria requerida. Entre los 13 países socios la brecha es mayor, del 10%, y ese bloque generó 23,1 gigatoneladas, con China e India como principales contribuyentes.</p>
       <p>El balance global empeora. Las emisiones mundiales alcanzaron unas 51 gigatoneladas en 2024, un 1% más que en 2023 y un 7% más que en 2015. Los países de la OCDE tocaron su pico en 2007 y han recortado un 11% desde 2015; los socios las han aumentado un 12%, impulsados por su crecimiento industrial y su demanda energética. «Debido a esta dinámica, las emisiones globales siguen creciendo a pesar de la prolongada reducción ocurrida en varios países», señala el informe, citado por EFE.</p>
@@ -289,8 +284,10 @@
       <img src="/favicon.svg" alt="" width="30" height="30">
       <span>Maña Maps</span>
     </a>
-    <p class="site-footer__tagline" data-i18n="footer_tagline">Mapas claros, decisiones rápidas.</p>
+    <p class="site-footer__tagline" data-i18n="home_footer_tagline">Mapas claros, decisiones acertadas.</p>
     <span class="site-footer__made" data-i18n="footer_made">Hecho con ♥ en Barcelona</span>
+    <button class="site-footer__lang" id="lang-btn" type="button" onclick="toggleLang()" data-i18n-aria-label="lang_toggle_aria" aria-label="Cambiar idioma. Idioma actual: español. Cambiar a inglés"><span class="tb-lang-label">EN</span></button>
+    <span id="lang-status" class="sr-only" aria-live="polite" aria-atomic="true"></span>
   </div>
   <nav class="site-footer__groups" aria-label="Enlaces del pie">
     <section class="site-footer__group">
@@ -340,6 +337,9 @@
   sync();
 })();
 </script>
+<script src="/js/lang-detect.js?v=20261129"></script>
+<script src="/js/i18n.js?v=20261129"></script>
 <script defer src="/js/mobile-menu.js"></script>
+<script src="/js/footer-heart.js" defer></script>
 </body>
 </html>

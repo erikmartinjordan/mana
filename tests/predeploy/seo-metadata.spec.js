@@ -640,6 +640,24 @@ test('the News landing audit flags a reintroduced use-case block', () => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+test('News articles do not render the removed body map CTA', () => {
+  // El CTA `.map-cta` del cuerpo de News se retiró por decisión de producto:
+  // duplicaba el mapa embebido y el enlace a la ficha. Si vuelve, este test lo
+  // bloquea en cualquier artículo ES o EN.
+  const roots = [path.join(siteRoot, 'news'), path.join(siteRoot, 'en', 'news')];
+  const articles = [];
+  for (const root of roots) {
+    for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = path.join(root, entry.name, 'index.html');
+      if (fs.existsSync(file)) articles.push(file);
+    }
+  }
+  expect(articles.length).toBeGreaterThan(0);
+  const offenders = articles.filter((file) => /class="map-cta"/.test(fs.readFileSync(file, 'utf8')));
+  expect(offenders, `CTA de mapa del cuerpo reintroducido en: ${offenders.join(', ')}`).toEqual([]);
+});
+
 test('every map landing links back to the News articles that embed it', () => {
   // El circuito internal linking es bidireccional: News → landing (check 16) y
   // landing → «En las noticias». Cada artículo embebido debe aparecer en la
