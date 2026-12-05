@@ -1,5 +1,32 @@
 [
   {
+    "date": "2026-12-05",
+    "event": "El informe de Perspectivas Económicas de la OCDE (4-12-2026) eleva la previsión de crecimiento mundial para 2026 del 2,9 % al 3,2 % (frente al 3,4 % de 2025) y deja 2027 y 2028 en el 3,3 %. España entra en el grupo de economías que crecen «a ritmo sólido»: 2,6 % en 2026, en línea con 2025, 1,9 % en 2027 y 1,8 % en 2028, frente al 1,0 % de la eurozona en 2026 (1,1 % en 2027) y el 2,5 % de EE. UU. (2,4 % y 2,2 %). La OCDE atribuye el impulso español al consumo privado, el empleo, la inmigración y un menor ahorro de los hogares, y prevé una inflación media del 3,8 % en España en 2026 (3,6 % en 2027 y 2,6 % en 2028); la inflación del G20 sube del 3,4 % al 3,9 % en 2026. El mismo informe avisa de que los vínculos opacos con el sistema financiero y unos rendimientos de la IA más lentos de lo esperado podrían desencadenar tensiones de refinanciación e impagos que se propaguen a inversores apalancados, crédito privado y bancos; los rendimientos de la deuda soberana a largo plazo están en máximos desde antes de la crisis financiera. Calendario: la Fed decide el 9-12 (la mayoría de analistas espera +25 pb, hasta 4,00-4,25 %) y el BCE el 17-12, con el tipo de depósito en el 2,5 %. Mapa de PIB per cápita (Banco Mundial vía OWID, 2025, dólares corrientes, 205 países): España 49.318 $, Alemania 62.824 $ (brecha de 13.506 $ por persona y año; la renta española es el 78,5 % de la alemana), Italia 53.606 $ (8 % menos), Francia 55.125 $ (10,5 % menos), EE. UU. 76.931 $ (España al 64,1 %), Japón 48.283 $ (España +1.035 $), Portugal 42.577 $, Grecia 38.219 $, Países Bajos 71.378 $ e Irlanda 131.338 $. Cálculo propio de ratios y brechas sobre los valores del mapa: el crecimiento del PIB no equivale al del PIB por habitante y la serie está en dólares corrientes, sin paridad de poder adquisitivo.",
+    "type": "news",
+    "format": "noticia",
+    "topic": "economia",
+    "mapSlug": "gdp-per-capita-world",
+    "sourceUrls": [
+      "https://www.publico.es/economia/ocde-augura-pib-espana-subira-2-6-2026-incluye-grupo-economias-crecen-ritmo-solido.html",
+      "https://es.euronews.com/2026/12/04/la-ocde-eleva-al-32-su-prevision-de-crecimiento-mundial-para-2026",
+      "https://ourworldindata.org/grapher/gdp-per-capita-worldbank"
+    ],
+    "translations": {
+      "es": {
+        "slug": "espana-crece-doble-brecha-renta",
+        "url": "/news/espana-crece-doble-brecha-renta/",
+        "title": "España crece el doble que la eurozona y su renta sigue un 21% más baja",
+        "description": "La OCDE prevé que España crezca un 2,6 % en 2026, más del doble que la eurozona. El mapa de renta por habitante muestra una brecha del 21 % con Alemania."
+      },
+      "en": {
+        "slug": "spain-grows-twice-eurozone-income-gap",
+        "url": "/en/news/spain-grows-twice-eurozone-income-gap/",
+        "title": "Spain grows twice as fast, yet its income per head stays 21% lower",
+        "description": "The OECD sees Spain growing 2.6% in 2026, more than twice the eurozone. The GDP-per-capita map shows a 21% income gap with Germany that growth has not closed."
+      }
+    }
+  },
+  {
     "date": "2026-12-04",
     "event": "GlobalConnect confirmó el 2 de diciembre de 2026 que el tramo submarino de 56 km entre Suecia y Åland había llegado a tierra en Suecia, dentro de un sistema de 150 km que cruzará el archipiélago de Åland y seguirá hasta Finlandia (desembarco finlandés pendiente). La obra llevaba dos años: perforación direccional de unos 100 m bajo el lecho marino en el punto sueco, tendido guiado con drones submarinos y velocidad de fondeo de hasta 2 km/h. Será la segunda ruta submarina de GlobalConnect entre Suecia y Finlandia; la existente transporta alrededor del 30 % del tráfico de datos entre ambos países. La compañía afirma que el nuevo cable podrá mover un volumen equivalente a todos los datos que se generan hoy en los países nórdicos (cifra propia) y que algunos clientes piden entre tres y cuatro rutas de red independientes. EFE cifra en siete las infraestructuras submarinas de telecomunicaciones que conectan Finlandia y Suecia; desde la guerra de Ucrania se han registrado roturas en el Báltico que Finlandia, Estonia, Suecia, Letonia, Lituania y Alemania consideran sabotajes, y el 5 de noviembre de 2026 un tribunal de Helsinki condenó a tres años y medio de prisión al capitán del Fitburg por arrastrar el ancla 130 km y dañar dos cables el 31-12-2025. Mapa de cables troncales (TeleGeography y submarinecablemap.com, 20-10-2026): 24 cables, 23 con longitud entre 5.900 km (EllaLink, 2021) y 45.000 km (2Africa, 2024), mediana de 15.000 km y solo seis por debajo de 10.000 km; MAREA (6.600 km, 2018) aterriza en Bilbao y el Pan-Arctic sigue en proyecto con trazado indicativo. El cable sueco-finlandés equivale al 0,33 % del 2Africa, al 1 % de la mediana del mapa y es 44 veces más corto que MAREA; el mapa mide longitud, no capacidad, y no incluye enlaces regionales como el de Åland.",
     "type": "news",
