@@ -1136,7 +1136,7 @@
         var css = document.createElement('link');
         css.id = 'pdfx-export-css';
         css.rel = 'stylesheet';
-        css.href = '/css/pdf-export.css?v=20261129';
+        css.href = '/css/pdf-export.css?v=20261205';
         document.head.appendChild(css);
       }
       var s = document.createElement('script');

@@ -1,6 +1,16 @@
 /* ── pdf-export.css — estudio de exportación PDF ─────────────────────── */
+/*
+ * Identidad: el estudio PDF conserva una superficie editorial de papel en el
+ * tema claro (y en la galería pública) porque la previsualización representa
+ * una hoja impresa; no es una pantalla más del editor. Para que conviva con la
+ * app, toda la interfaz se define con tokens locales `--pdfx-*`, reutiliza la
+ * escala de radios y el foco de `main.css` y tiene un juego oscuro completo
+ * bajo `:root[data-theme="dark"]` (grafito, papel blanco solo en la hoja).
+ * Ninguna regla de este archivo declara colores fuera de esos bloques.
+ */
 
 .pdfx-overlay{
+  /* Superficie editorial (tema claro / galería). */
   --pdfx-paper:#f7f1e5;
   --pdfx-paper-2:#efe6d5;
   --pdfx-card:#fffdf8;
@@ -8,12 +18,133 @@
   --pdfx-muted:#6c6252;
   --pdfx-faint:#9b8f7b;
   --pdfx-line:rgba(35,32,23,.14);
+  --pdfx-line-strong:rgba(35,32,23,.24);
   --pdfx-line-soft:rgba(35,32,23,.08);
   --pdfx-gold:#b8873c;
   --pdfx-gold-soft:#e8b86d;
   --pdfx-gold-bg:#f3e6cb;
+  --pdfx-overlay:rgba(26,22,16,.52);
+  --pdfx-dialog-glow:rgba(255,255,255,.72);
+  --pdfx-inset:rgba(255,255,255,.9);
+  --pdfx-inset-soft:rgba(255,255,255,.35);
+  --pdfx-control:rgba(255,255,255,.42);
+  --pdfx-control-hover:rgba(255,255,255,.7);
+  --pdfx-control-strong:rgba(255,255,255,.55);
+  --pdfx-control-line:rgba(35,32,23,.22);
+  --pdfx-preview-glow:rgba(255,255,255,.55);
+  --pdfx-preview-1:#efe5d3;
+  --pdfx-preview-2:#e8ddc8;
+  --pdfx-preview-line:rgba(35,32,23,.12);
+  --pdfx-preview-inset:rgba(255,255,255,.65);
+  --pdfx-preview-shade:rgba(35,32,23,.35);
+  --pdfx-page:#ffffff;
+  --pdfx-shadow:rgba(20,16,10,.7);
+  --pdfx-shadow-mid:rgba(35,32,23,.45);
+  --pdfx-shadow-soft:rgba(35,32,23,.5);
+  --pdfx-caption-bg:rgba(255,253,248,.88);
+  --pdfx-spinner:rgba(35,32,23,.14);
+  --pdfx-spinner-light:rgba(255,255,255,.35);
+  --pdfx-primary:#232017;
+  --pdfx-primary-hover:#3a3328;
+  --pdfx-primary-text:#fffdf8;
+  --pdfx-btn-spinner:rgba(255,255,255,.35);
+  --pdfx-btn-spinner-top:#fffdf8;
+  --pdfx-seg-bg:rgba(35,32,23,.06);
+  --pdfx-seg-shadow:rgba(35,32,23,.16);
+  --pdfx-error:#b4472f;
+  --pdfx-focus:var(--blue,#0ea5e9);
+  --pdfx-thumb-title:#2b2b2b;
+  --pdfx-thumb-paper:#fbf7ee;
+  --pdfx-thumb-1:#74c476;
+  --pdfx-thumb-2:#238b45;
+  --pdfx-thumb-3:#41ab5d;
+  --pdfx-thumb-4:#006d2c;
+  --pdfx-thumb-5:#a1d99b;
+  --pdfx-legend-1:#c7e9c0;
+  --pdfx-legend-2:#74c476;
+  --pdfx-legend-3:#41ab5d;
+  --pdfx-legend-4:#238b45;
+  --pdfx-legend-5:#006d2c;
+  --pdfx-legend-6:#00441b;
+  --pdfx-sel-mask:rgba(35,32,23,.44);
+  --pdfx-sel-shadow:#fffdf8;
+  --pdfx-picker-bg:#f7f2e8;
+  --pdfx-picker-inset:rgba(255,255,255,.7);
+  --pdfx-logo-filter:none;
+  /* Escala compartida con main.css (radios y foco). */
+  --pdfx-radius-xs:var(--radius-sm,6px);
+  --pdfx-radius-sm:8px;
+  --pdfx-radius:var(--radius,10px);
+  --pdfx-radius-md:12px;
+  --pdfx-radius-lg:20px;
+  --pdfx-pill:999px;
+
   position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
-  padding:24px;background:rgba(26,22,16,.52);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  padding:24px;background:var(--pdfx-overlay);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+/* Tema oscuro del editor: el estudio sigue al chrome, pero la hoja impresa
+   mantiene papel claro para que siga leyéndose como una previsualización. */
+:root[data-theme="dark"] .pdfx-overlay{
+  --pdfx-paper:#0e0f0f;
+  --pdfx-paper-2:#080909;
+  --pdfx-card:#171818;
+  --pdfx-ink:#f0edf4;
+  --pdfx-muted:#b9b6c0;
+  --pdfx-faint:#8a8790;
+  --pdfx-line:rgba(255,255,255,.10);
+  --pdfx-line-strong:rgba(255,255,255,.20);
+  --pdfx-line-soft:rgba(255,255,255,.055);
+  --pdfx-gold:#e8b86d;
+  --pdfx-gold-soft:#e8b86d;
+  --pdfx-gold-bg:rgba(232,184,109,.14);
+  --pdfx-overlay:rgba(0,0,0,.62);
+  --pdfx-dialog-glow:rgba(255,255,255,.04);
+  --pdfx-inset:rgba(255,255,255,.06);
+  --pdfx-inset-soft:rgba(255,255,255,.04);
+  --pdfx-control:rgba(255,255,255,.04);
+  --pdfx-control-hover:rgba(255,255,255,.08);
+  --pdfx-control-strong:rgba(255,255,255,.07);
+  --pdfx-control-line:rgba(255,255,255,.20);
+  --pdfx-preview-glow:rgba(255,255,255,.03);
+  --pdfx-preview-1:#0b0c0c;
+  --pdfx-preview-2:#070808;
+  --pdfx-preview-line:rgba(255,255,255,.08);
+  --pdfx-preview-inset:rgba(255,255,255,.05);
+  --pdfx-preview-shade:rgba(0,0,0,.65);
+  --pdfx-page:#fafafa;
+  --pdfx-shadow:rgba(0,0,0,.85);
+  --pdfx-shadow-mid:rgba(0,0,0,.6);
+  --pdfx-shadow-soft:rgba(0,0,0,.65);
+  --pdfx-caption-bg:rgba(14,15,15,.9);
+  --pdfx-spinner:rgba(255,255,255,.16);
+  --pdfx-spinner-light:rgba(0,0,0,.28);
+  --pdfx-primary:#f0edf4;
+  --pdfx-primary-hover:#e9e7ed;
+  --pdfx-primary-text:#171719;
+  --pdfx-btn-spinner:rgba(0,0,0,.28);
+  --pdfx-btn-spinner-top:#171719;
+  --pdfx-seg-bg:rgba(255,255,255,.05);
+  --pdfx-seg-shadow:rgba(0,0,0,.45);
+  --pdfx-error:#fda4af;
+  --pdfx-focus:var(--blue,#e8b86d);
+  --pdfx-thumb-title:#d9d5e1;
+  --pdfx-thumb-paper:#171818;
+  --pdfx-thumb-1:#2f7d4f;
+  --pdfx-thumb-2:#1f6b3b;
+  --pdfx-thumb-3:#3f945b;
+  --pdfx-thumb-4:#155c30;
+  --pdfx-thumb-5:#67b781;
+  --pdfx-legend-1:#2f7d4f;
+  --pdfx-legend-2:#3f945b;
+  --pdfx-legend-3:#67b781;
+  --pdfx-legend-4:#86c99a;
+  --pdfx-legend-5:#b3dfbd;
+  --pdfx-legend-6:#d9efdd;
+  --pdfx-sel-mask:rgba(0,0,0,.62);
+  --pdfx-sel-shadow:#0e0f0f;
+  --pdfx-picker-bg:#0b0c0c;
+  --pdfx-picker-inset:rgba(255,255,255,.05);
+  --pdfx-logo-filter:brightness(0) invert(1);
 }
 .pdfx-overlay[hidden]{display:none}
 html.pdfx-open,html.pdfx-open body{overflow:hidden}
@@ -22,101 +153,101 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
   position:relative;
   width:min(1120px,100%);max-height:calc(100dvh - 48px);display:flex;flex-direction:column;
   background:
-    radial-gradient(120% 80% at 0% 0%,rgba(255,255,255,.72),transparent 55%),
+    radial-gradient(120% 80% at 0% 0%,var(--pdfx-dialog-glow),transparent 55%),
     linear-gradient(180deg,var(--pdfx-paper),var(--pdfx-paper-2));
-  color:var(--pdfx-ink);border:1px solid rgba(35,32,23,.16);border-radius:24px;
-  box-shadow:0 50px 120px -45px rgba(20,16,10,.7),0 1px 0 rgba(255,255,255,.9) inset;
+  color:var(--pdfx-ink);border:1px solid var(--pdfx-line);border-radius:var(--pdfx-radius-lg);
+  box-shadow:0 50px 120px -45px var(--pdfx-shadow),0 1px 0 var(--pdfx-inset) inset;
   overflow:hidden;
 }
 .pdfx-dialog::before{
-  content:"";position:absolute;inset:0;pointer-events:none;border-radius:24px;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:var(--pdfx-radius-lg);
+  box-shadow:inset 0 0 0 1px var(--pdfx-inset-soft);
 }
 
 /* ── Cabecera ── */
 .pdfx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;
   padding:22px 28px 18px;border-bottom:1px solid var(--pdfx-line);position:relative}
 .pdfx-head-main{display:flex;align-items:center;gap:18px;min-width:0}
-.pdfx-logo{width:auto;height:30px;display:block;flex:0 0 auto;margin-top:-2px}
-.pdfx-head-copy h2{font-size:18px;font-weight:800;letter-spacing:-.025em;line-height:1.1}
+.pdfx-logo{width:auto;height:30px;display:block;flex:0 0 auto;margin-top:-2px;filter:var(--pdfx-logo-filter)}
+.pdfx-head-copy h2{font-size:18px;font-weight:800;letter-spacing:-.025em;line-height:1.1;color:var(--pdfx-ink)}
 .pdfx-head-copy p{font-size:12.5px;color:var(--pdfx-muted);margin-top:4px;line-height:1.45}
 .pdfx-close{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;
-  border:1px solid var(--pdfx-line);background:rgba(255,255,255,.45);color:var(--pdfx-faint);
+  border:1px solid var(--pdfx-line);background:var(--pdfx-control);color:var(--pdfx-faint);
   font-size:19px;line-height:1;cursor:pointer;transition:.16s}
-.pdfx-close:hover{background:var(--pdfx-card);color:var(--pdfx-ink);border-color:rgba(35,32,23,.24)}
+.pdfx-close:hover{background:var(--pdfx-card);color:var(--pdfx-ink);border-color:var(--pdfx-line-strong)}
 
 /* ── Cuerpo ── */
 .pdfx-main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.6fr);gap:24px;
   padding:22px 28px;min-height:0;flex:1}
 .pdfx-preview-wrap{min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;
-  position:relative;padding:22px;border-radius:16px;overflow:hidden;
+  position:relative;padding:22px;border-radius:var(--pdfx-radius-lg);overflow:hidden;
   background:
-    radial-gradient(90% 70% at 50% 20%,rgba(255,255,255,.55),transparent 70%),
-    linear-gradient(160deg,#efe5d3,#e8ddc8);
-  border:1px solid rgba(35,32,23,.12);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -20px 40px -30px rgba(35,32,23,.35)}
+    radial-gradient(90% 70% at 50% 20%,var(--pdfx-preview-glow),transparent 70%),
+    linear-gradient(160deg,var(--pdfx-preview-1),var(--pdfx-preview-2));
+  border:1px solid var(--pdfx-preview-line);
+  box-shadow:inset 0 1px 0 var(--pdfx-preview-inset),inset 0 -20px 40px -30px var(--pdfx-preview-shade)}
 .pdfx-preview{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;min-width:0}
 .pdfx-preview img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;
-  border-radius:2px;background:#fff;
-  box-shadow:0 1px 1px rgba(35,32,23,.1),0 18px 38px -20px rgba(35,32,23,.55),0 40px 70px -45px rgba(35,32,23,.5)}
+  border-radius:2px;background:var(--pdfx-page);
+  box-shadow:0 1px 1px var(--pdfx-preview-line),0 18px 38px -20px var(--pdfx-shadow-soft),0 40px 70px -45px var(--pdfx-shadow-mid)}
 .pdfx-caption{position:absolute;left:20px;bottom:16px;z-index:2;font-size:10px;font-weight:700;
   letter-spacing:.12em;text-transform:uppercase;color:var(--pdfx-muted);
-  background:rgba(255,253,248,.88);border:1px solid var(--pdfx-line);padding:5px 10px;border-radius:999px;
+  background:var(--pdfx-caption-bg);border:1px solid var(--pdfx-line);padding:5px 10px;border-radius:var(--pdfx-pill);
   backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);pointer-events:none}
 .pdfx-preview .pdfx-spinner,.pdfx-spinner{width:26px;height:26px;border-radius:50%;
-  border:2.5px solid rgba(35,32,23,.14);border-top-color:var(--pdfx-gold);animation:pdfx-spin .8s linear infinite}
+  border:2.5px solid var(--pdfx-spinner);border-top-color:var(--pdfx-gold);animation:pdfx-spin .8s linear infinite}
 @keyframes pdfx-spin{to{transform:rotate(360deg)}}
 
 /* ── Columna lateral ── */
 .pdfx-side{display:flex;flex-direction:column;gap:16px;min-height:0}
 .pdfx-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:auto;padding:2px;flex:0 0 auto}
 .pdfx-card{
-  appearance:none;font:inherit;text-align:left;cursor:pointer;position:relative;
-  background:rgba(255,255,255,.42);border:1px solid var(--pdfx-line);border-radius:12px;padding:8px;
+  appearance:none;font:inherit;text-align:left;cursor:pointer;position:relative;color:var(--pdfx-ink);
+  background:var(--pdfx-control);border:1px solid var(--pdfx-line);border-radius:var(--pdfx-radius-md);padding:8px;
   display:flex;flex-direction:column;gap:5px;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;
 }
-.pdfx-card:hover{transform:translateY(-2px);background:rgba(255,255,255,.7);border-color:rgba(35,32,23,.22);
-  box-shadow:0 12px 24px -20px rgba(35,32,23,.5)}
+.pdfx-card:hover{transform:translateY(-2px);background:var(--pdfx-control-hover);border-color:var(--pdfx-control-line);
+  box-shadow:0 12px 24px -20px var(--pdfx-shadow-soft)}
 .pdfx-card.on{background:var(--pdfx-card);border-color:var(--pdfx-gold);
-  box-shadow:0 0 0 1px var(--pdfx-gold),0 14px 26px -20px rgba(35,32,23,.45)}
+  box-shadow:0 0 0 1px var(--pdfx-gold),0 14px 26px -20px var(--pdfx-shadow-mid)}
 .pdfx-card.on::after{content:"";position:absolute;top:6px;right:6px;width:14px;height:14px;border-radius:50%;
   background:var(--pdfx-gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.4l2.9 2.9 6.1-6.5' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px 10px no-repeat;
   box-shadow:0 0 0 2px var(--pdfx-card)}
 .pdfx-card b{font-size:11.5px;font-weight:700;line-height:1.15;letter-spacing:-.01em;padding-right:12px}
 .pdfx-card small{font-size:10px;font-weight:500;color:var(--pdfx-faint);margin-top:-2px}
-.pdfx-thumb{position:relative;display:block;width:100%;border-radius:6px;overflow:hidden;
-  background:#fff;border:1px solid rgba(35,32,23,.1);padding:6px}
+.pdfx-thumb{position:relative;display:block;width:100%;border-radius:var(--pdfx-radius-xs);overflow:hidden;
+  background:var(--pdfx-page);border:1px solid var(--pdfx-line-soft);padding:6px}
 .pdfx-thumb.port{aspect-ratio:210/297}
 .pdfx-thumb.land{aspect-ratio:297/210}
-.pdfx-thumb-title{display:block;width:66%;height:5px;border-radius:2px;background:#2b2b2b;margin-bottom:4px}
-.pdfx-thumb-map{display:block;height:58%;border-radius:2px;background-color:#fbf7ee;
+.pdfx-thumb-title{display:block;width:66%;height:5px;border-radius:2px;background:var(--pdfx-thumb-title);margin-bottom:4px}
+.pdfx-thumb-map{display:block;height:58%;border-radius:2px;background-color:var(--pdfx-thumb-paper);
   background-image:
-    radial-gradient(ellipse 18% 26% at 26% 44%,#74c476 0 99%,transparent 100%),
-    radial-gradient(ellipse 22% 30% at 47% 40%,#238b45 0 99%,transparent 100%),
-    radial-gradient(ellipse 30% 22% at 72% 45%,#41ab5d 0 99%,transparent 100%),
-    radial-gradient(ellipse 12% 18% at 60% 62%,#006d2c 0 99%,transparent 100%),
-    radial-gradient(ellipse 14% 12% at 84% 64%,#a1d99b 0 99%,transparent 100%);
+    radial-gradient(ellipse 18% 26% at 26% 44%,var(--pdfx-thumb-1) 0 99%,transparent 100%),
+    radial-gradient(ellipse 22% 30% at 47% 40%,var(--pdfx-thumb-2) 0 99%,transparent 100%),
+    radial-gradient(ellipse 30% 22% at 72% 45%,var(--pdfx-thumb-3) 0 99%,transparent 100%),
+    radial-gradient(ellipse 12% 18% at 60% 62%,var(--pdfx-thumb-4) 0 99%,transparent 100%),
+    radial-gradient(ellipse 14% 12% at 84% 64%,var(--pdfx-thumb-5) 0 99%,transparent 100%);
   background-repeat:no-repeat}
 .pdfx-thumb-legend{position:absolute;left:10%;right:46%;bottom:9%;height:4px;border-radius:2px;
-  background:linear-gradient(90deg,#c7e9c0,#74c476,#41ab5d,#238b45,#006d2c,#00441b)}
+  background:linear-gradient(90deg,var(--pdfx-legend-1),var(--pdfx-legend-2),var(--pdfx-legend-3),var(--pdfx-legend-4),var(--pdfx-legend-5),var(--pdfx-legend-6))}
 .pdfx-thumb.land .pdfx-thumb-legend{left:auto;right:10%;width:26%}
-.pdfx-thumb.has-img{background-color:#fff;background-size:100% 100%;background-position:center;background-repeat:no-repeat}
+.pdfx-thumb.has-img{background-color:var(--pdfx-page);background-size:100% 100%;background-position:center;background-repeat:no-repeat}
 .pdfx-thumb.has-img > *{display:none}
 
 /* ── Encuadre ── */
 .pdfx-frame{display:flex;flex-direction:column;gap:7px}
 .pdfx-label,.pdfx-frame > .pdfx-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pdfx-faint)}
 .pdfx-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;
-  background:rgba(35,32,23,.06);border:1px solid var(--pdfx-line);border-radius:10px}
+  background:var(--pdfx-seg-bg);border:1px solid var(--pdfx-line);border-radius:var(--pdfx-radius)}
 .pdfx-seg-btn{font:inherit;font-size:11.5px;font-weight:600;color:var(--pdfx-muted);background:transparent;
   border:0;border-radius:7px;padding:7px 4px;cursor:pointer;transition:.15s;white-space:nowrap}
 .pdfx-seg-btn:hover{color:var(--pdfx-ink)}
-.pdfx-seg-btn.on{background:var(--pdfx-card);color:var(--pdfx-ink);box-shadow:0 1px 3px rgba(35,32,23,.16)}
+.pdfx-seg-btn.on{background:var(--pdfx-card);color:var(--pdfx-ink);box-shadow:0 1px 3px var(--pdfx-seg-shadow)}
 .pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px}
 
 /* ── Opciones ── */
 .pdfx-options{display:flex;flex-wrap:wrap;gap:7px 16px;padding:12px 14px;border:1px solid var(--pdfx-line);
-  border-radius:11px;background:rgba(255,255,255,.4)}
+  border-radius:var(--pdfx-radius);background:var(--pdfx-control)}
 .pdfx-check{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
   color:var(--pdfx-muted);cursor:pointer;user-select:none}
 .pdfx-check:hover{color:var(--pdfx-ink)}
@@ -124,41 +255,52 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 
 /* ── Pie ── */
 .pdfx-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
-  padding:15px 28px;border-top:1px solid var(--pdfx-line);background:rgba(255,255,255,.26)}
+  padding:15px 28px;border-top:1px solid var(--pdfx-line);background:var(--pdfx-control)}
 .pdfx-status{font-size:11.5px;font-weight:600;color:var(--pdfx-faint);min-height:16px}
-.pdfx-status.is-error{color:#b4472f}
+.pdfx-status.is-error{color:var(--pdfx-error)}
 .pdfx-status-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
 .pdfx-fallback{display:flex;flex-wrap:wrap;gap:7px}
 .pdfx-fallback[hidden]{display:none}
-.pdfx-fallback .pdfx-btn{padding:6px 11px;font-size:11.5px;border-radius:7px}
+.pdfx-fallback .pdfx-btn{padding:6px 11px;font-size:11.5px;border-radius:var(--pdfx-radius-sm)}
 .pdfx-actions{display:flex;gap:10px;margin-left:auto}
-.pdfx-btn{font:inherit;font-size:13px;font-weight:700;border-radius:9px;padding:10px 18px;cursor:pointer;
+.pdfx-btn{font:inherit;font-size:13px;font-weight:700;border-radius:var(--pdfx-radius);padding:10px 18px;cursor:pointer;
   border:1px solid transparent;transition:.16s;letter-spacing:-.01em}
 .pdfx-btn.ghost{background:transparent;border-color:var(--pdfx-line);color:var(--pdfx-muted)}
-.pdfx-btn.ghost:hover{background:rgba(255,255,255,.55);color:var(--pdfx-ink)}
-.pdfx-btn.primary{background:var(--pdfx-ink);color:#fffdf8;border-color:var(--pdfx-ink)}
-.pdfx-btn.primary:hover{background:#3a3328;border-color:#3a3328}
+.pdfx-btn.ghost:hover{background:var(--pdfx-control-strong);color:var(--pdfx-ink)}
+.pdfx-btn.primary{background:var(--pdfx-primary);color:var(--pdfx-primary-text);border-color:var(--pdfx-primary)}
+.pdfx-btn.primary:hover{background:var(--pdfx-primary-hover);border-color:var(--pdfx-primary-hover)}
 .pdfx-btn.primary:disabled{opacity:.5;cursor:not-allowed}
 .pdfx-btn.is-busy::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;
-  border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;vertical-align:-1px;
+  border-radius:50%;border:2px solid var(--pdfx-btn-spinner);border-top-color:var(--pdfx-btn-spinner-top);vertical-align:-1px;
   animation:pdfx-spin .8s linear infinite}
+
+/* ── Foco compartido con main.css ── */
+.pdfx-close:focus-visible,
+.pdfx-card:focus-visible,
+.pdfx-seg-btn:focus-visible,
+.pdfx-check input:focus-visible,
+.pdfx-btn:focus-visible,
+.pdfx-link:focus-visible{outline:2px solid var(--pdfx-focus);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  .pdfx-close,.pdfx-card,.pdfx-seg-btn,.pdfx-btn{transition:none !important}
+}
 
 /* ── Selector de región ── */
 /* Mientras se elige la zona, el preview sigue visible como miniatura sobre el
    selector: así no se pierde la referencia de lo que se está encuadrando. */
 .pdfx-preview-wrap.is-picking .pdfx-preview{
   position:absolute;right:16px;bottom:44px;z-index:3;pointer-events:none;
-  width:clamp(132px,32%,238px);height:auto;padding:6px;border-radius:11px;
-  background:#fffdf8;border:1px solid rgba(35,32,23,.18);
-  box-shadow:0 24px 46px -30px rgba(20,16,10,.75),0 1px 0 rgba(255,255,255,.9) inset;
+  width:clamp(132px,32%,238px);height:auto;padding:6px;border-radius:var(--pdfx-radius);
+  background:var(--pdfx-card);border:1px solid var(--pdfx-control-line);
+  box-shadow:0 24px 46px -30px var(--pdfx-shadow),0 1px 0 var(--pdfx-inset) inset;
 }
 .pdfx-preview-wrap.is-picking .pdfx-preview img{max-width:100%;max-height:min(28vh,210px);border-radius:3px;
-  box-shadow:0 1px 1px rgba(35,32,23,.12)}
+  box-shadow:0 1px 1px var(--pdfx-preview-line)}
 .pdfx-preview-wrap.is-picking .pdfx-preview::after{
   content:attr(data-tag);position:absolute;left:-1px;top:-10px;
   font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--pdfx-muted);background:rgba(255,253,248,.96);
-  border:1px solid var(--pdfx-line);padding:2px 7px;border-radius:999px;white-space:nowrap}
+  color:var(--pdfx-muted);background:var(--pdfx-caption-bg);
+  border:1px solid var(--pdfx-line);padding:2px 7px;border-radius:var(--pdfx-pill);white-space:nowrap}
 .pdfx-preview-wrap.is-picking .pdfx-caption{display:none}
 .pdfx-picker{display:flex;flex-direction:column;gap:12px;width:100%;height:100%;min-height:0}
 .pdfx-picker[hidden],.pdfx-picker-sel[hidden]{display:none!important}
@@ -167,15 +309,15 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-picker-head span{display:block;font-size:11.5px;color:var(--pdfx-muted);margin-top:2px;line-height:1.4}
 .pdfx-picker-actions{display:flex;gap:8px;flex:0 0 auto}
 .pdfx-picker-actions .pdfx-btn{padding:8px 14px;font-size:12px}
-.pdfx-picker-map{position:relative;flex:1;min-height:180px;border:1px solid var(--pdfx-line);border-radius:12px;
-  overflow:hidden;background:#f7f2e8;cursor:crosshair;touch-action:none;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.pdfx-picker-map{position:relative;flex:1;min-height:180px;border:1px solid var(--pdfx-line);border-radius:var(--pdfx-radius-md);
+  overflow:hidden;background:var(--pdfx-picker-bg);cursor:crosshair;touch-action:none;
+  box-shadow:inset 0 1px 0 var(--pdfx-picker-inset)}
 .pdfx-picker-canvas{position:absolute;inset:0}
 .pdfx-picker-canvas svg{width:100%;height:100%;display:block}
 .pdfx-picker-sel{position:absolute;border:1.5px solid var(--pdfx-gold);border-radius:2px;pointer-events:none;
-  box-shadow:0 0 0 9999px rgba(35,32,23,.44)}
+  box-shadow:0 0 0 9999px var(--pdfx-sel-mask)}
 .pdfx-picker-sel::before,.pdfx-picker-sel::after{content:"";position:absolute;width:7px;height:7px;
-  border-radius:50%;background:var(--pdfx-gold);box-shadow:0 0 0 2px #fffdf8}
+  border-radius:50%;background:var(--pdfx-gold);box-shadow:0 0 0 2px var(--pdfx-sel-shadow)}
 .pdfx-picker-sel::before{left:-4px;top:-4px}
 .pdfx-picker-sel::after{right:-4px;bottom:-4px}
 .pdfx-picker-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--pdfx-faint)}
