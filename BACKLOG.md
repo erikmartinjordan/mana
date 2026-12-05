@@ -213,7 +213,7 @@
   plantilla que se publica) y `tests/predeploy/changelog-timeline.spec.js` cubre
   corte 0-6 días, fallback sin entradas recientes, teclado, idioma y no-JS.
 
-- [ ] **Unificar el selector de idioma entre todas las páginas públicas**. Hoy
+- [x] **Unificar el selector de idioma entre todas las páginas públicas**. Hoy
   conviven dos implementaciones: la portada tiene su propio `LANG`/`applyLang`
   inline en `site/index.html`, mientras que `/gallery/`, `/pricing/`, `/news/` y
   las landings usan `site/js/i18n.js`; el botón también cambia de markup
@@ -226,7 +226,15 @@
   cabecera y selector tras navegar `/` → `/gallery/` → `/pricing/` → `/news/` →
   landing y volver. Criterio: el idioma elegido se mantiene y la UI es idéntica
   en todas las páginas, sin parpadeos ni cadenas en el idioma anterior. Añadir
-  regresión Playwright de navegación entre páginas en ES/EN.
+  regresión Playwright de navegación entre páginas en ES/EN. (05-12) — La
+  portada ya carga `lang-detect.js` + `i18n.js`, usa `#lang-btn` con
+  `.tb-lang-label`, `MANA_PAGE_META` y la clave única `mana-lang`; el resto de
+  páginas públicas comparten el mismo módulo, botón, `applyTranslations` y
+  evento `mana:langchange`, y todas las claves `data-i18n*` existen en ES/EN.
+  Faltaba ejecutar la regresión: `lang-navigation.spec.js` existía pero no
+  estaba en `testMatch` y su comprobación de `/gallery/` esperaba el navbar
+  compartido (tarea aparte), así que se añade al config y se adapta a la
+  topbar propia de la galería. La suite completa queda en 185/185.
 
 - [ ] **Mismo menú superior en `/gallery/` que en la portada**. La galería usa
   hoy un `.topbar` propio con «Menú / Inicio / Mis mapas / Crear mapa» y estilos
