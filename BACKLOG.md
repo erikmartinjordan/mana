@@ -263,7 +263,7 @@
   (plantilla de `sync-tasks-page.js`) y las superficies de cuenta
   `my-maps`/`profile`.
 
-- [ ] **Auditar el estudio PDF contra el design system de la app**. El modal usa
+- [x] **Auditar el estudio PDF contra el design system de la app**. El modal usa
   hoy una superficie de papel cálido con tokens propios (`--pdfx-*`) que no
   coinciden con el editor (grafito, `--blue`, `--surface`, `--border`,
   `--radius`). Comparar lado a lado con los modales existentes (auth, compartir,
@@ -271,7 +271,15 @@
   una superficie intencional y documentada o debe heredar el tema del editor, y
   alinear tipografía, escala, radios, sombras, iconografía, estados hover/focus
   y espaciado. Criterio: revisión visual lado a lado sin colores hardcodeados
-  fuera de tokens y con dark/light coherentes.
+  fuera de tokens y con dark/light coherentes. (06-12) — Se mantiene la
+  superficie editorial de papel porque la previsualización representa una hoja
+  impresa, decisión documentada en `site/css/pdf-export.css`. Todo el chrome
+  pasa a tokens `--pdfx-*` (ningún color suelto fuera de los dos bloques de
+  tokens), con juego oscuro completo que sigue el grafito del editor y deja el
+  papel claro solo en la hoja; radios y foco se alinean con `main.css`, el logo
+  se invierte en oscuro y se respeta `prefers-reduced-motion`.
+  `tests/predeploy/pdf-studio-theme.spec.js` bloquea colores hardcodeados y
+  comprueba claro/oscuro, foco y movimiento reducido.
 
 - [ ] **Reutilizar componentes y patrones existentes**. Extraer del modal los
   botones, segmented control, checkboxes, tarjetas y cabecera a piezas

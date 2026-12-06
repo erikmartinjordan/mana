@@ -6,6 +6,9 @@
  * app, toda la interfaz se define con tokens locales `--pdfx-*`, reutiliza la
  * escala de radios y el foco de `main.css` y tiene un juego oscuro completo
  * bajo `:root[data-theme="dark"]` (grafito, papel blanco solo en la hoja).
+ * Comparado con los modales de auth, compartir, selector de marcadores y
+ * tutorial, comparte radios (10–20 px), foco de 2 px y primario invertido en
+ * oscuro; la única divergencia deliberada es la superficie de papel.
  * Ninguna regla de este archivo declara colores fuera de esos bloques.
  */
 
