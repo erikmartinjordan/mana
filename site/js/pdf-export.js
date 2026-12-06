@@ -1,6 +1,8 @@
 // ── pdf-export.js ─ Descarga del mapa como PDF con plantillas.
 // Compone la página en SVG (mapa + leyenda + datos), la rasteriza y ensambla
 // un PDF en el navegador, sin servidores ni dependencias externas.
+// Identidad visual (paleta, escala, retícula, logo y tono):
+// docs/pdf-studio-identity.md.
 (function () {
   'use strict';
 

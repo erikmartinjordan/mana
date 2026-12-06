@@ -1,0 +1,317 @@
+# Identidad del estudio PDF
+
+Documento de referencia del estudio de exportación PDF de Maña Maps: el modal
+«Descargar PDF» y la hoja que produce. El objetivo es que cualquier persona
+pueda replicar o ampliar el diseño sin adivinar valores. Las fuentes de verdad
+son `site/css/pdf-export.css` (interfaz), `site/css/ui-controls.css`
+(controles compartidos) y `site/js/pdf-export.js` (página impresa y
+plantillas); este documento las explica y fija las reglas.
+
+> Prototipo histórico: `docs/pdf-export-templates-preview.html` sirve para ver
+> las plantillas en el navegador, pero no es la referencia. Si discrepa, mandan
+> el código y este documento.
+
+## 1. Dos superficies, una identidad
+
+El estudio tiene dos superficies deliberadamente distintas:
+
+| Superficie | Qué es | Comportamiento |
+| --- | --- | --- |
+| **Chrome** (modal) | La mesa de trabajo: cabecera, plantillas, encuadre, opciones, pie. | Papel editorial en tema claro y galería; grafito en el editor oscuro. |
+| **Hoja** (previsualización y PDF) | La página que se descarga. | Siempre papel claro, independiente de `data-theme`. |
+
+La previsualización muestra una hoja sobre una mesa, no una pantalla más del
+editor. Por eso el chrome puede ser grafito y la hoja blanca. Lo que ambas
+superficies comparten es la tipografía, la retícula, los radios, el foco y el
+oro como único acento; lo que **no** comparten es el color de fondo.
+
+Archivos implicados:
+
+- `site/css/pdf-export.css`: tokens `--pdfx-*`, layout del modal y juego oscuro.
+- `site/css/ui-controls.css`: botones, segmentado, checkbox, tarjeta y cabecera.
+- `site/js/pdf-export.js`: constantes de la hoja, primitivas SVG y plantillas.
+- `tests/predeploy/pdf-studio-theme.spec.js`,
+  `pdf-shared-controls.spec.js`, `pdf-identity-doc.spec.js`: regresiones.
+
+## 2. Paleta
+
+### 2.1 Chrome (tokens `--pdfx-*`)
+
+Los colores del modal se declaran **solo** en los dos bloques de tokens de
+`pdf-export.css`: `.pdfx-overlay` (claro/galería) y
+`:root[data-theme="dark"] .pdfx-overlay` (oscuro). Ninguna otra regla del
+archivo declara un color literal.
+
+| Token | Claro | Oscuro | Uso |
+| --- | --- | --- | --- |
+| `--pdfx-paper` | `#f7f1e5` | `#0e0f0f` | Fondo del diálogo (degradado superior). |
+| `--pdfx-paper-2` | `#efe6d5` | `#080909` | Final del degradado del diálogo. |
+| `--pdfx-card` | `#fffdf8` | `#171818` | Tarjetas y superficies elevadas. |
+| `--pdfx-ink` | `#232017` | `#f0edf4` | Texto principal y botón primario. |
+| `--pdfx-muted` | `#6c6252` | `#b9b6c0` | Texto secundario. |
+| `--pdfx-faint` | `#9b8f7b` | `#8a8790` | Etiquetas, pistas y estados. |
+| `--pdfx-line` | `rgba(35,32,23,.14)` | `rgba(255,255,255,.10)` | Bordes de 1 px. |
+| `--pdfx-gold` | `#b8873c` | `#e8b86d` | Acento: foco del selector, enlaces, spinner. |
+| `--pdfx-page` | `#ffffff` | `#fafafa` | Papel de la miniatura y de la hoja. |
+| `--pdfx-primary` | `#232017` | `#f0edf4` | Botón primario. |
+| `--pdfx-primary-text` | `#fffdf8` | `#171719` | Texto del botón primario (contrario). |
+| `--pdfx-focus` | `var(--blue,#0ea5e9)` | `var(--blue,#e8b86d)` | Anillo de foco de 2 px. |
+| `--pdfx-overlay` | `rgba(26,22,16,.52)` | `rgba(0,0,0,.62)` | Velo sobre el editor. |
+| `--pdfx-logo-filter` | `none` | `brightness(0) invert(1)` | Logo oficial en oscuro. |
+
+El resto de tokens (`--pdfx-control-*`, `--pdfx-preview-*`, `--pdfx-thumb-*`,
+`--pdfx-legend-*`…) derivan de estos y se listan en el propio archivo. La
+miniatura de plantilla usa una rampa verde de seis pasos
+(`--pdfx-thumb-1`…`--pdfx-legend-6`) para sugerir un mapa coroplético; no es
+marca ni debe reutilizarse fuera de la miniatura.
+
+### 2.2 Hoja impresa (constantes de `pdf-export.js`)
+
+| Constante | Hex | Uso |
+| --- | --- | --- |
+| `INK` | `#111214` | Texto principal, títulos, filetes fuertes. |
+| `MUTED` | `#5f6670` | Subtítulos, leyendas y textos de apoyo. |
+| `FAINT` | `#9aa0a8` | Pie, fuente, fechas y datos secundarios. |
+| `LINE` | `#e7e3da` | Filetes y bordes de tarjetas. |
+| `PAPER` | `#fcf9f2` | Fondo de página. |
+| `SOFT` | `#f3ecdf` | Caja de metodología. |
+| `MAPBG` | `#f7f2e8` | Fondo del marco del mapa. |
+| `ACC` | `#e8b86d` | Banda del cartel, filete de la plantilla minimal y color por defecto de marcadores sin `_manaColor`. |
+| `ACC2` | `#d97757` | Reservado (declarado, sin uso en las plantillas actuales). |
+
+Colores auxiliares que aparecen en las plantillas y **no** deben cambiarse por
+separado: kicker `#a37b32` (oro oscuro legible sobre papel), texto de tabla
+`#26282d`, fondo del cartel `#fbf7ee`, texto del cartel `#5b431a` /
+`#4a3714`, tarjeta de la leyenda `#ffffff` al 95 % con borde `LINE`, nota
+metodológica `#5b5145`, panel del atlas `#4a5058` y filete de la nota
+`#ebe4d7`.
+
+Reglas de color:
+
+1. El oro es **acento**, no superficie. En la hoja se usa en la banda del
+   cartel, el filete de minimal y los marcadores por defecto; nunca en párrafos
+   ni en titulares.
+2. No mezclar los dos papeles: `#f7f1e5` es chrome y `#fcf9f2` es hoja.
+3. El azul (`--blue`) solo aparece como foco en el chrome; la hoja no usa azul.
+4. La paleta semántica de los datos la aporta el mapa (`_manaColor`); las
+   plantillas no recolorean features.
+
+## 3. Tipografía
+
+- Interfaz y hoja: **DM Sans** (`'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`).
+- Cifras, rangos, valores de tabla y número de página: **DM Mono**
+  (`'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace`).
+- Wordmark del logo: **Tahoma/Verdana** a 18 px, peso 800, tracking −0.36 px
+  (aproxima el logotipo oficial).
+
+### 3.1 Escala del chrome
+
+| Elemento | Tamaño / peso | Detalle |
+| --- | --- | --- |
+| Título del diálogo | 18 / 800 | `letter-spacing:-.025em`, línea 1.1. |
+| Subtítulo | 12.5 / 400 | Línea 1.45, color `muted`. |
+| Etiqueta de sección (`ENCUADRE`) | 10 / 700 | Mayúsculas, `letter-spacing:.14em`, `faint`. |
+| Pista bajo el encuadre | 11 / 400 | Línea 1.4, altura mínima 15 px. |
+| Nombre de plantilla | 11.5 / 700 | Línea 1.15, tracking −.01em. |
+| Tamaño de plantilla | 10 / 500 | Color `faint`. |
+| Estado del pie | 11.5 / 600 | `role="status"`; error en `--pdfx-error`. |
+| Cabecera del selector | 14 / 800 | Subtítulo 11.5 / 400. |
+
+Los botones, el segmentado, los checkboxes y las tarjetas usan la escala de
+`ui-controls.css` (13 / 700; 12 / 600; 11.5 / 600; véase §8), no una propia.
+
+### 3.2 Escala de la hoja
+
+| Elemento | Dossier | Atlas | Ficha | Cartel | Minimal |
+| --- | --- | --- | --- | --- | --- |
+| Kicker | 11 / 700 | 11 / 700 | 10.5 / 700 | — | — |
+| Título | 42 / 800 | 54 / 800 | 34 / 800 | 92 / 800 | 19 / 700 |
+| Tracking del título | −1.3 | −1.8 | −1.0 | −3.4 | −0.5 |
+| Subtítulo | 14 / 500 | 14 / 500 | — | 16 / 500 | 10 / 500 |
+| Etiqueta de leyenda | 9.5 / 700 | 9.5 / 700 | 9.5 / 700 | 10 / 700 | 9.5 / 700 |
+| Valores de leyenda | 8.5 / 600 mono | 8.5 / 600 mono | 8.5 / 600 mono | 9 / 600 mono | 8.5 / 600 mono |
+| Tabla (cabecera / fila) | 8.5 / 10.5 | — | 8.5 / 10.5 | 8.5 / 10.5 | — |
+| KPI | — | 9.5 / 9 (stats) | 22 / 800 | — | — |
+| Pie | 8.5 / 500 | 8.5 / 500 | 8.5 / 500 | 10 / 500 | 8.5 / 500 |
+
+Reglas tipográficas:
+
+1. **Títulos en minúscula tipo oración**: solo la primera palabra y los nombres
+   propios en mayúscula. Nunca Title Case. El SVG no transforma el título; el
+   texto llega ya escrito así desde el editor o la galería.
+2. Las **mayúsculas** solo existen en kickers, etiquetas y cabeceras de tabla, y
+   se generan con `.toUpperCase()` o `text-transform` al pintar; no se escriben
+   en mayúsculas en los datos.
+3. Los números van en DM Mono y alineados a la derecha (valores) o a la
+   izquierda (mín./máx. de la rampa); los nombres, en DM Sans.
+4. No se usan negritas intermedias: la jerarquía se resuelve con tamaño,
+   tracking y color (800 → 700 → 600 → 500).
+
+## 4. Logo
+
+Hay dos representaciones y ninguna se redibuja a mano:
+
+1. **Chrome**: `<img src="/assets/brand/mana-logo.svg" alt="Maña Maps">` a 30 px
+   de alto (24 px en móvil). En oscuro se invierte solo con
+   `filter:var(--pdfx-logo-filter)` (`brightness(0) invert(1)`); el archivo no
+   cambia. Va junto al `h2`, alineado a la cabecera, con `margin-top:-2px`.
+2. **Hoja**: primitiva `brand(x,y,height)` compuesta por el icono (path `ICON`,
+   relleno `#30363B` con trazo `rgba(1,1,1,.5)`), las letras oficiales (`MG1` y
+   `MG2` en blanco) y el wordmark «Maña» + «Maps» en voladizo. Alturas: 38 px
+   (30 px en minimal) y siempre sobre papel claro.
+
+Posiciones: dossier y ficha arriba a la izquierda en `(44,44)`; atlas en
+`(60,48)`; cartel en `(54,34)`; minimal arriba a la derecha en
+`(ancho−44−114,36)`. La fecha se alinea a la derecha en la misma banda, salvo en
+minimal, que la lleva en el pie; el cartel prescinde de ella y solo firma con la
+fuente y `maña.com`.
+
+## 5. Retícula, márgenes y formatos
+
+La hoja se diseña en píxeles CSS a 1x y se rasteriza a 2x (2.2x el cartel)
+antes de montar el PDF. Formatos y medidas:
+
+| Plantilla | Lienzo | PDF | Margen | Sangrado / estructura |
+| --- | --- | --- | --- | --- |
+| Dossier | 794×1123 | `A4 · vertical` (595.28×841.89 pt) | 44 px ≈ 11.6 mm | Mapa enmarcado; inferior a dos columnas. |
+| Atlas | 1123×794 | `A4 · horizontal` (841.89×595.28 pt) | 60 px en textos, panel a 40 px | Mapa a sangre completa; panel y tarjeta flotantes. |
+| Ficha ejecutiva | 794×1123 | `A4 · vertical` (595.28×841.89 pt) | 44 px | KPIs + mapa de 500 px + tres columnas. |
+| Cartel | 1000×1400 | `50×70 cm` (1417.32×1983.31 pt) | 54 px ≈ 27 mm | Banda superior de color; mapa a sangre. |
+| Minimal | 794×1123 | `A4 · vertical` (595.28×841.89 pt) | 44 px | Mapa a sangre entre y=262 y y=822; sin pie. |
+
+Constantes de composición:
+
+- Radio del marco del mapa: 10 px con borde `LINE` (dossier, ficha); en atlas,
+  cartel y minimal el mapa sangra sin radio.
+- Tarjetas flotantes: radio 14 px (10 px en minimal), blanco al 95 % con borde
+  `LINE`; el atlas añade un panel blanco al 84 % con radio 18.
+- Filetes: 1 px `LINE`; los fuertes (bajo los KPIs) usan `INK` a 1.2 px.
+- Separación vertical entre bloques: 24 px (18–28 según plantilla). El bloque
+  inferior del dossier mide 158 px con tabla y 74 px sin ella; el mapa nunca
+  baja de 260 px de alto.
+- Pie: línea base a `H−34` con fuente a la izquierda y número de página (mono)
+  a la derecha. Fuente por defecto: `maña.com`.
+
+### 5.1 Jerarquía y cometido de cada plantilla
+
+- **Dossier** — informe de datos: cabecera con logo/fecha, kicker «ATLAS DE
+  DATOS» o «MAPA», título a dos líneas, subtítulo, mapa enmarcado, leyenda
+  (42 %) y tabla (resto), pie. Es la plantilla por defecto.
+- **Atlas** — portada visual: mapa a sangre con velo blanco arriba y abajo,
+  panel de título, tarjeta de leyenda y estadísticas, cita/resumen abajo a la
+  izquierda y fuente abajo a la derecha. Sin número de página.
+- **Ficha ejecutiva** — una hoja: kicker «INFORME DE UNA HOJA», título, cuatro
+  KPIs (elementos, máximo, media, mínimo o puntos/líneas/polígonos), mapa de
+  500 px, leyenda, top de tabla y nota de metodología.
+- **Cartel** — gran formato: banda de oro con logo, rótulo «CARTEL», título a
+  92 px y subtítulo; mapa a sangre de 760 px (680 con leyenda), muestras de
+  leyenda en tres columnas, cinco destacados y pie con fuente y `maña.com`.
+- **Minimal** — mapa limpio: título y subtítulo arriba, logo a la derecha,
+  filete de oro de 2.4 px, mapa a sangre, tarjeta de leyenda opcional abajo a
+  la izquierda y fuente/fecha abajo a la derecha. Sin cabecera ni pie
+  decorativos.
+
+### 5.2 Móvil
+
+El modal pasa a una columna a 860 px: la previsualización se queda arriba a
+34 vh y la columna lateral se vuelve desplazable; las plantillas se convierten
+en una tira horizontal de tarjetas de 78 px. A 560 px se reducen paddings
+(22→16 px), el logo a 24 px y los botones del pie pasan a ancho completo. La
+hoja no cambia: su retícula es de impresión.
+
+## 6. Tono de los textos
+
+- Español base y traducción inglesa con `tr('es','en')`; ningún texto visible
+  se escribe en un solo idioma.
+- Frases cortas, informativas y en presente: «Elige plantilla y encuadre. Se
+  genera desde el mapa actual.», «Se usará todo el mapa.», «La escala es
+  secuencial y está ordenada por el valor.».
+- Sin exclamaciones, sin signos de marketing, sin emojis en el copy. Los emojis
+  solo existen como marcadores del mapa y salen de `site/js/markers.js`.
+- Las cifras siempre llevan su unidad o formato (`formatVal`), y la fuente y la
+  fecha son obligatorias en la hoja: un PDF sin procedencia no se publica.
+- Los rótulos del chrome van en mayúsculas por estilo (ENCUADRE, PLANTILLAS);
+  los títulos de contenido, en minúscula tipo oración.
+- Los estados son concretos y accionables: el pie anuncia qué se está
+  generando, qué falló y qué alternativa hay (reintentar, PNG o imprimir), y
+  se anuncia con `role="status"`/`aria-live="polite"`.
+
+## 7. Claro y oscuro
+
+El tema se decide solo por `:root[data-theme="dark"]`. Reglas:
+
+1. En claro y en la galería pública, el chrome es papel cálido y la hoja,
+   blanca. En oscuro, el chrome es grafito y la hoja sigue blanca: la
+   previsualización nunca se invierte.
+2. El botón primario se invierte: tinta oscura sobre papel claro y tinta clara
+   sobre grafito. No se usan dos botones primarios en el mismo diálogo.
+3. El logo oficial se invierte con filtro en oscuro; no hay un segundo archivo.
+4. El velo del overlay se oscurece y el resplandor del diálogo baja a
+   `rgba(255,255,255,.04)`; el papel de la miniatura se mantiene claro
+   (`--pdfx-page:#fafafa`).
+5. El foco es siempre un anillo de 2 px con offset 2 px (`--pdfx-focus`), igual
+   que `.btn:focus-visible` de `main.css`.
+6. Con `prefers-reduced-motion: reduce` se anulan transiciones, giro del
+   spinner y elevación de tarjetas.
+
+Lo que no cambia con el tema: la hoja, sus colores, su tipografía y sus
+márgenes. Si una regla necesita saber el tema para pintar la hoja, está mal.
+
+## 8. Controles compartidos
+
+El estudio no redefine botones, segmentado, checkbox, tarjeta ni cabecera:
+viven en `ui-controls.css` (`.mana-btn`, `.mana-seg`, `.mana-check`,
+`.mana-choice-card`, `.mana-modal-head`, `.mana-icon-btn`). `pdf-export.css`
+solo mapea `--ui-*` desde los tokens `--pdfx-*` y conserva los hooks
+`pdfx-*` para JS y tests. Escala compartida: radios 6/8/10/12/20 px, foco 2 px,
+primario 13/700, ghost 13/700, sm 12, xs 11.5, segmentado 11.5/600, checkbox
+12/600, título de modal 18/800 y subtítulo 12.5.
+
+Consecuencias prácticas:
+
+- Un botón nuevo se crea con `.mana-btn` + variante; no con un `.pdfx-btn` que
+  repinte colores.
+- El estado de carga es `.is-busy` (spinner con tokens `--ui-spinner*`), y el
+  deshabilitado es `:disabled` con opacidad 0.5.
+- El foco, el hover y el movimiento reducido se heredan; no se duplican.
+
+## 9. Antipatrones
+
+- Copiar `#f7f1e5` (chrome) en la hoja o `#fcf9f2` (hoja) en el chrome.
+- Usar el azul de la app como acento del estudio: el acento es el oro.
+- Pintar texto de párrafo en oro o en `MUTED` sobre fondos de color.
+- Escribir títulos en Title Case o meter mayúsculas en los datos.
+- Recolorear el logo, cambiar su proporción o usar la OG card como logo.
+- Añadir un color literal en una regla de `pdf-export.css` fuera de los dos
+  bloques de tokens, o una constante de color nueva en una plantilla.
+- Duplicar en `pdf-export.css` las reglas base de `ui-controls.css`.
+- Depender de la fuente de emoji del sistema para el copy o para iconos de la
+  hoja: los marcadores salen del catálogo de `markers.js`.
+- Ocultar la fuente o la fecha para «limpiar» la hoja.
+- Introducir un texto visible sin pasar por `tr()`.
+
+## 10. Cómo replicar o ampliar
+
+Checklist para una persona nueva:
+
+1. Lee §1 y decide en qué superficie trabajas: chrome o hoja.
+2. Para el chrome, toca solo el bloque de tokens y las reglas de layout; usa
+   los controles de `ui-controls.css` y comprueba claro y oscuro.
+3. Para la hoja, usa las constantes y primitivas existentes (`txt`, `brand`,
+   `drawLegend`, `drawTable`, `drawKpis`, `footer`); no añadas colores.
+4. Respeta la retícula de §5 y la escala de §3; mide en píxeles del lienzo y
+   verifica el resultado a 2x.
+5. Escribe el copy con `tr()` y en minúscula tipo oración.
+6. Genera y revisa el PDF en escritorio y móvil, en claro y en oscuro, y abre
+   `/gallery/?slug=…` para el modo público.
+7. Ejecuta la regresión:
+
+```bash
+npx playwright test -c tests/predeploy/playwright.config.js
+node scripts/tools/check-local-assets.js
+node scripts/tools/check-repo-hygiene.js
+```
+
+8. Si cambias la paleta, la escala, los formatos o el logo, actualiza este
+   documento en el mismo commit: `tests/predeploy/pdf-identity-doc.spec.js`
+   compara la hoja con las constantes reales y falla si divergen.

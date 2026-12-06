@@ -315,11 +315,21 @@
   disabled, loading y tamaños móviles) y `pdf-studio-theme` actualizado; suite
   completa 202/202.
 
-- [ ] **Definir y documentar la identidad del estudio PDF**. Si se mantiene la
+- [x] **Definir y documentar la identidad del estudio PDF**. Si se mantiene la
   estética editorial de papel, documentar en `docs/` sus reglas (paleta,
   tipografía, uso del logo oficial, márgenes, jerarquía, tono de los textos) y
   cómo convive con el tema oscuro; si se descarta, migrar todo a tokens del
   editor. Criterio: una persona nueva puede replicar el diseño sin adivinar.
+  (06-12) — `docs/pdf-studio-identity.md` fija las dos superficies (chrome y
+  hoja), la paleta del chrome en claro/oscuro y la de la página, la escala
+  tipográfica por plantilla, el logo oficial en sus dos representaciones, la
+  retícula y los márgenes en px/pt/mm, la jerarquía y el cometido de las cinco
+  plantillas, el tono bilingüe con `tr()`, las reglas de convivencia con el
+  tema oscuro, los controles compartidos, los antipatrones y un checklist de
+  réplica. `tests/predeploy/pdf-identity-doc.spec.js` compara el documento con
+  las constantes de la hoja, los tokens `--pdfx-*` y el catálogo real de
+  plantillas para detectar deriva; `pdf-export.css` y `pdf-export.js` enlazan
+  la referencia en su cabecera. Suite completa 207/207.
 
 - [ ] **Coherencia de copy, iconos y microinteracciones**. Revisar nombres
   («Encuadre», «Región», «Vista actual», «Plantillas»), iconos y transiciones
