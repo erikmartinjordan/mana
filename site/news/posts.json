@@ -1,5 +1,35 @@
 [
   {
+    "date": "2026-12-06",
+    "event": "Trump firmó el 3-12-2026 la Bipartisan American Affordability and Jobs Act (H.R. 2347), después de que el Senado la aprobara 62-33 el 19-11 y la Cámara 249-176 el 1-12. La ley reescribe los permisos energéticos y convierte en estatuto el «Ratepayer Protection Pledge»: los promotores de centros de datos deben cubrir la generación y las líneas que necesitan, en lugar de repartirlas entre el resto de clientes. Rhodium Group (vía ING, 4-12) estima que aplicar el reparto eleva un 10 % el coste anualizado de un centro típico de 1 GW; la Casa Blanca promete 366 $ de ahorro anual por hogar y Rhodium calcula 50-78 $ menos de recibo en 2040; la FERC y los reguladores estatales tardarán uno o dos años en fijar tarifas, con efecto pleno en 2027-28. El 4-12, Ipsos publicó para BBC Woman's Hour una encuesta a 2.180 adultos británicos (18-23 de noviembre): el 53 % se opondría a un centro de datos en su zona frente al 16 % que lo apoyaría (35 % de rechazo a escala nacional), el 64 % cree que empeoraría el medio ambiente y el 61 % que encarecería la energía. Una encuesta de YouGov para People vs Big Tech (1-12) halla mayorías contra triplicar los centros de datos en Irlanda (68 %), Reino Unido (64 %) y Francia (55 %), con Alemania dividida. Contexto español: el RD 1032/2026 (BOE 21-11, en vigor 22-11) exige a los centros de más de 10 MW un 80 % de renovable con correlación horaria y adicionalidad de 36 meses. La IEA cifra el consumo de los centros de datos en 415 TWh en 2024 (1,5 % de la electricidad mundial; EE. UU. 45 %, China 25 %, Europa 15 %) y sus emisiones indirectas en unos 180 Mt de CO2 (0,5 % de las de combustión). Cálculo propio sobre el mapa de emisiones totales (Global Carbon Project/OWID, 2024, 196 países con dato): 180 Mt superaría a 166 de los 196 países y se situaría entre Argelia (198,2 Mt) y Pakistán (179,8 Mt), por encima de Argentina (171,1) y por debajo de España (220,3); equivale al 0,48 % de las 37.364 Mt del mapa.",
+    "type": "news",
+    "format": "analisis",
+    "topic": "ia",
+    "mapSlug": "co2-total-emissions-world",
+    "sourceUrls": [
+      "https://www.whitehouse.gov/fact-sheets/2026/12/fact-sheet-president-trump-signs-bipartisan-american-affordability-and-jobs-act-into-law",
+      "https://think.ing.com/articles/new-legislation-makes-us-data-centres-pay-and-speeds-up-energy-permitting/",
+      "https://www.ipsos.com/en-uk/over-half-britons-oppose-new-data-centres-their-local-area-amidst-fears-over-energy-costs-and",
+      "https://peoplevsbig.tech/homes-first-data-centres-last",
+      "https://www.boe.es/buscar/act.php?id=BOE-A-2026-24439",
+      "https://www.iea.org/reports/energy-and-ai/ai-and-climate-change"
+    ],
+    "translations": {
+      "es": {
+        "slug": "centros-datos-pagan-red-ia",
+        "url": "/news/centros-datos-pagan-red-ia/",
+        "title": "Los centros de datos ya pagan la red y 53% no los quiere cerca",
+        "description": "EE. UU. obliga a los centros de datos a costear la red que necesitan. En Reino Unido, el 53% rechaza uno en su barrio. El mapa de CO2 mide la escala del sector."
+      },
+      "en": {
+        "slug": "data-centres-pay-for-ai-grid",
+        "url": "/en/news/data-centres-pay-for-ai-grid/",
+        "title": "Data centres now pay for the grid, and 53% don't want them nearby",
+        "description": "A new US law makes data centres pay for the grid they need. In Britain, 53% would oppose one in their area. The CO2 map shows the scale of the sector."
+      }
+    }
+  },
+  {
     "date": "2026-12-05",
     "event": "El informe de Perspectivas Económicas de la OCDE (4-12-2026) eleva la previsión de crecimiento mundial para 2026 del 2,9 % al 3,2 % (frente al 3,4 % de 2025) y deja 2027 y 2028 en el 3,3 %. España entra en el grupo de economías que crecen «a ritmo sólido»: 2,6 % en 2026, en línea con 2025, 1,9 % en 2027 y 1,8 % en 2028, frente al 1,0 % de la eurozona en 2026 (1,1 % en 2027) y el 2,5 % de EE. UU. (2,4 % y 2,2 %). La OCDE atribuye el impulso español al consumo privado, el empleo, la inmigración y un menor ahorro de los hogares, y prevé una inflación media del 3,8 % en España en 2026 (3,6 % en 2027 y 2,6 % en 2028); la inflación del G20 sube del 3,4 % al 3,9 % en 2026. El mismo informe avisa de que los vínculos opacos con el sistema financiero y unos rendimientos de la IA más lentos de lo esperado podrían desencadenar tensiones de refinanciación e impagos que se propaguen a inversores apalancados, crédito privado y bancos; los rendimientos de la deuda soberana a largo plazo están en máximos desde antes de la crisis financiera. Calendario: la Fed decide el 9-12 (la mayoría de analistas espera +25 pb, hasta 4,00-4,25 %) y el BCE el 17-12, con el tipo de depósito en el 2,5 %. Mapa de PIB per cápita (Banco Mundial vía OWID, 2025, dólares corrientes, 205 países): España 49.318 $, Alemania 62.824 $ (brecha de 13.506 $ por persona y año; la renta española es el 78,5 % de la alemana), Italia 53.606 $ (8 % menos), Francia 55.125 $ (10,5 % menos), EE. UU. 76.931 $ (España al 64,1 %), Japón 48.283 $ (España +1.035 $), Portugal 42.577 $, Grecia 38.219 $, Países Bajos 71.378 $ e Irlanda 131.338 $. Cálculo propio de ratios y brechas sobre los valores del mapa: el crecimiento del PIB no equivale al del PIB por habitante y la serie está en dólares corrientes, sin paridad de poder adquisitivo.",
     "type": "news",
