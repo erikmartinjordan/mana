@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maña AI · Auditoría E2E — Antes / Después</title>
+<style>
+  :root{
+    --bg:#121214; --bg2:#17181b; --panel:#1b1c20; --panel2:#202226;
+    --ink:#f2efe9; --muted:#9b9a97; --quiet:#6f6e6b;
+    --line:#2c2e33; --line2:#3a3d43;
+    --accent:#e8b86d; --accent2:#d97757;
+    --bad:#e06c6c; --good:#5fbf8f; --warn:#e0b45c; --blue:#7aa7e0;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:var(--sans);color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 12% -10%, rgba(232,184,109,.10), transparent 60%),
+      radial-gradient(1000px 500px at 100% 110%, rgba(217,119,87,.10), transparent 60%),
+      var(--bg);
+    overflow:hidden;
+  }
+  .deck{position:fixed;inset:0}
+  .slide{
+    position:absolute;inset:0;padding:6.2vh 6.4vw 10vh;
+    display:flex;flex-direction:column;gap:22px;
+    opacity:0;transform:translateY(14px) scale(.994);
+    pointer-events:none;transition:opacity .38s ease,transform .38s ease;
+    overflow:auto;
+  }
+  .slide.active{opacity:1;transform:none;pointer-events:auto}
+  .slide::-webkit-scrollbar{width:8px}
+  .slide::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
+
+  .kicker{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .kicker .dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px rgba(217,119,87,.7)}
+  h1{font-size:clamp(34px,4.4vw,62px);line-height:1.02;margin:0;letter-spacing:-.02em;font-weight:800}
+  h2{font-size:clamp(24px,2.6vw,38px);line-height:1.08;margin:0;letter-spacing:-.015em;font-weight:800}
+  h3{font-size:16px;margin:0;font-weight:700;letter-spacing:.01em}
+  p{font-size:clamp(14px,1.25vw,17px);line-height:1.55;color:#cfccc5;margin:0;max-width:74ch}
+  .lead{font-size:clamp(16px,1.5vw,20px);color:#dedbd4}
+  .muted{color:var(--muted)}
+  .small{font-size:13px;line-height:1.5}
+  .mono{font-family:var(--mono)}
+  .accent{color:var(--accent)}
+  .accent2{color:var(--accent2)}
+  .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)} .blue{color:var(--blue)}
+
+  .tag{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line2);color:var(--muted);background:#191a1d;white-space:nowrap}
+  .tag.blocker{border-color:rgba(224,108,108,.5);color:#f4a3a3;background:rgba(224,108,108,.10)}
+  .tag.critical{border-color:rgba(224,108,108,.7);color:#ffb3b3;background:rgba(224,108,108,.16)}
+  .tag.high{border-color:rgba(224,180,92,.5);color:#f2cf8f;background:rgba(224,180,92,.10)}
+  .tag.medium{border-color:rgba(122,167,224,.5);color:#b9d1f0;background:rgba(122,167,224,.10)}
+  .tag.done{border-color:rgba(95,191,143,.55);color:#a7e3c9;background:rgba(95,191,143,.12)}
+
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+  .panel.soft{background:#18191c}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .card{background:linear-gradient(180deg,var(--panel),#1d1f23);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+  .card.before{border-color:rgba(224,108,108,.35)}
+  .card.after{border-color:rgba(95,191,143,.35)}
+  .card .head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .card .role{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+  .card.before .role{color:#f0a0a0}
+  .card.after .role{color:#93dcb9}
+
+  .term{font-family:var(--mono);font-size:13px;line-height:1.6;background:#0c0d0f;border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:#d7d4cd;white-space:pre-wrap;word-break:break-word}
+  .term .u{color:#9fd0ff}
+  .term .b{color:#f0d9a8}
+  .term .r{color:#f2a0a0}
+  .term .g{color:#9fe0c0}
+  .term .c{color:#6f7075}
+
+  .kv{display:flex;flex-direction:column;gap:8px}
+  .kv .row{display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px dashed var(--line);padding-bottom:7px}
+  .kv .row:last-child{border-bottom:0;padding-bottom:0}
+  .kv .k{color:var(--muted);font-size:13px}
+  .kv .v{font-family:var(--mono);font-size:13px;font-weight:700}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--quiet);font-weight:800}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  td .sev{font-weight:800;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+  .sev.blocker{color:#f4a3a3}.sev.critical{color:#ffb3b3}.sev.high{color:#f2cf8f}.sev.medium{color:#b9d1f0}
+  .sev.fixed{color:#93dcb9}
+
+  .bullets{display:flex;flex-direction:column;gap:11px}
+  .bullets .b{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.5;color:#d4d1ca}
+  .bullets .b i{flex:0 0 auto;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;background:#23252a;border:1px solid var(--line2);color:var(--accent)}
+  .bullets .b.ok i{border-color:rgba(95,191,143,.4);color:#93dcb9}
+  .bullets .b.no i{border-color:rgba(224,108,108,.4);color:#f0a0a0}
+
+  .bars{display:flex;flex-direction:column;gap:16px}
+  .barrow{display:flex;flex-direction:column;gap:7px}
+  .barrow .lab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+  .barrow .lab b{color:var(--ink);font-family:var(--mono)}
+  .track{height:20px;border-radius:7px;background:#0e0f11;border:1px solid var(--line);overflow:hidden}
+  .fill{height:100%;border-radius:6px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+  .fill.red{background:linear-gradient(90deg,#b5524f,#e06c6c)}
+  .fill.green{background:linear-gradient(90deg,#3f9b74,#5fbf8f)}
+
+  .steps{display:flex;flex-direction:column;gap:12px}
+  .phase{display:grid;grid-template-columns:150px 1fr auto;gap:16px;align-items:center;background:#18191c;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .phase .name{font-weight:800;font-size:14px}
+  .phase .desc{color:var(--muted);font-size:13px;line-height:1.45}
+  .phase .eff{font-family:var(--mono);font-size:12.5px;color:var(--accent);border:1px solid var(--line2);padding:5px 9px;border-radius:999px;white-space:nowrap}
+
+  .tasklist{display:flex;flex-direction:column;gap:9px}
+  .task{display:grid;grid-template-columns:74px 1fr auto;gap:12px;align-items:start;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#18191c}
+  .task .id{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:700;padding-top:1px}
+  .task .title{display:block;font-size:13.5px;font-weight:700;line-height:1.35}
+  .task .why{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:3px}
+  .task .sev{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;white-space:nowrap;padding-top:2px}
+
+  .callout{border-left:3px solid var(--accent);background:rgba(232,184,109,.07);border-radius:0 12px 12px 0;padding:14px 18px;font-size:13.5px;line-height:1.55;color:#e3dfd6}
+  .callout.warn{border-left-color:var(--bad);background:rgba(224,108,108,.08)}
+  .callout.ok{border-left-color:var(--good);background:rgba(95,191,143,.08)}
+
+  .metricgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .metric{background:#18191c;border:1px solid var(--line);border-radius:14px;padding:16px}
+  .metric .big{font-size:clamp(26px,2.6vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1}
+  .metric .cap{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4}
+
+  .cover{justify-content:center;gap:26px}
+  .cover .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  .cover .rule{height:1px;background:linear-gradient(90deg,var(--accent),transparent);margin:6px 0}
+
+  .hud{position:fixed;right:22px;bottom:20px;display:flex;align-items:center;gap:8px;z-index:50}
+  .hud button{
+    width:40px;height:40px;border-radius:11px;border:1px solid var(--line2);background:#1b1c20;color:var(--ink);
+    cursor:pointer;font-size:16px;display:grid;place-items:center;transition:background .15s,border-color .15s;
+  }
+  .hud button:hover{background:#25272c;border-color:#4a4d54}
+  .hud button:disabled{opacity:.35;cursor:default}
+  .hud .counter{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:58px;text-align:center}
+  .progress{position:fixed;left:0;top:0;height:3px;width:100%;background:#0c0d0f;z-index:60}
+  .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s ease}
+
+  .footnote{position:absolute;left:6.4vw;right:6.4vw;bottom:3.2vh;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--quiet);font-size:11.5px;font-weight:600;letter-spacing:.02em}
+  .footnote .brand{color:var(--muted)}
+  .footnote > span:last-child{display:none}
+
+  .slide-title{display:flex;flex-direction:column;gap:10px}
+  .rowflex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+  /* ── Simulated editor window ── */
+  .mock-wrap{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .mock-cap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mock-cap .role{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+  .mock-cap.before .role{color:#f0a0a0}
+  .mock-cap.after .role{color:#93dcb9}
+  .mock-result{font-family:var(--mono);font-size:11.5px;font-weight:700}
+  .mock-result.bad{color:#f0a0a0}
+  .mock-result.good{color:#93dcb9}
+  .editor-mock{position:relative;width:100%;aspect-ratio:16/10;display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:#0c0e10;box-shadow:0 16px 44px rgba(0,0,0,.45);color:#d9d6cf}
+  .em-top{flex:0 0 30px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#0b0c0e;border-bottom:1px solid #23252a}
+  .em-logo{display:flex;align-items:center;gap:5px;font-weight:800;color:#f0ede6;font-size:9.5px;white-space:nowrap}
+  .em-logo b{width:13px;height:13px;border-radius:4px;background:var(--accent);color:#171719;display:grid;place-items:center;font-size:8px}
+  .em-title{color:#8b8a86;font-size:8px;white-space:nowrap}
+  .em-search{flex:0 1 32%;margin:0 auto;height:16px;border-radius:999px;background:#141518;border:1px solid #23252a;display:flex;align-items:center;padding:0 8px;color:#5f6064;font-size:7.5px;white-space:nowrap;overflow:hidden}
+  .em-actions{margin-left:auto;display:flex;align-items:center;gap:5px}
+  .em-actions i{width:11px;height:11px;border-radius:3px;background:#1c1e22;border:1px solid #2a2c31;display:block}
+  .em-actions .cta{background:var(--accent);color:#171719;border-radius:999px;font-size:7px;font-weight:800;padding:3px 7px;white-space:nowrap}
+  .em-body{flex:1;display:grid;grid-template-columns:104px 1fr 184px;min-height:0}
+  .em-side{background:#111214;border-right:1px solid #23252a;padding:9px 7px;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .em-side-head{font-weight:700;color:#e8e5dd;font-size:8.5px;line-height:1.25}
+  .em-side-head span{display:block;color:#6f6e6b;font-weight:500;font-size:7px;margin-top:2px}
+  .em-tools{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+  .em-tool{padding:4px 6px;border-radius:5px;color:#a9a7a2;display:flex;align-items:center;gap:5px;font-size:7.5px;white-space:nowrap;overflow:hidden}
+  .em-tool i{width:7px;height:7px;border:1px solid currentColor;border-radius:2px;opacity:.8;flex:0 0 auto}
+  .em-tool.active{background:#1e2024;color:#f0ede6;box-shadow:inset 2px 0 0 var(--accent)}
+  .em-map{position:relative;overflow:hidden;background:radial-gradient(320px 180px at 56% 42%,rgba(232,184,109,.06),transparent 70%),#0b0d0f}
+  .em-roads{position:absolute;inset:0;width:100%;height:100%}
+  .em-toast{position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:5px;background:#15161a;border:1px solid #2c2e33;border-radius:6px;padding:3px 6px;font-size:7.5px;color:#d4d1ca}
+  .em-toast .sw{width:8px;height:8px;border-radius:50%;background:#ef4444;border:1px solid #fff}
+  .em-toast.ok{border-color:rgba(95,191,143,.4)}
+  .em-toast.ok .sw{background:#5fbf8f}
+  .em-pin{position:absolute;left:56%;top:46%;transform:translate(-50%,-100%)}
+  .em-pin .dot{width:13px;height:13px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ef4444;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+  .em-pin .lbl{position:absolute;left:50%;top:-15px;transform:translateX(-50%);background:#17181b;border:1px solid #2c2e33;color:#f0ede6;font-size:7px;padding:2px 5px;border-radius:5px;white-space:nowrap}
+  .em-zoom{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#15161a;border:1px solid #2a2c31;border-radius:999px;display:flex;gap:7px;padding:3px 7px;color:#9b9a97;font-size:7px;white-space:nowrap}
+  .em-chat{background:#121315;border-left:1px solid #23252a;display:flex;flex-direction:column;min-width:0}
+  .em-chat-head{padding:7px 8px;border-bottom:1px solid #23252a;font-size:8.5px;font-weight:800;color:#f0ede6;display:flex;align-items:center;gap:5px}
+  .em-chat-head .badge{font-size:6px;background:#2a2c31;color:#9b9a97;border-radius:4px;padding:1px 3px;font-weight:800}
+  .em-chat-head .sub{display:block;font-size:6.5px;color:#6f6e6b;font-weight:500}
+  .em-msgs{flex:1;padding:7px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+  .em-msg{max-width:94%;padding:5px 7px;border-radius:6px;font-size:7.5px;line-height:1.35}
+  .em-msg.user{background:#1e2024;color:#e8e5dd;border:1px solid #2c2e33;align-self:flex-end}
+  .em-msg.bot{background:#191a1d;color:#d4d1ca;border:1px solid #23252a;align-self:flex-start}
+  .em-msg.err{background:rgba(224,108,108,.09);border:1px solid rgba(224,108,108,.35);color:#f0a0a0}
+  .em-msg.ok{background:rgba(95,191,143,.09);border:1px solid rgba(95,191,143,.32);color:#a7e3c9}
+  .em-input{flex:0 0 auto;margin:7px;height:20px;border-radius:999px;background:#0c0d0f;border:1px solid #2c2e33;display:flex;align-items:center;padding:0 7px;color:#5f6064;font-size:7.5px}
+  .em-input .send{margin-left:auto;width:13px;height:13px;border-radius:50%;background:var(--accent);color:#171719;display:grid;place-items:center;font-size:8px;font-weight:800}
+  .em-bottom{flex:0 0 22px;background:#0b0c0e;border-top:1px solid #23252a;display:flex;align-items:center;gap:9px;padding:0 9px;font-size:7.5px;color:#8b8a86;white-space:nowrap;overflow:hidden}
+  .em-bottom b{color:var(--accent);font-weight:800}
+
+  /* ── Simulated phone ── */
+  .phone-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .phone{position:relative;width:190px;height:380px;border-radius:26px;border:2px solid #34373d;background:#0a0b0d;overflow:hidden;box-shadow:0 16px 44px rgba(0,0,0,.5)}
+  .phone:before{content:"";position:absolute;top:6px;left:50%;transform:translateX(-50%);width:62px;height:13px;border-radius:8px;background:#0a0b0d;z-index:9}
+  .p-map{position:absolute;inset:0;background:radial-gradient(220px 160px at 55% 45%,rgba(232,184,109,.06),transparent 70%),#0b0d0f}
+  .p-top{position:absolute;top:0;left:0;right:0;height:30px;display:flex;align-items:center;gap:6px;padding:8px 10px 0;font-size:7.5px;color:#cfccc5;z-index:8}
+  .p-logo{width:12px;height:12px;border-radius:3px;background:var(--accent);flex:0 0 auto}
+  .p-top .sp{flex:1}
+  .p-toggle{width:17px;height:17px;border-radius:6px;border:1px solid #2c2e33;background:#15161a;display:grid;place-items:center;color:#e8b86d;font-size:9px;font-weight:800}
+  .p-toggle.off{opacity:.22;color:#9b9a97}
+  .p-chat{position:absolute;top:0;right:0;bottom:0;width:84%;background:#121315;border-left:1px solid #23252a;transform:translateX(103%);z-index:10;display:flex;flex-direction:column}
+  .phone.after .p-chat{transform:none}
+  .p-chat-head{padding:8px;border-bottom:1px solid #23252a;font-size:8px;font-weight:800;color:#f0ede6}
+  .p-chat-head span{display:block;font-size:6.5px;color:#6f6e6b;font-weight:500}
+  .p-msgs{flex:1;padding:7px;display:flex;flex-direction:column;gap:5px}
+  .p-msg{max-width:94%;padding:5px 7px;border-radius:6px;font-size:7.5px;line-height:1.35}
+  .p-msg.user{background:#1e2024;color:#e8e5dd;border:1px solid #2c2e33;align-self:flex-end}
+  .p-msg.bot{background:#191a1d;color:#d4d1ca;border:1px solid #23252a;align-self:flex-start}
+  .p-input{margin:7px;height:18px;border-radius:999px;background:#0c0d0f;border:1px solid #2c2e33;display:flex;align-items:center;padding:0 7px;color:#5f6064;font-size:7px}
+  .p-input .send{margin-left:auto;width:12px;height:12px;border-radius:50%;background:var(--accent)}
+  .p-block{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,9,10,.62);z-index:11;padding:18px;text-align:center}
+  .p-block .x{width:34px;height:34px;border-radius:50%;border:2px solid rgba(224,108,108,.7);color:#f0a0a0;display:grid;place-items:center;font-size:16px;margin:0 auto 8px}
+  .p-block .t{font-size:8px;color:#f0a0a0;line-height:1.4;font-weight:700}
+
+  @media (max-width:900px){
+    .slide{padding:5vh 5vw 12vh}
+    .grid2,.grid3,.grid4,.metricgrid{grid-template-columns:1fr}
+    .phase{grid-template-columns:1fr;gap:8px}
+    .task{grid-template-columns:64px 1fr}
+    .task .sev{grid-column:2}
+    .footnote{display:none}
+  }
+  @media print{
+    body{overflow:visible;background:#fff;color:#111}
+    .slide{position:static;opacity:1;transform:none;page-break-after:always;height:auto;background:#121214;color:#f2efe9}
+    .hud,.progress{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="progress"><span id="bar"></span></div>
+<div class="deck" id="deck">
+
+  <!-- 1 · PORTADA -->
+  <section class="slide active cover">
+    <div class="kicker"><span class="dot"></span> Auditoría E2E · Editor /map/</div>
+    <h1>Maña AI<br><span class="accent">antes / después</span></h1>
+    <p class="lead">Lo que ve un usuario real al pedir mapas al asistente, y el estado objetivo tras aplicar las correcciones propuestas.</p>
+    <div class="rule" style="max-width:520px"></div>
+    <div class="meta">
+      <span class="tag">Playwright E2E</span>
+      <span class="tag">Modo sin clave + modo IA</span>
+      <span class="tag">Escritorio 1440 px · Móvil 390 px</span>
+      <span class="tag done">05-12-2026</span>
+    </div>
+    <div class="callout" style="max-width:860px">
+      <b>Nota de alcance.</b> Las tarjetas «Después» describen el estado objetivo validado por los criterios de aceptación. Las correcciones <b>todavía no están aplicadas</b>: este documento es la propuesta previa a volcar las tareas al BACKLOG.
+    </div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>01 / 15</span></div>
+  </section>
+
+  <!-- 2 · MÉTODO -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Método</div>
+      <h2>Cómo se ha auditado</h2>
+    </div>
+    <div class="grid3">
+      <div class="panel">
+        <h3>Entorno real</h3>
+        <p class="small muted">Se sirve <span class="mono">site/</span> en local y se conduce <span class="mono">/map/</span> con Playwright como un usuario: escribir, enviar, clicar sugerencias, abrir ajustes, pulsar Ctrl+Z y redimensionar.</p>
+      </div>
+      <div class="panel">
+        <h3>Backends simulados</h3>
+        <p class="small muted">Nominatim, OSRM, OpenAI y Anthropic se interceptan para que el recorrido sea determinista. La lógica real de la app (parser, bucle de tools, adaptadores, UI) no se simula.</p>
+      </div>
+      <div class="panel">
+        <h3>Dos recorridos</h3>
+        <p class="small muted">1) Sin clave API (modo local/regex). 2) Con clave (modo IA). Se registran consola, errores de página y peticiones fallidas.</p>
+      </div>
+    </div>
+    <div class="callout">
+      Los avisos de <span class="mono">tile 404/429</span> de los CDN de mapas son ruido externo, no del chat, y quedan fuera de este informe.
+    </div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>02 / 15</span></div>
+  </section>
+
+  <!-- 3 · RESUMEN -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Resumen ejecutivo</div>
+      <h2>Once hallazgos, tres bloqueantes</h2>
+    </div>
+    <table>
+      <thead><tr><th>Área</th><th>Antes (observado)</th><th>Después (objetivo)</th><th>Severidad</th></tr></thead>
+      <tbody>
+        <tr><td>Creación en lenguaje natural</td><td>«punto rojo en Madrid» cambia el color y no crea nada</td><td>Interpreta la intención y crea un punto rojo</td><td><span class="sev blocker">Bloqueante</span></td></tr>
+        <tr><td>Deshacer</td><td>Ctrl+Z no revierte lo que añade la IA</td><td>Toda acción de la IA es reversible</td><td><span class="sev blocker">Bloqueante</span></td></tr>
+        <tr><td>Borrado</td><td>«borra todo» limpia sin confirmar y deja grupos huérfanos</td><td>Pide confirmación y limpia metadatos</td><td><span class="sev blocker">Bloqueante</span></td></tr>
+        <tr><td>Seguridad</td><td>Una respuesta del modelo con <span class="mono">&lt;img onerror&gt;</span> se ejecuta</td><td>Salida inerte (escape + saneado)</td><td><span class="sev critical">Crítica</span></td></tr>
+        <tr><td>Móvil</td><td>Chat fuera de pantalla y sin botón para abrirlo</td><td>Chat accesible con toggle</td><td><span class="sev high">Alta</span></td></tr>
+        <tr><td>Coste de contexto</td><td>44.000 caracteres (~11k tokens) por mensaje con 300 features</td><td>Resumen acotado &lt; 2k tokens</td><td><span class="sev high">Alta</span></td></tr>
+        <tr><td>Anthropic</td><td>Dos tool_result en mensajes separados (payload inválido)</td><td>Un único mensaje con ambos resultados</td><td><span class="sev high">Alta</span></td></tr>
+        <tr><td>Errores y feedback</td><td>Exportación vacía dice «exportado»; errores crudos del proveedor</td><td>Mensajes veraces y amigables</td><td><span class="sev medium">Media</span></td></tr>
+        <tr><td>Ayuda</td><td>La lista de comandos se imprime dos veces</td><td>Una sola ayuda</td><td><span class="sev medium">Media</span></td></tr>
+        <tr><td>Small talk</td><td>«hola» y «gracias» consumen una llamada a la API</td><td>Respuesta local gratuita</td><td><span class="sev medium">Media</span></td></tr>
+        <tr><td>Búsqueda</td><td>Resultados en texto plano, sin acción</td><td>Resultados clicables y accionables</td><td><span class="sev medium">Media</span></td></tr>
+      </tbody>
+    </table>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>03 / 15</span></div>
+  </section>
+
+  <!-- 4 · PARSER -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Hallazgo 1 · Bloqueante</div>
+      <h2>El parser local secuestra la intención</h2>
+      <p>Las regex de color y de mapa base coinciden en cualquier parte de la frase. La petición de crear un punto nunca llega al mapa ni a la IA.</p>
+    </div>
+    <div class="grid2">
+      <div class="card before">
+        <div class="head"><span class="role">Antes</span><span class="tag blocker">Bloqueante</span></div>
+        <div class="term"><span class="u">Tú:</span> añade un punto rojo en Madrid
+<span class="b">Maña AI:</span> <span class="r">Color cambiado a rojo.</span>
+<span class="c">Mapa: 0 puntos nuevos</span>
+
+<span class="u">Tú:</span> dibuja un punto azul en Roma
+<span class="b">Maña AI:</span> <span class="r">Color cambiado a azul.</span>
+<span class="c">Mapa: 0 puntos nuevos</span>
+
+<span class="u">Tú:</span> añade un punto en Tokio y pon el globo 3d
+<span class="b">Maña AI:</span> <span class="r">Globo 3D activado.</span>
+<span class="c">Mapa: 0 puntos nuevos</span></div>
+      </div>
+      <div class="card after">
+        <div class="head"><span class="role">Después</span><span class="tag done">Objetivo</span></div>
+        <div class="term"><span class="u">Tú:</span> añade un punto rojo en Madrid
+<span class="b">Maña AI:</span> <span class="g">Punto añadido en Madrid con color rojo.</span>
+<span class="c">Mapa: 1 punto rojo en Madrid</span>
+
+<span class="u">Tú:</span> dibuja un punto azul en Roma
+<span class="b">Maña AI:</span> <span class="g">Punto añadido en Roma con color azul.</span>
+<span class="c">Mapa: 1 punto azul en Roma</span>
+
+<span class="u">Tú:</span> añade un punto en Tokio y pon el globo 3d
+<span class="b">Maña AI:</span> <span class="g">Punto añadido en Tokio. Vista 3D activada.</span>
+<span class="c">Mapa: 1 punto en Tokio · vista globo</span></div>
+      </div>
+    </div>
+    <div class="callout ok">Corrección: comandos de color/mapa base anclados a la frase completa o a una forma explícita («color …», «pon la vista …»). El resto se interpreta como intención de creación.</div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>04 / 15</span></div>
+  </section>
+
+  <!-- 5 · VENTANA REAL (SIMULADA) -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> La ventana real · simulación</div>
+      <h2>El mismo gesto, dos resultados</h2>
+      <p>Recreación de la ventana del editor (mapa + chat) a partir de la UI real. Antes el comando solo cambia el color; después crea el punto en el mapa y lo confirma.</p>
+    </div>
+    <div class="grid2">
+      <div class="mock-wrap">
+        <div class="mock-cap before"><span class="role">Antes</span><span class="tag blocker">Bloqueante</span></div>
+        <div class="editor-mock">
+          <div class="em-top">
+            <div class="em-logo"><b>M</b> Maña</div>
+            <div class="em-title">Mapa sin título</div>
+            <div class="em-search">Buscar lugar...</div>
+            <div class="em-actions"><i></i><i></i><i></i><span class="cta">Iniciar sesión</span></div>
+          </div>
+          <div class="em-body">
+            <aside class="em-side">
+              <div class="em-side-head">Herramientas<span>Dibujo y edición</span></div>
+              <div class="em-tools">
+                <div class="em-tool active"><i></i>Añadir punto</div>
+                <div class="em-tool"><i></i>Dibujar línea</div>
+                <div class="em-tool"><i></i>Dibujar polígono</div>
+                <div class="em-tool"><i></i>Medir distancia</div>
+                <div class="em-tool"><i></i>Seleccionar</div>
+              </div>
+            </aside>
+            <div class="em-map">
+              <svg class="em-roads" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true">
+                <g fill="none" stroke="#26292d" stroke-width="1.4" opacity=".85">
+                  <path d="M-10 190 C60 170 90 150 140 168 S240 210 300 178 S380 150 410 165"/>
+                  <path d="M40 -10 C70 60 60 110 110 150 S160 220 150 270"/>
+                  <path d="M250 -10 C240 60 280 90 300 130 S280 210 320 270"/>
+                  <path d="M-10 90 C80 80 120 110 180 96 S300 60 410 84"/>
+                  <path d="M-10 230 C70 220 120 240 190 226 S320 210 410 236"/>
+                  <path d="M180 -10 C190 50 210 70 220 110 S200 180 230 270"/>
+                </g>
+                <g fill="none" stroke="#3a3e44" stroke-width="2.2" opacity=".9">
+                  <path d="M-10 140 C70 120 120 150 200 128 S330 96 410 120"/>
+                  <path d="M120 -10 C130 80 110 140 140 190 S150 240 160 270"/>
+                </g>
+              </svg>
+              <div class="em-toast"><span class="sw"></span>Color rojo activo</div>
+              <div class="em-zoom">−&nbsp;&nbsp;+&nbsp;&nbsp;◎&nbsp;&nbsp;2D</div>
+            </div>
+            <div class="em-chat">
+              <div class="em-chat-head">Maña AI <span class="badge">IA</span><span class="sub">Escribe en lenguaje natural</span></div>
+              <div class="em-msgs">
+                <div class="em-msg user">añade un punto rojo en Madrid</div>
+                <div class="em-msg bot err">Color cambiado a rojo.</div>
+                <div class="em-msg bot">Mapa: 0 puntos nuevos.</div>
+              </div>
+              <div class="em-input">Escribe un comando...<span class="send">→</span></div>
+            </div>
+          </div>
+          <div class="em-bottom"><span><b>Puntos 0</b></span><span>Líneas 0</span><span>Polígonos 0</span><span style="margin-left:auto">Auto-guardado</span></div>
+        </div>
+        <div class="mock-result bad">Resultado: 0 puntos · el color sí cambió</div>
+      </div>
+
+      <div class="mock-wrap">
+        <div class="mock-cap after"><span class="role">Después</span><span class="tag done">Objetivo</span></div>
+        <div class="editor-mock">
+          <div class="em-top">
+            <div class="em-logo"><b>M</b> Maña</div>
+            <div class="em-title">Mapa sin título</div>
+            <div class="em-search">Buscar lugar...</div>
+            <div class="em-actions"><i></i><i></i><i></i><span class="cta">Iniciar sesión</span></div>
+          </div>
+          <div class="em-body">
+            <aside class="em-side">
+              <div class="em-side-head">Herramientas<span>Dibujo y edición</span></div>
+              <div class="em-tools">
+                <div class="em-tool active"><i></i>Añadir punto</div>
+                <div class="em-tool"><i></i>Dibujar línea</div>
+                <div class="em-tool"><i></i>Dibujar polígono</div>
+                <div class="em-tool"><i></i>Medir distancia</div>
+                <div class="em-tool"><i></i>Seleccionar</div>
+              </div>
+            </aside>
+            <div class="em-map">
+              <svg class="em-roads" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true">
+                <g fill="none" stroke="#26292d" stroke-width="1.4" opacity=".85">
+                  <path d="M-10 190 C60 170 90 150 140 168 S240 210 300 178 S380 150 410 165"/>
+                  <path d="M40 -10 C70 60 60 110 110 150 S160 220 150 270"/>
+                  <path d="M250 -10 C240 60 280 90 300 130 S280 210 320 270"/>
+                  <path d="M-10 90 C80 80 120 110 180 96 S300 60 410 84"/>
+                  <path d="M-10 230 C70 220 120 240 190 226 S320 210 410 236"/>
+                  <path d="M180 -10 C190 50 210 70 220 110 S200 180 230 270"/>
+                </g>
+                <g fill="none" stroke="#3a3e44" stroke-width="2.2" opacity=".9">
+                  <path d="M-10 140 C70 120 120 150 200 128 S330 96 410 120"/>
+                  <path d="M120 -10 C130 80 110 140 140 190 S150 240 160 270"/>
+                </g>
+              </svg>
+              <div class="em-toast ok"><span class="sw"></span>Madrid · punto añadido</div>
+              <div class="em-pin"><div class="lbl">Madrid</div><div class="dot"></div></div>
+              <div class="em-zoom">−&nbsp;&nbsp;+&nbsp;&nbsp;◎&nbsp;&nbsp;2D</div>
+            </div>
+            <div class="em-chat">
+              <div class="em-chat-head">Maña AI <span class="badge">IA</span><span class="sub">Escribe en lenguaje natural</span></div>
+              <div class="em-msgs">
+                <div class="em-msg user">añade un punto rojo en Madrid</div>
+                <div class="em-msg bot ok">Punto añadido en Madrid con color rojo.</div>
+              </div>
+              <div class="em-input">Escribe un comando...<span class="send">→</span></div>
+            </div>
+          </div>
+          <div class="em-bottom"><span><b>Puntos 1</b></span><span>Líneas 0</span><span>Polígonos 0</span><span style="margin-left:auto">Auto-guardado</span></div>
+        </div>
+        <div class="mock-result good">Resultado: 1 punto rojo en Madrid · undo disponible</div>
+      </div>
+    </div>
+    <div class="callout ok">Corrección: la intención de crear manda sobre la palabra de color; el punto aparece en el mapa y el chat confirma la acción real.</div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>05 / 15</span></div>
+  </section>
+
+  <!-- 5 · UNDO + BORRADO -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Hallazgos 2 y 3 · Bloqueantes</div>
+      <h2>La IA edita sin red de seguridad</h2>
+    </div>
+    <div class="grid2">
+      <div class="card before">
+        <div class="head"><span class="role">Antes</span><span class="tag blocker">Bloqueante</span></div>
+        <div class="term"><span class="u">Tú:</span> añade un punto en Barcelona
+<span class="b">Maña AI:</span> <span class="g">Punto añadido en Barcelona.</span>
+<span class="c">features: 1 · grupos: 1</span>
+
+<span class="u">Tú:</span> Ctrl+Z
+<span class="c">(nada ocurre)</span>
+<span class="r">features: 1 · el punto sigue ahí</span>
+
+<span class="u">Tú:</span> borra todo
+<span class="b">Maña AI:</span> <span class="r">Mapa limpiado.</span>
+<span class="c">sin diálogo de confirmación</span>
+<span class="r">features: 0 · grupos: 2  ← huérfanos</span></div>
+      </div>
+      <div class="card after">
+        <div class="head"><span class="role">Después</span><span class="tag done">Objetivo</span></div>
+        <div class="term"><span class="u">Tú:</span> añade un punto en Barcelona
+<span class="b">Maña AI:</span> <span class="g">Punto añadido en Barcelona.</span>
+<span class="c">features: 1 · grupos: 1 · undo disponible</span>
+
+<span class="u">Tú:</span> Ctrl+Z
+<span class="b">Sistema:</span> <span class="g">Deshacer (1 paso)</span>
+<span class="g">features: 0</span>
+
+<span class="u">Tú:</span> borra todo
+<span class="b">Sistema:</span> <span class="g">¿Seguro que quieres vaciar el mapa?  [Cancelar] [Borrar]</span>
+<span class="c">tras confirmar:</span>
+<span class="g">features: 0 · grupos: 0</span></div>
+      </div>
+    </div>
+    <div class="callout warn">Regla: toda mutación de la IA pasa por <span class="mono">pushUndo()</span> antes y por <span class="mono">stats()</span> después. El borrado delegado en la función humana que ya confirma.</div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>05 / 15</span></div>
+  </section>
+
+  <!-- 6 · XSS -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Hallazgo 4 · Crítica</div>
+      <h2>Una respuesta del modelo puede ejecutar HTML</h2>
+      <p>La salida del proveedor se inyecta con <span class="mono">innerHTML</span> tras un formateo que no escapa. Lo mismo ocurre con el nombre de lugar del geocodificador en los popups.</p>
+    </div>
+    <div class="grid2">
+      <div class="card before">
+        <div class="head"><span class="role">Antes</span><span class="tag critical">Crítica</span></div>
+        <div class="term"><span class="c">Respuesta del modelo:</span>
+&lt;img src=x onerror="window.__xss=1"&gt;hola
+
+<span class="c">Resultado en el navegador:</span>
+<span class="r">window.__xss === 1  →  EJECUTADO</span>
+<span class="r">DOM: &lt;img src="x" onerror=…&gt; insertado</span></div>
+      </div>
+      <div class="card after">
+        <div class="head"><span class="role">Después</span><span class="tag done">Objetivo</span></div>
+        <div class="term"><span class="c">Respuesta del modelo:</span>
+&lt;img src=x onerror="window.__xss=1"&gt;hola
+
+<span class="c">Resultado en el navegador:</span>
+<span class="g">window.__xss === undefined  →  inerte</span>
+<span class="g">DOM: texto plano, sin etiquetas</span></div>
+      </div>
+    </div>
+    <div class="callout warn">Corrección: escapar primero y formatear después (markdown seguro); escapar etiquetas y atributos de popups; validar colores hex de entrada.</div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>06 / 15</span></div>
+  </section>
+
+  <!-- 7 · MÓVIL (SIMULADA) -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Hallazgo 5 · Alta</div>
+      <h2>En el móvil el chat no existe</h2>
+      <p>A 390 px el panel se coloca fuera de pantalla y el botón para abrirlo se oculta. Recreación de la ventana en teléfono:</p>
+    </div>
+    <div class="grid2" style="align-items:start;justify-items:center">
+      <div class="phone-wrap">
+        <div class="mock-cap before" style="width:100%;max-width:300px"><span class="role">Antes</span><span class="tag high">Alta</span></div>
+        <div class="phone">
+          <div class="p-map">
+            <svg class="em-roads" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true">
+              <g fill="none" stroke="#26292d" stroke-width="1.4" opacity=".85">
+                <path d="M-10 190 C60 170 90 150 140 168 S240 210 300 178 S380 150 410 165"/>
+                <path d="M40 -10 C70 60 60 110 110 150 S160 220 150 270"/>
+                <path d="M-10 90 C80 80 120 110 180 96 S300 60 410 84"/>
+                <path d="M180 -10 C190 50 210 70 220 110 S200 180 230 270"/>
+              </g>
+            </svg>
+          </div>
+          <div class="p-top"><span class="p-logo"></span><span>Mapa sin título</span><span class="sp"></span><span class="p-toggle off"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span></div>
+          <div class="p-chat">
+            <div class="p-chat-head">Maña AI<span>Escribe en lenguaje natural</span></div>
+            <div class="p-msgs">
+              <div class="p-msg user">añade un punto en Madrid</div>
+              <div class="p-msg bot">Sin respuesta: el panel está fuera.</div>
+            </div>
+            <div class="p-input">Escribe un comando...<span class="send"></span></div>
+          </div>
+          <div class="p-block"><div><div class="x">×</div><div class="t">Chat fuera de pantalla<br>y sin botón para abrirlo</div></div></div>
+        </div>
+        <div class="mock-result bad">panel x=390 · toggle display:none</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="mock-cap after" style="width:100%;max-width:300px"><span class="role">Después</span><span class="tag done">Objetivo</span></div>
+        <div class="phone after">
+          <div class="p-map">
+            <svg class="em-roads" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true">
+              <g fill="none" stroke="#26292d" stroke-width="1.4" opacity=".85">
+                <path d="M-10 190 C60 170 90 150 140 168 S240 210 300 178 S380 150 410 165"/>
+                <path d="M40 -10 C70 60 60 110 110 150 S160 220 150 270"/>
+                <path d="M-10 90 C80 80 120 110 180 96 S300 60 410 84"/>
+                <path d="M180 -10 C190 50 210 70 220 110 S200 180 230 270"/>
+              </g>
+            </svg>
+          </div>
+          <div class="p-top"><span class="p-logo"></span><span>Mapa sin título</span><span class="sp"></span><span class="p-toggle"><svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span></div>
+          <div class="p-chat">
+            <div class="p-chat-head">Maña AI<span>Escribe en lenguaje natural</span></div>
+            <div class="p-msgs">
+              <div class="p-msg user">añade un punto en Madrid</div>
+              <div class="p-msg bot">Punto añadido en Madrid.</div>
+            </div>
+            <div class="p-input">Escribe un comando...<span class="send"></span></div>
+          </div>
+        </div>
+        <div class="mock-result good">panel abierto · toggle visible</div>
+      </div>
+    </div>
+    <div class="callout ok">Corrección: reactivar <span class="mono">#mobile-chat-toggle</span> (o entrada en menú) y cablearlo a <span class="mono">#chat-panel.mobile-open</span>. Verificación a 390 px.</div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>07 / 15</span></div>
+  </section>
+
+  <!-- 8 · CONTEXTO -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Hallazgo 6 · Alta</div>
+      <h2>El mapa entero viaja en cada mensaje</h2>
+      <p>El GeoJSON completo se inyecta en el system prompt en cada llamada. Medición real con el mismo mapa:</p>
+    </div>
+    <div class="panel">
+      <div class="bars">
+        <div class="barrow">
+          <div class="lab"><span>Mapa vacío · system prompt</span><b>2.063 caracteres · ~500 tokens</b></div>
+          <div class="track"><div class="fill green" style="width:5%"></div></div>
+        </div>
+        <div class="barrow">
+          <div class="lab"><span>300 features · system prompt</span><b class="bad">43.904 caracteres · ~11.000 tokens</b></div>
+          <div class="track"><div class="fill red" style="width:100%"></div></div>
+        </div>
+        <div class="barrow">
+          <div class="lab"><span>300 features · objetivo tras corrección</span><b class="good">&lt; 2.000 tokens (resumen acotado)</b></div>
+          <div class="track"><div class="fill" style="width:16%;background:linear-gradient(90deg,#3f9b74,#5fbf8f)"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="callout warn">Con mapas reales (1.000–10.000 features) el coste y la latencia se multiplican, y puede desbordar el contexto del modelo. Cada ronda de tools reenvía además el historial.</div>
+      <div class="callout ok">Después: resumen compacto (capas, tipos, conteos, capa activa, título, muestra de N features) y expansión solo bajo demanda.</div>
+    </div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>08 / 15</span></div>
+  </section>
+
+  <!-- 9 · ANTHROPIC -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Hallazgo 7 · Alta</div>
+      <h2>Anthropic con dos tools en un turno falla</h2>
+      <p>La conversión emite un mensaje de usuario por cada resultado. Anthropic exige todos los <span class="mono">tool_result</span> del turno en un único mensaje de usuario.</p>
+    </div>
+    <div class="grid2">
+      <div class="card before">
+        <div class="head"><span class="role">Antes · payload reenviado</span><span class="tag high">Alta</span></div>
+        <div class="term"><span class="c">roles:</span>
+["user","assistant","user","user"]
+
+<span class="c">tool_result por mensaje:</span>
+[0, 0, <span class="r">1</span>, <span class="r">1</span>]
+
+<span class="c">→ dos mensajes de usuario consecutivos,</span>
+<span class="r">→ la API real responde 400</span></div>
+      </div>
+      <div class="card after">
+        <div class="head"><span class="role">Después · payload válido</span><span class="tag done">Objetivo</span></div>
+        <div class="term"><span class="c">roles:</span>
+["user","assistant","user"]
+
+<span class="c">tool_result por mensaje:</span>
+[0, 0, <span class="g">2</span>]
+
+<span class="g">→ un mensaje de usuario con los dos tool_result</span></div>
+      </div>
+    </div>
+    <div class="callout ok">Corrección: agrupar los <span class="mono">tool_result</span> del mismo turno en un solo bloque de usuario; cubrir con test el caso de dos tool_use.</div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>09 / 15</span></div>
+  </section>
+
+  <!-- 10 · FEEDBACK -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Hallazgo 8 · Media</div>
+      <h2>Mensajes que no cuentan la verdad</h2>
+    </div>
+    <div class="grid2">
+      <div class="card before">
+        <div class="head"><span class="role">Antes</span><span class="tag medium">Media</span></div>
+        <div class="term"><span class="u">Tú:</span> exporta como geojson  <span class="c">(mapa vacío)</span>
+<span class="b">Maña AI:</span> <span class="g">Mapa exportado como GeoJSON.</span>
+<span class="r">Alerta: «no hay elementos» · 0 descargas</span>
+
+<span class="u">Tú:</span> hola  <span class="c">(proveedor caído)</span>
+<span class="r">API 500: provider boom</span>
+<span class="r">Usando modo local: No entendí ese comando.</span>
+
+<span class="c">tool args malformados →</span>
+<span class="r">Expected property name or '}' in JSON…</span></div>
+      </div>
+      <div class="card after">
+        <div class="head"><span class="role">Después</span><span class="tag done">Objetivo</span></div>
+        <div class="term"><span class="u">Tú:</span> exporta como geojson  <span class="c">(mapa vacío)</span>
+<span class="b">Maña AI:</span> <span class="g">Aún no hay elementos que exportar.</span>
+<span class="c">0 descargas · mensaje veraz</span>
+
+<span class="u">Tú:</span> hola  <span class="c">(proveedor caído)</span>
+<span class="b">Maña AI:</span> <span class="g">No pude conectar con el proveedor.</span>
+<span class="g">Reintentar · Modo local</span>
+
+<span class="c">tool args malformados →</span>
+<span class="g">Se avisa al modelo y se reintenta sin romper el turno</span></div>
+      </div>
+    </div>
+    <div class="callout ok">Corrección: el éxito solo se declara si hubo resultado; errores del proveedor y del parseo se traducen a mensajes accionables; backoff y reintento.</div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>10 / 15</span></div>
+  </section>
+
+  <!-- 11 · MENORES -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Hallazgos 9, 10 y 11 · Media</div>
+      <h2>Ayuda, small talk y búsqueda</h2>
+    </div>
+    <div class="grid3">
+      <div class="card before" style="border-color:rgba(224,180,92,.3)">
+        <div class="head"><span class="role">Antes · Ayuda</span><span class="tag medium">Media</span></div>
+        <div class="term" style="font-size:12px">Comandos disponibles:
+  añade un punto…
+  color rojo…
+  ruta…
+  exporta…
+  … (lista completa)
+
+<span class="r">añade un punto…
+color rojo…
+ruta…
+exporta…
+… (la misma lista otra vez)</span></div>
+        <p class="small muted">Después: una sola ayuda, traducida, sin duplicar.</p>
+      </div>
+      <div class="card before" style="border-color:rgba(224,180,92,.3)">
+        <div class="head"><span class="role">Antes · Small talk</span><span class="tag medium">Media</span></div>
+        <div class="term" style="font-size:12px"><span class="u">Tú:</span> hola   <span class="c">(modo IA)</span>
+<span class="c">→ llamada a la API con 17 tools</span>
+<span class="c">→ + contexto del mapa</span>
+<span class="r">coste por un saludo</span>
+
+<span class="c">El atajo gratis de saludos solo</span>
+<span class="c">existe en modo sin clave.</span></div>
+        <p class="small muted">Después: saludos y gracias se responden en local, gratis, siempre.</p>
+      </div>
+      <div class="card before" style="border-color:rgba(224,180,92,.3)">
+        <div class="head"><span class="role">Antes · Búsqueda</span><span class="tag medium">Media</span></div>
+        <div class="term" style="font-size:12px"><span class="u">Tú:</span> busca museos en Roma
+<span class="b">Maña AI:</span>
+Resultados:
+1. Museo…
+2. Museo…
+3. Museo…
+<span class="r">texto plano, nada clicable</span></div>
+        <p class="small muted">Después: resultados clicables con «añadir al mapa».</p>
+      </div>
+    </div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>11 / 15</span></div>
+  </section>
+
+  <!-- 12 · ROADMAP -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Plan</div>
+      <h2>Hoja de ruta por fases</h2>
+      <p>Orden por impacto en el usuario y riesgo. Las fases 0 y 1 eliminan pérdida de datos y bloqueos; la 2 es el valor diferencial de creación de mapas.</p>
+    </div>
+    <div class="steps">
+      <div class="phase">
+        <div class="name">Fase 0 · Confianza</div>
+        <div class="desc">Parser con precedencia correcta, undo en toda acción IA, confirmación de borrado, escape XSS, tool args seguros y agrupación Anthropic.</div>
+        <div class="eff">1–2 días</div>
+      </div>
+      <div class="phase">
+        <div class="name">Fase 1 · Fiabilidad</div>
+        <div class="desc">Chat en móvil, contexto acotado, feedback veraz con chips de acción, errores amigables, cancelar y streaming.</div>
+        <div class="eff">2–4 días</div>
+      </div>
+      <div class="phase">
+        <div class="name">Fase 2 · Creación</div>
+        <div class="desc">Pegar CSV/GeoJSON, features por coordenadas, editar/borrar por nombre, capas, etiquetas, rampas y leyendas.</div>
+        <div class="eff">1–2 semanas</div>
+      </div>
+      <div class="phase">
+        <div class="name">Fase 3 · Pulido</div>
+        <div class="desc">i18n completo, accesibilidad, ayuda única, probar conexión, clave de sesión, aviso de privacidad, búsqueda accionable.</div>
+        <div class="eff">2–3 días</div>
+      </div>
+      <div class="phase">
+        <div class="name">Fase 4 · Hardening</div>
+        <div class="desc">Proxy de IA en Firebase Functions, cuotas por usuario y streaming sin exponer la clave en el navegador.</div>
+        <div class="eff">Opcional</div>
+      </div>
+    </div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>12 / 15</span></div>
+  </section>
+
+  <!-- 13 · TAREAS -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Propuesta de backlog (1/2)</div>
+      <h2>Tareas de Fase 0 y Fase 1</h2>
+    </div>
+    <div class="tasklist">
+      <div class="task"><span class="id">AI-01</span><span><span class="title">Parser de intención con precedencia correcta</span><span class="why">Anclar color/mapa base; «punto rojo» crea un punto rojo. Tests ES/EN.</span></span><span class="sev blocker">Bloqueante</span></div>
+      <div class="task"><span class="id">AI-02</span><span><span class="title">Undo y estado en todas las acciones de la IA</span><span class="why">pushUndo antes, stats/save después. Test: añadir con IA, Ctrl+Z, desaparece.</span></span><span class="sev blocker">Bloqueante</span></div>
+      <div class="task"><span class="id">AI-03</span><span><span class="title">Confirmación y limpieza en el borrado de la IA</span><span class="why">Delegar en clearAll; eliminar _manaGroupMeta y resetear contadores.</span></span><span class="sev blocker">Bloqueante</span></div>
+      <div class="task"><span class="id">AI-04</span><span><span class="title">Escape y saneado de la salida (XSS)</span><span class="why">Markdown seguro, popups escapados, colores validados. Test con payload onerror.</span></span><span class="sev critical">Crítica</span></div>
+      <div class="task"><span class="id">AI-05</span><span><span class="title">Tool args seguros y tool_result agrupados en Anthropic</span><span class="why">JSON.parse protegido; un mensaje de usuario con todos los resultados.</span></span><span class="sev high">Alta</span></div>
+      <div class="task"><span class="id">AI-06</span><span><span class="title">Acceso al chat en móvil</span><span class="why">Activar toggle o entrada de menú; verificar a 390 px.</span></span><span class="sev high">Alta</span></div>
+      <div class="task"><span class="id">AI-07</span><span><span class="title">Contexto de mapa acotado</span><span class="why">Resumen compacto &lt; 2k tokens; test con 300 features.</span></span><span class="sev high">Alta</span></div>
+      <div class="task"><span class="id">AI-08</span><span><span class="title">Feedback veraz y chips de acción</span><span class="why">No declarar exportaciones sin archivo; mostrar resultados de tools aparte del texto.</span></span><span class="sev medium">Media</span></div>
+      <div class="task"><span class="id">AI-09</span><span><span class="title">Errores amigables, reintento, cancelar y streaming</span><span class="why">Backoff 429/5xx, AbortController, sin errores crudos al usuario.</span></span><span class="sev medium">Media</span></div>
+    </div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>13 / 15</span></div>
+  </section>
+
+  <!-- 14 · TAREAS 2 -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Propuesta de backlog (2/2)</div>
+      <h2>Tareas de Fase 2, 3 y 4</h2>
+    </div>
+    <div class="tasklist">
+      <div class="task"><span class="id">AI-10</span><span><span class="title">Pegar datos y convertirlos en mapa (CSV/GeoJSON)</span><span class="why">Flujo sin IA obligatoria; reutiliza import-export.js.</span></span><span class="sev high">Alta</span></div>
+      <div class="task"><span class="id">AI-11</span><span><span class="title">Features por coordenadas y edición por nombre</span><span class="why">Añadir/renombrar/borrar/estilizar una feature existente sin geocodificar.</span></span><span class="sev high">Alta</span></div>
+      <div class="task"><span class="id">AI-12</span><span><span class="title">Capas, etiquetas, rampas y leyendas por IA</span><span class="why">create/target layer, _manaLabelStyle, rampas monótonas y buildLegendForKey.</span></span><span class="sev high">Alta</span></div>
+      <div class="task"><span class="id">AI-13</span><span><span class="title">Metadatos del mapa e import por URL/OGC</span><span class="why">título, descripción, dataSource, dataDate; WMS/OGC y GeoJSON remoto.</span></span><span class="sev medium">Media</span></div>
+      <div class="task"><span class="id">AI-14</span><span><span class="title">i18n completo, accesibilidad y ayuda única</span><span class="why">Sin textos fijos en español; aria-live; eliminar la ayuda duplicada.</span></span><span class="sev medium">Media</span></div>
+      <div class="task"><span class="id">AI-15</span><span><span class="title">Ajustes: probar conexión, clave de sesión y privacidad</span><span class="why">Ping de validación, opción de sesión, aviso de datos enviados al proveedor.</span></span><span class="sev medium">Media</span></div>
+      <div class="task"><span class="id">AI-16</span><span><span class="title">Resultados de búsqueda accionables</span><span class="why">Lista clicable con «añadir al mapa» y desambiguación.</span></span><span class="sev medium">Media</span></div>
+      <div class="task"><span class="id">AI-17</span><span><span class="title">Proxy de IA y cuotas (Firebase Functions)</span><span class="why">Clave fuera del cliente, límites por usuario, streaming.</span></span><span class="sev high">Opcional</span></div>
+      <div class="task"><span class="id">AI-18</span><span><span class="title">Suite E2E de regresión del chat</span><span class="why">Convertir este harness en specs: parser, undo, XSS, Anthropic, móvil, contexto.</span></span><span class="sev high">Alta</span></div>
+    </div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>14 / 15</span></div>
+  </section>
+
+  <!-- 15 · CIERRE -->
+  <section class="slide">
+    <div class="slide-title">
+      <div class="kicker"><span class="dot"></span> Cierre</div>
+      <h2>Criterios de éxito</h2>
+    </div>
+    <div class="metricgrid">
+      <div class="metric"><div class="big good">0</div><div class="cap">acciones de la IA sin undo</div></div>
+      <div class="metric"><div class="big good">0</div><div class="cap">pérdidas de datos por borrado sin confirmar</div></div>
+      <div class="metric"><div class="big good">0</div><div class="cap">XSS en la suite de regresión</div></div>
+      <div class="metric"><div class="big good">&lt; 2k</div><div class="cap">tokens de contexto con 300 features</div></div>
+      <div class="metric"><div class="big good">390 px</div><div class="cap">chat abrible en móvil</div></div>
+      <div class="metric"><div class="big good">2</div><div class="cap">tools Anthropic en un turno, payload válido</div></div>
+      <div class="metric"><div class="big good">100 %</div><div class="cap">mensajes veraces de exportación y error</div></div>
+      <div class="metric"><div class="big good">ES/EN</div><div class="cap">parser, ayuda y salida cubiertos por tests</div></div>
+    </div>
+    <div class="callout" style="margin-top:8px">
+      <b>Siguiente paso.</b> Con la aprobación de este documento se vuelcan las 18 tareas (AI-01…AI-18) al <span class="mono">BACKLOG.md</span> en el formato existente, con criterio de aceptación y archivos afectados.
+    </div>
+    <div class="footnote"><span class="brand">Maña Maps · documento interno</span><span>15 / 15</span></div>
+  </section>
+
+</div>
+
+<div class="hud">
+  <button id="prev" aria-label="Diapositiva anterior">←</button>
+  <span class="counter" id="counter">1 / 15</span>
+  <button id="next" aria-label="Diapositiva siguiente">→</button>
+</div>
+
+<script>
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const counter = document.getElementById('counter');
+  const bar = document.getElementById('bar');
+  let i = 0;
+
+  function render(){
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+  }
+  function go(n){ i = Math.max(0, Math.min(slides.length - 1, n)); render(); }
+
+  prev.addEventListener('click', () => go(i - 1));
+  next.addEventListener('click', () => go(i + 1));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); go(0); }
+    else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
+  });
+  window.addEventListener('hashchange', () => {
+    const n = parseInt(location.hash.replace('#', ''), 10);
+    if (n >= 1 && n <= slides.length) go(n - 1);
+  });
+  const start = parseInt(location.hash.replace('#', ''), 10);
+  if (start >= 1 && start <= slides.length) i = start - 1;
+  render();
+})();
+</script>
+</body>
+</html>

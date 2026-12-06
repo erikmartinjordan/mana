@@ -561,3 +561,155 @@
   instrumentación de `share` y el filtrado por ASN/user-agent (prioridad 1) y la
   copy del CTA; las plantillas base (mapas nuevos) quedan pospuestas por el
   filtro mensual.
+
+- [ ] **AI-01 · Parser de intención con precedencia correcta (bloqueante)**.
+  Las regex de color y de mapa base de `parseLocalCommand` coinciden en
+  cualquier parte de la frase: «añade un punto rojo en Madrid» solo cambia el
+  color y no crea el punto; «añade un punto en Tokio y pon el globo 3d» solo
+  activa el globo. Anclar los comandos de estilo a la frase completa o a una
+  forma explícita («color …», «pon la vista …», «cambia a satélite») y dejar que
+  el resto se interprete como intención de creación. Criterio: los tres casos
+  del informe E2E crean la feature esperada y conservan el color pedido; tests
+  ES/EN en la suite del chat. (05-12) — `site/js/chat.js`
+  (`parseLocalCommand`, `processRegex`); tests en
+  `tests/predeploy/chat-e2e.spec.js`.
+
+- [ ] **AI-02 · Undo y estado en todas las acciones de la IA (bloqueante)**.
+  `add_point`, `draw_line`, `draw_polygon`, `add_multiple_points`, etc. mutan el
+  mapa sin `pushUndo()` ni `stats()`: Ctrl+Z no revierte lo que añade la IA.
+  Envolver toda mutación en un helper que llame a `pushUndo()` antes y a
+  `stats()`/indicador de guardado después. Criterio: añadir con IA y pulsar
+  Ctrl+Z elimina la feature; el contador de elementos y el auto-guardado se
+  actualizan. (05-12) — `site/js/chat.js`, `site/js/undo-redo.js`,
+  `site/js/persistence.js`.
+
+- [ ] **AI-03 · Confirmación y limpieza en el borrado de la IA (bloqueante)**.
+  El tool `clear_map` vacía el mapa sin confirmación y deja `_manaGroupMeta`
+  huérfano (`features: 0`, `groups: 2`). Delegar en `clearAll()` (que ya pide
+  confirmación) o replicar su limpieza: metadatos de grupo, overlays de
+  etiquetas, WMS, contadores y nombre de proyecto. Criterio: «borra todo» pide
+  confirmación, cancela sin cambios y, al confirmar, deja 0 features y 0
+  grupos. (05-12) — `site/js/chat.js`, `site/js/tools.js`.
+
+- [ ] **AI-04 · Escape y saneado de la salida (XSS, crítica)**.
+  `addMsg` inyecta la respuesta del modelo con `innerHTML` y los popups incrustan
+  el `display_name` del geocodificador sin escapar: un `<img onerror>` del
+  proveedor se ejecuta. Escapar primero y aplicar después el formato markdown;
+  escapar etiquetas y atributos en popups y validar colores hex. Criterio: un
+  payload `<img src=x onerror=…>` se muestra como texto y no ejecuta script;
+  regresión con ese caso. (05-12) — `site/js/chat.js` (`formatMsg`, `addMsg`,
+  `add_point`, `add_multiple_points`).
+
+- [ ] **AI-05 · Tool args seguros y tool_result agrupados en Anthropic (alta)**.
+  `JSON.parse(tc.function.arguments)` sin protección tumba el turno al fallback
+  local con el error crudo. Además `_anthropicConvertMessages` emite un mensaje
+  de usuario por cada `tool_result`; con dos tools en un turno el payload (roles
+  `…user,user`) es inválido para la API real. Proteger el parseo y devolver al
+  modelo un error de tool limpio; agrupar todos los `tool_result` del turno en un
+  único mensaje de usuario. Criterio: args inválidos no rompen ni ejecutan
+  comandos locales; dos tool_use producen un solo mensaje con dos resultados.
+  (05-12) — `site/js/chat.js` (`processAI`, `_anthropicConvertMessages`).
+
+- [ ] **AI-06 · Acceso al chat en móvil (alta)**.
+  A 390 px `#chat-panel` queda fuera de pantalla y `#mobile-chat-toggle` está en
+  `display:none`: no hay forma de abrir el asistente en teléfono. Reactivar el
+  toggle (o una entrada en el menú móvil) y cablearlo a
+  `#chat-panel.mobile-open`, con cierre por overlay y Escape. Criterio: a 390 px
+  se abre y se cierra el chat; sin scroll horizontal ni solapamientos. (05-12) —
+  `site/css/main.css`, `site/js/responsive.js`, `site/map/index.html`.
+
+- [ ] **AI-07 · Contexto de mapa acotado (alta)**.
+  `processAI` inyecta el GeoJSON completo en el system prompt en cada mensaje:
+  medido 43.904 caracteres (~11k tokens) con 300 features, y se reenvía por cada
+  ronda de tools. Construir un resumen compacto (capas, tipos, conteos, capa
+  activa, título y muestra de N features) y expandir solo bajo demanda. Criterio:
+  con 300 features el system prompt queda por debajo de ~2k tokens y las
+  respuestas siguen citando el estado del mapa. (05-12) — `site/js/chat.js`.
+
+- [ ] **AI-08 · Feedback veraz y chips de acción (media)**.
+  Con el mapa vacío, «exporta como GeoJSON» responde «Mapa exportado» aunque
+  `exportAs` avisa de que no hay elementos y no descarga nada. Mostrar los
+  resultados reales de cada tool (chips: «+ Punto Madrid», «Ruta 530 km · 5 h») y
+  no declarar éxito sin efecto. Criterio: exportación vacía informa de que no hay
+  elementos; cada acción ejecutada deja constancia visible. (05-12) —
+  `site/js/chat.js`, `site/js/import-export.js`.
+
+- [ ] **AI-09 · Errores amigables, reintento, cancelar y streaming (media)**.
+  Los fallos muestran el texto crudo del proveedor o del parser («API 500: …»,
+  «Expected property name…») y no hay forma de cancelar. Traducir a mensajes
+  accionables con reintento y backoff 429/5xx, añadir AbortController (botón
+  Detener) y streaming cuando el proveedor lo soporte. Criterio: un 500 muestra
+  un mensaje claro con «Reintentar»; se puede cancelar una respuesta en curso; no
+  se filtran trazas internas. (05-12) — `site/js/chat.js`.
+
+- [ ] **AI-10 · Pegar datos y convertirlos en mapa (CSV/GeoJSON, alta)**.
+  El chat solo geocodifica nombres; falta el flujo de mayor valor: pegar una
+  tabla CSV, un GeoJSON o una URL y verlo en el mapa. Reutilizar
+  `import-export.js` y ofrecer una vía sin clave API obligatoria. Criterio: pegar
+  CSV con lat/lng o un GeoJSON crea features con atributos; los errores de
+  formato se explican; funciona sin clave. (05-12) — `site/js/chat.js`,
+  `site/js/import-export.js`, `site/map/index.html`.
+
+- [ ] **AI-11 · Features por coordenadas y edición por nombre (alta)**.
+  Añadir features por lat/lng (sin geocodificar) y renombrar, mover, borrar o
+  reestilizar una feature existente por su nombre. Criterio: «pon un punto en
+  41.38, 2.17 llamado Port» crea el punto exacto; «borra Port» elimina solo esa
+  feature; las acciones son reversibles (AI-02). (05-12) — `site/js/chat.js`,
+  `site/js/map-core.js`, `site/js/context-menu.js`.
+
+- [ ] **AI-12 · Capas, etiquetas, rampas y leyendas por IA (alta)**.
+  Exponer tools para crear o seleccionar capa, aplicar `_manaLabelStyle` completo,
+  rampas monocromáticas ordenadas por dato y leyenda (`buildLegendForKey`),
+  respetando el estándar de publicación de AGENTS.md. Criterio: «colorea por
+  población de claro a oscuro y añade leyenda» genera una capa con rampa ordenada
+  y leyenda válida; etiquetas con haloWidth ≥ 2. (05-12) — `site/js/chat.js`,
+  `site/js/categorize.js`, `site/js/context-menu.js`,
+  `scripts/tools/backfill-map-legends.js`.
+
+- [ ] **AI-13 · Metadatos del mapa e import por URL/OGC (media)**.
+  Poder fijar título, descripción, `dataSource` y `dataDate`, e importar GeoJSON
+  remoto o capas WMS/OGC desde el chat. Criterio: los metadatos quedan en el
+  documento/mapa y se exportan; una URL GeoJSON y un WMS válidos se añaden y son
+  visibles en la leyenda/capa. (05-12) — `site/js/chat.js`,
+  `site/js/ogc-loader.js`, `site/js/persistence.js`.
+
+- [ ] **AI-14 · i18n completo, accesibilidad y ayuda única (media)**.
+  `help()` imprime la lista de comandos dos veces y varios mensajes están fijos en
+  español (exportaciones, «Resultados:», «Tipo:», ayuda). Unificar la ayuda, mover
+  todo a i18n ES/EN, marcar `#chat-messages` como `aria-live` y anunciar el
+  indicador de escritura. Criterio: la ayuda aparece una sola vez y se traduce;
+  mensajes y typing se anuncian a lectores de pantalla. (05-12) —
+  `site/js/chat.js`, `site/js/i18n.js`, `site/map/index.html`.
+
+- [ ] **AI-15 · Ajustes: probar conexión, clave de sesión y privacidad (media)**.
+  Añadir un botón «Probar conexión» (ping de 1 token), validación de clave,
+  opción de guardar solo en la sesión y un aviso claro de que el mensaje y los
+  datos del mapa se envían al proveedor; dejar de presentar la clave en base64
+  como si estuviera protegida. Criterio: una clave inválida se detecta antes de
+  chatear; el aviso de privacidad es visible; la opción de sesión no persiste.
+  (05-12) — `site/js/chat.js`, `site/map/index.html`.
+
+- [ ] **AI-16 · Resultados de búsqueda accionables (media)**.
+  `busca museos en Roma` devuelve una lista en texto plano sin acción. Renderizar
+  resultados clicables con «añadir al mapa» y desambiguación cuando hay varias
+  coincidencias. Criterio: cada resultado se puede convertir en feature; los
+  ambiguos permiten elegir; funciona en ES/EN. (05-12) — `site/js/chat.js`.
+
+- [ ] **AI-17 · Proxy de IA y cuotas con Firebase Functions (alta, opcional)**.
+  Las llamadas van del navegador al proveedor con la clave en `localStorage`
+  (base64) y `anthropic-dangerous-direct-browser-access`. Si la IA pasa a ser
+  central, mover la llamada a una Function que guarde la clave en servidor,
+  aplique cuotas por uid y haga streaming, sin exponerla al cliente. Criterio: el
+  cliente nunca recibe la clave; se aplican límites por usuario; el modo BYO-key
+  sigue disponible. (05-12) — `functions/` (nuevo), `site/js/chat.js`;
+  revisar `firestore.rules` solo si la cuota lo exige.
+
+- [ ] **AI-18 · Suite E2E de regresión del chat (alta)**.
+  Hoy solo hay un test que comprueba que el panel es visible. Convertir el harness
+  de la auditoría (mock de Nominatim/OSRM/proveedor) en specs estables:
+  precedencia del parser, undo, confirmación de borrado, XSS, Anthropic con dos
+  tools, móvil a 390 px, contexto acotado con 300 features y feedback de
+  exportación. Criterio: los casos del informe quedan cubiertos y en verde en
+  `tests/predeploy/` sin depender de red real. (05-12) —
+  `tests/predeploy/chat-e2e.spec.js` (nuevo); presentación en
+  `docs/ai-chat-before-after.html`.
