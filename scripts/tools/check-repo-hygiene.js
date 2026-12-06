@@ -137,6 +137,28 @@ for (const post of newsPosts) {
   }
 }
 
+// Secretos: nunca trackeados (los escáneres de GitHub los denuncian y el
+// historial queda expuesto aunque se borren después).
+const SECRET_PATTERNS = [
+  { re: /AIza[0-9A-Za-z_-]{35}/, msg: 'clave de API de Google' },
+  { re: /AKIA[0-9A-Z]{16}/, msg: 'clave de acceso de AWS' },
+  { re: /sk-[A-Za-z0-9]{20,}/, msg: 'clave estilo OpenAI' },
+  { re: /gh[pousr]_[A-Za-z0-9]{36,}/, msg: 'token de GitHub' },
+  { re: /-----BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY-----/, msg: 'clave privada' }
+];
+const TEXT_EXT = /\.(html?|js|mjs|cjs|json|md|txt|css|svg|ya?ml|sh|py|geojson|rules|xml|webmanifest)$/;
+for (const rel of tracked) {
+  if (!TEXT_EXT.test(rel)) continue;
+  let text = '';
+  try { text = fs.readFileSync(rel, 'utf8'); } catch (_) { continue; }
+  // Los data URI base64 (capturas incrustadas) generan falsos positivos.
+  text = text.replace(/data:[^"')\s]*;base64,[A-Za-z0-9+/=]+/g, '');
+  for (const rule of SECRET_PATTERNS) {
+    const m = text.match(rule.re);
+    if (m) errors.push(`${rel}: posible ${rule.msg} trackeada (…${m[0].slice(-6)})`);
+  }
+}
+
 if (totalBytes > MAX_TOTAL_BYTES) {
   errors.push(`tamaño total trackeado ${(totalBytes / 1024 / 1024).toFixed(2)} MB (> ${MAX_TOTAL_BYTES / 1024 / 1024} MB)`);
 }
