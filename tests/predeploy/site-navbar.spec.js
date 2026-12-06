@@ -9,6 +9,28 @@ async function blockExternal(page) {
   await page.route(EXTERNAL, (route) => route.abort());
 }
 
+// Distance (px) between the centre of the burger glyph and the centre of the
+// header. Negative = too high, positive = too low. The icon is drawn with two
+// absolutely-positioned lines, so a shrunken button box would push it off-centre.
+async function burgerCentreOffset(page) {
+  return page.evaluate(() => {
+    const summary = document.querySelector('header.site-navbar .site-navbar__more summary');
+    const header = document.querySelector('header.site-navbar');
+    if (!summary || !header) return null;
+    const sr = summary.getBoundingClientRect();
+    const hr = header.getBoundingClientRect();
+    const before = getComputedStyle(summary, '::before');
+    const after = getComputedStyle(summary, '::after');
+    const bTop = parseFloat(before.top) || 0;
+    const bH = parseFloat(before.height) || 0;
+    const aTop = parseFloat(after.top) || 0;
+    const aH = parseFloat(after.height) || 0;
+    const line1 = sr.top + bTop + bH / 2;
+    const line2 = sr.top + aTop + aH / 2;
+    return (line1 + line2) / 2 - (hr.top + hr.height / 2);
+  });
+}
+
 const PUBLIC_PAGES = ['/', '/gallery/', '/news/', '/pricing/', '/changelog/', '/about/'];
 
 test.describe('shared site navbar', () => {
@@ -80,11 +102,24 @@ test.describe('shared site navbar', () => {
     }
   });
 
-  test('the mobile menu opens the same panel on home and gallery', async ({ page }) => {
+  test('the burger stays vertically centred in the header', async ({ page }) => {
+    await blockExternal(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(150);
+      const offset = await burgerCentreOffset(page);
+      expect(offset, `${path} has no burger`).not.toBeNull();
+      expect(Math.abs(offset), `${path} burger is ${offset}px off centre`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  test('the mobile menu opens the same panel on home, gallery and changelog', async ({ page }) => {
     await blockExternal(page);
     await page.setViewportSize({ width: 320, height: 640 });
 
-    for (const path of ['/', '/gallery/']) {
+    for (const path of ['/', '/gallery/', '/changelog/']) {
       await page.goto(path, { waitUntil: 'domcontentloaded' });
 
       const header = page.locator('header.site-navbar').first();

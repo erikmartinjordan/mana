@@ -263,6 +263,23 @@
   (plantilla de `sync-tasks-page.js`) y las superficies de cuenta
   `my-maps`/`profile`.
 
+- [x] **Corregir regresiones del menú móvil tras unificar la cabecera**.
+  La unificación de `site-navbar` dejó dos fallos en móvil: (1) el burger de la
+  portada caía 12 px por debajo del centro porque
+  `.site-navbar--overlay .site-navbar__link` imponía `height:auto; padding:10px 0`
+  al cuadrado de 38×38, y (2) `/changelog/` y cuatro noticias antiguas
+  renderizaban el burger sin cargar `/js/mobile-menu.js`, así que el panel no
+  abría. Criterio: burger centrado (glifo vs cabecera ≤2 px) en todas las
+  cabeceras públicas y toda página con `.site-navbar__more` carga el script.
+  (06-12) — Regla `.site-navbar--overlay .site-navbar__more > .site-navbar__menu
+  { height:38px; padding:0 }`; el generador
+  `.github/scripts/generate_changelog.py` añade `/js/mobile-menu.js` y se
+  parchean las cuatro noticias. Regresión: `site-navbar.spec.js` gana el check
+  de centrado y prueba el panel en `/changelog/`; nuevo
+  `tests/predeploy/mobile-menu-coverage.spec.js` falla si una página con burger
+  no carga el script. Auditoría E2E completa en
+  `docs/auditoria-menu-footer.html`.
+
 - [x] **Auditar el estudio PDF contra el design system de la app**. El modal usa
   hoy una superficie de papel cálido con tokens propios (`--pdfx-*`) que no
   coinciden con el editor (grafito, `--blue`, `--surface`, `--border`,

@@ -298,6 +298,7 @@ TEMPLATE = """<!DOCTYPE html>
 <script src="/js/changelog-timeline.js"></script>
 <script src="/js/lang-detect.js?v=20261129"></script>
 <script src="/js/i18n.js?v=20261129"></script>
+<script defer src="/js/mobile-menu.js"></script>
 </body>
 </html>
 """

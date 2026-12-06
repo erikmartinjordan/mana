@@ -328,6 +328,14 @@ body .site-navbar__menu::-webkit-details-marker { display: none; }
   transform: none;
 }
 
+/* El botón «Menú» conserva su caja cuadrada. La regla de enlaces overlay
+   (`height:auto; padding:10px 0`) no debe colapsarlo: si lo hace, las líneas
+   del icono quedan por debajo del centro vertical de la cabecera. */
+.site-navbar--overlay .site-navbar__more > .site-navbar__menu {
+  height: 38px;
+  padding: 0;
+}
+
 .site-navbar--overlay a.site-navbar__link::after {
   content: "";
   position: absolute;
