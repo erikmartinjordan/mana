@@ -2,6 +2,50 @@
 
 let activeTool = null, drawHandler = null;
 
+// ── Numbered vertex handles (draw + edit) ─────────────────────
+// Replace Leaflet.draw's default square markers with numbered badges.
+// The first vertex is highlighted so users know where to close the shape.
+function _manaVertexIcon(num, isFirst) {
+  return L.divIcon({
+    className: 'mana-vertex-icon' + (isFirst ? ' mana-vertex-icon--first' : ''),
+    html: '<span>' + num + '</span>',
+    iconSize: [26, 26],
+    iconAnchor: [13, 13]
+  });
+}
+
+function _numberVertexMarkers(markers) {
+  if (!markers) return;
+  for (var i = 0; i < markers.length; i++) {
+    var marker = markers[i];
+    if (!marker || typeof marker.setIcon !== 'function') continue;
+    var num = i + 1;
+    if (marker._manaVertexNum === num) continue;
+    marker._manaVertexNum = num;
+    marker.setIcon(_manaVertexIcon(num, i === 0));
+  }
+}
+
+map.on(L.Draw.Event.DRAWVERTEX, function () {
+  if (drawHandler && drawHandler._markers) _numberVertexMarkers(drawHandler._markers);
+});
+
+// Edit mode builds its markers inside L.Edit.PolyVerticesEdit. Renumber after
+// creation and whenever indexes shift (vertex inserted or removed).
+if (L.Edit && L.Edit.PolyVerticesEdit) {
+  var _manaVerticesEdit = L.Edit.PolyVerticesEdit.prototype;
+  var _manaInitMarkers = _manaVerticesEdit._initMarkers;
+  _manaVerticesEdit._initMarkers = function () {
+    _manaInitMarkers.call(this);
+    _numberVertexMarkers(this._markers);
+  };
+  var _manaUpdateIndexes = _manaVerticesEdit._updateIndexes;
+  _manaVerticesEdit._updateIndexes = function (index, delta) {
+    _manaUpdateIndexes.call(this, index, delta);
+    _numberVertexMarkers(this._markers);
+  };
+}
+
 // Select tool state (declared early so stopAll can reference it)
 var _selectMode = false;
 var _selBox = null;
