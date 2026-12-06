@@ -24,6 +24,9 @@ function outsideTokenBlocks(css) {
 
 async function boot(page, theme) {
   await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
+  // Los controles base viven en ui-controls.css; el estudio solo aporta el
+  // papel y el mapeo de tokens `--ui-*` desde `--pdfx-*`.
+  await page.addStyleTag({ url: '/css/ui-controls.css' });
   await page.addStyleTag({ url: '/css/pdf-export.css' });
   await page.evaluate((nextTheme) => {
     document.documentElement.setAttribute('data-theme', nextTheme);
@@ -31,9 +34,9 @@ async function boot(page, theme) {
       '<div class="pdfx-overlay" id="pdfx-test">' +
         '<div class="pdfx-dialog">' +
           '<span class="pdfx-logo"></span>' +
-          '<button type="button" class="pdfx-close" id="pdfx-test-close">×</button>' +
-          '<button type="button" class="pdfx-card" id="pdfx-test-card">Plantilla</button>' +
-          '<button type="button" class="pdfx-btn primary" id="pdfx-test-primary">Descargar PDF</button>' +
+          '<button type="button" class="mana-icon-btn pdfx-close" id="pdfx-test-close">×</button>' +
+          '<button type="button" class="mana-choice-card pdfx-card" id="pdfx-test-card">Plantilla</button>' +
+          '<button type="button" class="mana-btn mana-btn--primary pdfx-btn" id="pdfx-test-primary">Descargar PDF</button>' +
           '<span id="pdfx-test-ink" style="color:var(--pdfx-ink)">x</span>' +
           '<span id="pdfx-test-primary-ink" style="color:var(--pdfx-primary-text)">x</span>' +
         '</div>' +

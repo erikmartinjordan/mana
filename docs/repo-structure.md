@@ -92,7 +92,14 @@ fuente cruda → scripts/maps/gen-*.js → data/maps/*.geojson
   `.site-navbar` es idéntico en todas; `public-theme.css` le aplica el tema
   oscuro y `site-navbar--overlay` mantiene la barra flotante de la portada. No
   crear cabeceras alternativas (`.masthead`, `.topbar`) en páginas públicas.
-- `site/css/pdf-export.css`: modal de descarga en PDF con plantillas.
+- `site/css/ui-controls.css`: controles compartidos (`.mana-btn`, `.mana-seg`,
+  `.mana-check`, `.mana-choice-card`, `.mana-modal-head`, `.mana-icon-btn`) con
+  tokens `--ui-*` y foco de 2 px. Cualquier modal nuevo debe reutilizarlos en
+  vez de redeclarar botones o checkboxes; la superficie solo reajusta los
+  tokens `--ui-*`.
+- `site/css/pdf-export.css`: modal de descarga en PDF con plantillas. Conserva
+  el papel editorial y el mapeo de `--pdfx-*` a `--ui-*`; los controles base
+  viven en `ui-controls.css`.
 - `site/og-cards/`: una tarjeta 1200×630 por mapa publicado.
 
 ## Higiene

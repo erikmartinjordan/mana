@@ -298,12 +298,22 @@
   `tests/predeploy/pdf-studio-theme.spec.js` bloquea colores hardcodeados y
   comprueba claro/oscuro, foco y movimiento reducido.
 
-- [ ] **Reutilizar componentes y patrones existentes**. Extraer del modal los
+- [x] **Reutilizar componentes y patrones existentes**. Extraer del modal los
   botones, segmented control, checkboxes, tarjetas y cabecera a piezas
   compartidas (o a CSS con los mismos nombres/tokens que la app) para que no
   derive con el tiempo; revisar que el foco, el `disabled`, el estado `loading`
   y los tamaños móviles sigan los mismos patrones que el resto del editor.
   Criterio: el HTML/CSS del modal no reinventa controles que ya existen.
+  (06-12) — `site/css/ui-controls.css` define una sola vez `.mana-btn`
+  (primary/ghost/sm/xs, `:disabled` e `.is-busy`), `.mana-seg`,
+  `.mana-check`, `.mana-choice-card`, `.mana-modal-head` y `.mana-icon-btn` con
+  tokens `--ui-*` tomados de `main.css` (foco 2 px). El estudio PDF solo mapea
+  sus tokens `--pdfx-*` a `--ui-*`; el markup añade las clases compartidas y
+  conserva los hooks `pdfx-*`, y las páginas del editor cargan la hoja antes de
+  `pdf-export.css`. Regresión en `tests/predeploy/pdf-shared-controls.spec.js`
+  (markup, ausencia de reglas duplicadas, tokens, orden de carga, foco,
+  disabled, loading y tamaños móviles) y `pdf-studio-theme` actualizado; suite
+  completa 202/202.
 
 - [ ] **Definir y documentar la identidad del estudio PDF**. Si se mantiene la
   estética editorial de papel, documentar en `docs/` sus reglas (paleta,

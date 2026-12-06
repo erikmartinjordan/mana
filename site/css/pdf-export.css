@@ -74,6 +74,30 @@
   --pdfx-picker-bg:#f7f2e8;
   --pdfx-picker-inset:rgba(255,255,255,.7);
   --pdfx-logo-filter:none;
+  /* Controles compartidos (`ui-controls.css`): el estudio solo reajusta los
+     tokens de la superficie de papel; las reglas viven en la hoja común. */
+  --ui-ink:var(--pdfx-ink);
+  --ui-muted:var(--pdfx-muted);
+  --ui-faint:var(--pdfx-faint);
+  --ui-line:var(--pdfx-line);
+  --ui-line-strong:var(--pdfx-line-strong);
+  --ui-card:var(--pdfx-card);
+  --ui-control:var(--pdfx-control);
+  --ui-control-hover:var(--pdfx-control-hover);
+  --ui-control-strong:var(--pdfx-control-strong);
+  --ui-primary:var(--pdfx-primary);
+  --ui-primary-hover:var(--pdfx-primary-hover);
+  --ui-primary-text:var(--pdfx-primary-text);
+  --ui-accent:var(--pdfx-gold);
+  --ui-focus:var(--pdfx-focus);
+  --ui-seg-bg:var(--pdfx-seg-bg);
+  --ui-seg-shadow:var(--pdfx-seg-shadow);
+  --ui-shadow:var(--pdfx-shadow-mid);
+  --ui-spinner:var(--pdfx-btn-spinner);
+  --ui-spinner-top:var(--pdfx-btn-spinner-top);
+  --ui-radius:var(--pdfx-radius);
+  --ui-radius-sm:var(--pdfx-radius-sm);
+  --ui-radius-md:var(--pdfx-radius-md);
   /* Escala compartida con main.css (radios y foco). */
   --pdfx-radius-xs:var(--radius-sm,6px);
   --pdfx-radius-sm:8px;
@@ -167,17 +191,9 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
   box-shadow:inset 0 0 0 1px var(--pdfx-inset-soft);
 }
 
-/* ── Cabecera ── */
-.pdfx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;
-  padding:22px 28px 18px;border-bottom:1px solid var(--pdfx-line);position:relative}
-.pdfx-head-main{display:flex;align-items:center;gap:18px;min-width:0}
+/* ── Cabecera ── (.pdfx-head hereda layout de .mana-modal-head) */
+.pdfx-head{padding:22px 28px 18px}
 .pdfx-logo{width:auto;height:30px;display:block;flex:0 0 auto;margin-top:-2px;filter:var(--pdfx-logo-filter)}
-.pdfx-head-copy h2{font-size:18px;font-weight:800;letter-spacing:-.025em;line-height:1.1;color:var(--pdfx-ink)}
-.pdfx-head-copy p{font-size:12.5px;color:var(--pdfx-muted);margin-top:4px;line-height:1.45}
-.pdfx-close{flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;
-  border:1px solid var(--pdfx-line);background:var(--pdfx-control);color:var(--pdfx-faint);
-  font-size:19px;line-height:1;cursor:pointer;transition:.16s}
-.pdfx-close:hover{background:var(--pdfx-card);color:var(--pdfx-ink);border-color:var(--pdfx-line-strong)}
 
 /* ── Cuerpo ── */
 .pdfx-main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.6fr);gap:24px;
@@ -204,18 +220,8 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 /* ── Columna lateral ── */
 .pdfx-side{display:flex;flex-direction:column;gap:16px;min-height:0}
 .pdfx-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:auto;padding:2px;flex:0 0 auto}
-.pdfx-card{
-  appearance:none;font:inherit;text-align:left;cursor:pointer;position:relative;color:var(--pdfx-ink);
-  background:var(--pdfx-control);border:1px solid var(--pdfx-line);border-radius:var(--pdfx-radius-md);padding:8px;
-  display:flex;flex-direction:column;gap:5px;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;
-}
-.pdfx-card:hover{transform:translateY(-2px);background:var(--pdfx-control-hover);border-color:var(--pdfx-control-line);
-  box-shadow:0 12px 24px -20px var(--pdfx-shadow-soft)}
-.pdfx-card.on{background:var(--pdfx-card);border-color:var(--pdfx-gold);
-  box-shadow:0 0 0 1px var(--pdfx-gold),0 14px 26px -20px var(--pdfx-shadow-mid)}
-.pdfx-card.on::after{content:"";position:absolute;top:6px;right:6px;width:14px;height:14px;border-radius:50%;
-  background:var(--pdfx-gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.4l2.9 2.9 6.1-6.5' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px 10px no-repeat;
-  box-shadow:0 0 0 2px var(--pdfx-card)}
+/* La tarjeta base (.mana-choice-card) viene de ui-controls.css; aquí solo
+   viven la miniatura y la tipografía específicas de las plantillas. */
 .pdfx-card b{font-size:11.5px;font-weight:700;line-height:1.15;letter-spacing:-.01em;padding-right:12px}
 .pdfx-card small{font-size:10px;font-weight:500;color:var(--pdfx-faint);margin-top:-2px}
 .pdfx-thumb{position:relative;display:block;width:100%;border-radius:var(--pdfx-radius-xs);overflow:hidden;
@@ -240,21 +246,13 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 /* ── Encuadre ── */
 .pdfx-frame{display:flex;flex-direction:column;gap:7px}
 .pdfx-label,.pdfx-frame > .pdfx-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pdfx-faint)}
-.pdfx-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;
-  background:var(--pdfx-seg-bg);border:1px solid var(--pdfx-line);border-radius:var(--pdfx-radius)}
-.pdfx-seg-btn{font:inherit;font-size:11.5px;font-weight:600;color:var(--pdfx-muted);background:transparent;
-  border:0;border-radius:7px;padding:7px 4px;cursor:pointer;transition:.15s;white-space:nowrap}
-.pdfx-seg-btn:hover{color:var(--pdfx-ink)}
-.pdfx-seg-btn.on{background:var(--pdfx-card);color:var(--pdfx-ink);box-shadow:0 1px 3px var(--pdfx-seg-shadow)}
+/* .pdfx-seg / .pdfx-seg-btn / .pdfx-check heredan de .mana-seg, .mana-seg-btn
+   y .mana-check (ui-controls.css). */
 .pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px}
 
 /* ── Opciones ── */
 .pdfx-options{display:flex;flex-wrap:wrap;gap:7px 16px;padding:12px 14px;border:1px solid var(--pdfx-line);
   border-radius:var(--pdfx-radius);background:var(--pdfx-control)}
-.pdfx-check{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
-  color:var(--pdfx-muted);cursor:pointer;user-select:none}
-.pdfx-check:hover{color:var(--pdfx-ink)}
-.pdfx-check input{width:15px;height:15px;accent-color:var(--pdfx-gold);cursor:pointer}
 
 /* ── Pie ── */
 .pdfx-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
@@ -264,29 +262,12 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-status-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
 .pdfx-fallback{display:flex;flex-wrap:wrap;gap:7px}
 .pdfx-fallback[hidden]{display:none}
-.pdfx-fallback .pdfx-btn{padding:6px 11px;font-size:11.5px;border-radius:var(--pdfx-radius-sm)}
 .pdfx-actions{display:flex;gap:10px;margin-left:auto}
-.pdfx-btn{font:inherit;font-size:13px;font-weight:700;border-radius:var(--pdfx-radius);padding:10px 18px;cursor:pointer;
-  border:1px solid transparent;transition:.16s;letter-spacing:-.01em}
-.pdfx-btn.ghost{background:transparent;border-color:var(--pdfx-line);color:var(--pdfx-muted)}
-.pdfx-btn.ghost:hover{background:var(--pdfx-control-strong);color:var(--pdfx-ink)}
-.pdfx-btn.primary{background:var(--pdfx-primary);color:var(--pdfx-primary-text);border-color:var(--pdfx-primary)}
-.pdfx-btn.primary:hover{background:var(--pdfx-primary-hover);border-color:var(--pdfx-primary-hover)}
-.pdfx-btn.primary:disabled{opacity:.5;cursor:not-allowed}
-.pdfx-btn.is-busy::before{content:"";display:inline-block;width:11px;height:11px;margin-right:7px;
-  border-radius:50%;border:2px solid var(--pdfx-btn-spinner);border-top-color:var(--pdfx-btn-spinner-top);vertical-align:-1px;
-  animation:pdfx-spin .8s linear infinite}
+/* Los botones (.mana-btn), su foco y su estado de carga viven en
+   ui-controls.css; el pie solo aporta layout. */
 
-/* ── Foco compartido con main.css ── */
-.pdfx-close:focus-visible,
-.pdfx-card:focus-visible,
-.pdfx-seg-btn:focus-visible,
-.pdfx-check input:focus-visible,
-.pdfx-btn:focus-visible,
+/* ── Foco del enlace de texto (los controles lo heredan de ui-controls) ── */
 .pdfx-link:focus-visible{outline:2px solid var(--pdfx-focus);outline-offset:2px}
-@media (prefers-reduced-motion: reduce){
-  .pdfx-close,.pdfx-card,.pdfx-seg-btn,.pdfx-btn{transition:none !important}
-}
 
 /* ── Selector de región ── */
 /* Mientras se elige la zona, el preview sigue visible como miniatura sobre el
@@ -311,7 +292,7 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-picker-head b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em}
 .pdfx-picker-head span{display:block;font-size:11.5px;color:var(--pdfx-muted);margin-top:2px;line-height:1.4}
 .pdfx-picker-actions{display:flex;gap:8px;flex:0 0 auto}
-.pdfx-picker-actions .pdfx-btn{padding:8px 14px;font-size:12px}
+.pdfx-picker-actions .mana-btn{padding:8px 14px;font-size:12px}
 .pdfx-picker-map{position:relative;flex:1;min-height:180px;border:1px solid var(--pdfx-line);border-radius:var(--pdfx-radius-md);
   overflow:hidden;background:var(--pdfx-picker-bg);cursor:crosshair;touch-action:none;
   box-shadow:inset 0 1px 0 var(--pdfx-picker-inset)}
@@ -348,15 +329,15 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
   .pdfx-head{padding:16px 16px 14px}
   .pdfx-head-main{gap:12px}
   .pdfx-logo{height:24px}
-  .pdfx-head-copy h2{font-size:16px}
-  .pdfx-head-copy p{font-size:11.5px}
+  .pdfx-head .mana-modal-title{font-size:16px}
+  .pdfx-head .mana-modal-sub{font-size:11.5px}
   .pdfx-main{padding:14px 16px}
   .pdfx-preview-wrap{flex-basis:34vh}
   .pdfx-preview-wrap.is-picking .pdfx-preview{width:clamp(108px,40%,160px);right:10px;bottom:38px}
   .pdfx-foot{padding:12px 16px;align-items:stretch}
   .pdfx-actions{margin-left:0;width:100%}
-  .pdfx-actions .pdfx-btn{flex:1}
+  .pdfx-actions .mana-btn{flex:1}
   .pdfx-picker-head{flex-direction:column}
   .pdfx-picker-actions{width:100%}
-  .pdfx-picker-actions .pdfx-btn{flex:1}
+  .pdfx-picker-actions .mana-btn{flex:1}
 }

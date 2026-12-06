@@ -1,0 +1,154 @@
+/* ── ui-controls.css — controles compartidos del producto ────────────── */
+/*
+ * Piezas base para que los modales de la app (editor y estudio PDF) no
+ * reinventen los mismos controles:
+ *
+ *   .mana-btn             botón base · .mana-btn--primary / --ghost / --link
+ *                         tamaños --sm / --xs · estado .is-busy / disabled
+ *   .mana-seg             selector segmentado · .mana-seg-btn (.on/aria-checked)
+ *   .mana-check           checkbox con etiqueta
+ *   .mana-choice-card     tarjeta seleccionable (.on/aria-checked)
+ *   .mana-modal-head      cabecera de diálogo · .mana-modal-title / -sub
+ *   .mana-icon-btn        botón de icono (cerrar, etc.)
+ *
+ * Los colores viven solo en el bloque de tokens `:root`; cada superficie los
+ * reajusta con variables `--ui-*` (el estudio PDF las mapea desde `--pdfx-*`
+ * en `pdf-export.css`). Los valores por defecto usan los mismos tokens que
+ * `main.css` (`--surface`, `--border`, `--text`, `--blue`, `--radius`…), así
+ * que cualquier modal hereda el tema claro/oscuro del editor sin duplicar
+ * reglas, y el foco (2 px, offset 2 px) coincide con `.btn:focus-visible`.
+ */
+
+:root{
+  --ui-ink:var(--text,#1a1a1a);
+  --ui-muted:var(--text-2,#374151);
+  --ui-faint:var(--third,#9ca3af);
+  --ui-line:var(--border,#e5e7eb);
+  --ui-line-strong:var(--border-hover,#d1d5db);
+  --ui-card:var(--surface,#ffffff);
+  --ui-control:var(--surface-2,#f3f4f6);
+  --ui-control-hover:var(--surface-3,#f9fafb);
+  --ui-control-strong:var(--surface-3,#f9fafb);
+  --ui-primary:var(--primary,#1a1a1a);
+  --ui-primary-hover:var(--secondary,#374151);
+  --ui-primary-text:var(--surface,#ffffff);
+  --ui-accent:var(--blue,#0ea5e9);
+  --ui-focus:var(--blue,#0ea5e9);
+  --ui-seg-bg:var(--surface-2,#f3f4f6);
+  --ui-seg-shadow:rgba(0,0,0,.14);
+  --ui-shadow:rgba(0,0,0,.35);
+  --ui-spinner:rgba(255,255,255,.35);
+  --ui-spinner-top:#ffffff;
+  --ui-check-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.4l2.9 2.9 6.1-6.5' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --ui-disabled-opacity:.5;
+  --ui-radius:var(--radius,10px);
+  --ui-radius-sm:var(--radius-sm,6px);
+  --ui-radius-md:12px;
+}
+
+/* ── Botones ── */
+.mana-btn{
+  font:inherit;font-size:13px;font-weight:700;letter-spacing:-.01em;line-height:1.1;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 18px;border:1px solid transparent;border-radius:var(--ui-radius);
+  background:transparent;color:var(--ui-ink);cursor:pointer;white-space:nowrap;
+  transition:background .16s,color .16s,border-color .16s,opacity .16s;
+}
+.mana-btn--primary{background:var(--ui-primary);border-color:var(--ui-primary);color:var(--ui-primary-text);}
+.mana-btn--primary:hover{background:var(--ui-primary-hover);border-color:var(--ui-primary-hover);}
+.mana-btn--ghost{background:transparent;border-color:var(--ui-line);color:var(--ui-muted);}
+.mana-btn--ghost:hover{background:var(--ui-control-strong);color:var(--ui-ink);}
+.mana-btn--sm{padding:8px 14px;font-size:12px;}
+.mana-btn--xs{padding:6px 11px;font-size:11.5px;border-radius:var(--ui-radius-sm);}
+.mana-btn:disabled,
+.mana-btn[aria-disabled="true"]{opacity:var(--ui-disabled-opacity);cursor:not-allowed;}
+.mana-btn.is-busy::before{
+  content:"";display:inline-block;width:11px;height:11px;flex:0 0 auto;
+  border-radius:50%;border:2px solid var(--ui-spinner);border-top-color:var(--ui-spinner-top);
+  vertical-align:-1px;animation:mana-ui-spin .8s linear infinite;
+}
+@keyframes mana-ui-spin{to{transform:rotate(360deg)}}
+
+/* ── Selector segmentado ── */
+.mana-seg{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;padding:3px;
+  background:var(--ui-seg-bg);border:1px solid var(--ui-line);border-radius:var(--ui-radius);
+}
+.mana-seg-btn{
+  font:inherit;font-size:11.5px;font-weight:600;color:var(--ui-muted);
+  padding:7px 4px;border:0;border-radius:calc(var(--ui-radius) - 3px);
+  background:transparent;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s;
+}
+.mana-seg-btn:hover{color:var(--ui-ink);}
+.mana-seg-btn.on,
+.mana-seg-btn[aria-checked="true"],
+.mana-seg-btn[aria-pressed="true"]{
+  background:var(--ui-card);color:var(--ui-ink);box-shadow:0 1px 3px var(--ui-seg-shadow);
+}
+
+/* ── Checkbox con etiqueta ── */
+.mana-check{
+  display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
+  color:var(--ui-muted);cursor:pointer;user-select:none;
+}
+.mana-check:hover{color:var(--ui-ink);}
+.mana-check input{width:15px;height:15px;accent-color:var(--ui-accent);cursor:pointer;}
+
+/* ── Tarjeta seleccionable ── */
+.mana-choice-card{
+  appearance:none;font:inherit;text-align:left;cursor:pointer;position:relative;
+  display:flex;flex-direction:column;gap:5px;padding:8px;
+  color:var(--ui-ink);background:var(--ui-control);
+  border:1px solid var(--ui-line);border-radius:var(--ui-radius-md);
+  transition:transform .16s,border-color .16s,background .16s,box-shadow .16s;
+}
+.mana-choice-card:hover{
+  transform:translateY(-2px);background:var(--ui-control-hover);
+  border-color:var(--ui-line-strong);box-shadow:0 12px 24px -20px var(--ui-shadow);
+}
+.mana-choice-card.on,
+.mana-choice-card[aria-checked="true"]{
+  background:var(--ui-card);border-color:var(--ui-accent);
+  box-shadow:0 0 0 1px var(--ui-accent),0 14px 26px -20px var(--ui-shadow);
+}
+.mana-choice-card.on::after,
+.mana-choice-card[aria-checked="true"]::after{
+  content:"";position:absolute;top:6px;right:6px;width:14px;height:14px;border-radius:50%;
+  background:var(--ui-accent) var(--ui-check-icon) center/10px 10px no-repeat;
+  box-shadow:0 0 0 2px var(--ui-card);
+}
+
+/* ── Cabecera de diálogo ── */
+.mana-modal-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:20px;
+  border-bottom:1px solid var(--ui-line);position:relative;
+}
+.mana-modal-head-main{display:flex;align-items:center;gap:18px;min-width:0;}
+.mana-modal-title{font-size:18px;font-weight:800;letter-spacing:-.025em;line-height:1.1;color:var(--ui-ink);}
+.mana-modal-sub{font-size:12.5px;margin-top:4px;line-height:1.45;color:var(--ui-muted);}
+.mana-icon-btn{
+  flex:0 0 auto;width:32px;height:32px;display:grid;place-items:center;
+  border:1px solid var(--ui-line);border-radius:50%;background:var(--ui-control);
+  color:var(--ui-faint);font-size:19px;line-height:1;cursor:pointer;
+  transition:background .16s,color .16s,border-color .16s;
+}
+.mana-icon-btn:hover{background:var(--ui-card);color:var(--ui-ink);border-color:var(--ui-line-strong);}
+
+/* ── Foco y movimiento compartidos con `.btn:focus-visible` de main.css ── */
+.mana-btn:focus-visible,
+.mana-seg-btn:focus-visible,
+.mana-check input:focus-visible,
+.mana-choice-card:focus-visible,
+.mana-icon-btn:focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px;}
+
+@media (max-width:560px){
+  .mana-btn{padding:11px 16px;}
+  .mana-btn--sm{padding:9px 14px;}
+  .mana-btn--xs{padding:7px 11px;}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .mana-btn,.mana-seg-btn,.mana-choice-card,.mana-icon-btn{transition:none !important;}
+  .mana-choice-card:hover{transform:none;}
+  .mana-btn.is-busy::before{animation:none;}
+}

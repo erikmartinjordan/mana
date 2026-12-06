@@ -1917,13 +1917,13 @@
     wrap.hidden = true;
     wrap.innerHTML =
       '<div class="pdfx-dialog" role="dialog" aria-modal="true" aria-labelledby="pdfx-title">' +
-        '<div class="pdfx-head">' +
-          '<div class="pdfx-head-main">' +
+        '<div class="mana-modal-head pdfx-head">' +
+          '<div class="mana-modal-head-main pdfx-head-main">' +
             '<img class="pdfx-logo" src="/assets/brand/mana-logo.svg" alt="Maña Maps">' +
-            '<div class="pdfx-head-copy"><h2 id="pdfx-title">' + esc(tr('Descargar PDF', 'Download PDF')) + '</h2>' +
-            '<p id="pdfx-sub">' + esc(tr('Elige plantilla y encuadre. Se genera desde el mapa actual.', 'Choose a template and frame. It uses the current map.')) + '</p></div>' +
+            '<div class="pdfx-head-copy"><h2 class="mana-modal-title" id="pdfx-title">' + esc(tr('Descargar PDF', 'Download PDF')) + '</h2>' +
+            '<p class="mana-modal-sub" id="pdfx-sub">' + esc(tr('Elige plantilla y encuadre. Se genera desde el mapa actual.', 'Choose a template and frame. It uses the current map.')) + '</p></div>' +
           '</div>' +
-          '<button type="button" class="pdfx-close" aria-label="' + esc(tr('Cerrar', 'Close')) + '">×</button>' +
+          '<button type="button" class="mana-icon-btn pdfx-close" aria-label="' + esc(tr('Cerrar', 'Close')) + '">×</button>' +
         '</div>' +
         '<div class="pdfx-main">' +
           '<div class="pdfx-preview-wrap">' +
@@ -1934,8 +1934,8 @@
                 '<div><b>' + esc(tr('Selecciona la zona', 'Select the area')) + '</b><span>' +
                   esc(tr('Arrastra sobre el mapa para encuadrar el PDF.', 'Drag over the map to frame the PDF.')) + '</span></div>' +
                 '<div class="pdfx-picker-actions">' +
-                  '<button type="button" class="pdfx-btn ghost" data-picker-cancel>' + esc(tr('Cancelar', 'Cancel')) + '</button>' +
-                  '<button type="button" class="pdfx-btn primary" data-picker-apply disabled>' + esc(tr('Aplicar', 'Apply')) + '</button>' +
+                  '<button type="button" class="mana-btn mana-btn--ghost mana-btn--sm pdfx-btn" data-picker-cancel>' + esc(tr('Cancelar', 'Cancel')) + '</button>' +
+                  '<button type="button" class="mana-btn mana-btn--primary mana-btn--sm pdfx-btn" data-picker-apply disabled>' + esc(tr('Aplicar', 'Apply')) + '</button>' +
                 '</div>' +
               '</div>' +
               '<div class="pdfx-picker-map" id="pdfx-picker-map">' +
@@ -1951,17 +1951,17 @@
             '<div class="pdfx-templates" role="radiogroup" aria-label="' + esc(tr('Plantillas', 'Templates')) + '"></div>' +
             '<div class="pdfx-frame">' +
               '<span class="pdfx-label">' + esc(tr('Encuadre', 'Frame')) + '</span>' +
-              '<div class="pdfx-seg" role="group" aria-label="' + esc(tr('Encuadre', 'Frame')) + '">' +
-                '<button type="button" class="pdfx-seg-btn on" data-frame="fit">' + esc(tr('Todo', 'All')) + '</button>' +
-                '<button type="button" class="pdfx-seg-btn" data-frame="view">' + esc(tr('Vista actual', 'Current view')) + '</button>' +
-                '<button type="button" class="pdfx-seg-btn" data-frame="region">' + esc(tr('Región', 'Area')) + '</button>' +
+              '<div class="mana-seg pdfx-seg" role="group" aria-label="' + esc(tr('Encuadre', 'Frame')) + '">' +
+                '<button type="button" class="mana-seg-btn pdfx-seg-btn on" data-frame="fit" aria-pressed="true">' + esc(tr('Todo', 'All')) + '</button>' +
+                '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-frame="view" aria-pressed="false">' + esc(tr('Vista actual', 'Current view')) + '</button>' +
+                '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-frame="region" aria-pressed="false">' + esc(tr('Región', 'Area')) + '</button>' +
               '</div>' +
               '<p class="pdfx-hint" id="pdfx-frame-hint">' + esc(tr('Se usará todo el mapa.', 'The whole map will be used.')) + '</p>' +
             '</div>' +
             '<div class="pdfx-options">' +
-              '<label class="pdfx-check"><input type="checkbox" id="pdfx-opt-legend" checked> ' + esc(tr('Leyenda', 'Legend')) + '</label>' +
-              '<label class="pdfx-check"><input type="checkbox" id="pdfx-opt-labels"> ' + esc(tr('Etiquetas', 'Labels')) + '</label>' +
-              '<label class="pdfx-check"><input type="checkbox" id="pdfx-opt-table" checked> ' + esc(tr('Tabla de datos', 'Data table')) + '</label>' +
+              '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-legend" checked> ' + esc(tr('Leyenda', 'Legend')) + '</label>' +
+              '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-labels"> ' + esc(tr('Etiquetas', 'Labels')) + '</label>' +
+              '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-table" checked> ' + esc(tr('Tabla de datos', 'Data table')) + '</label>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -1971,9 +1971,9 @@
             '<div class="pdfx-fallback" id="pdfx-fallback" hidden></div>' +
           '</div>' +
           '<div class="pdfx-actions">' +
-            '<button type="button" class="pdfx-btn ghost" data-close>' + esc(tr('Cancelar', 'Cancel')) + '</button>' +
-            '<button type="button" class="pdfx-btn ghost" id="pdfx-share" hidden>' + esc(tr('Compartir PDF', 'Share PDF')) + '</button>' +
-            '<button type="button" class="pdfx-btn primary" id="pdfx-download">' + esc(tr('Descargar PDF', 'Download PDF')) + '</button>' +
+            '<button type="button" class="mana-btn mana-btn--ghost pdfx-btn" data-close>' + esc(tr('Cancelar', 'Cancel')) + '</button>' +
+            '<button type="button" class="mana-btn mana-btn--ghost pdfx-btn" id="pdfx-share" hidden>' + esc(tr('Compartir PDF', 'Share PDF')) + '</button>' +
+            '<button type="button" class="mana-btn mana-btn--primary pdfx-btn" id="pdfx-download">' + esc(tr('Descargar PDF', 'Download PDF')) + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -1982,7 +1982,7 @@
     var list = wrap.querySelector('.pdfx-templates');
     list.innerHTML = TEMPLATES.map(function (t, i) {
       var kind = (t.w > t.h) ? 'land' : 'port';
-      return '<button type="button" class="pdfx-card' + (i === 0 ? ' on' : '') + '" data-id="' + t.id + '" role="radio" aria-checked="' + (i === 0) + '">' +
+      return '<button type="button" class="mana-choice-card pdfx-card' + (i === 0 ? ' on' : '') + '" data-id="' + t.id + '" role="radio" aria-checked="' + (i === 0) + '">' +
         '<span class="pdfx-thumb ' + kind + '"><span class="pdfx-thumb-title"></span><span class="pdfx-thumb-map"></span><span class="pdfx-thumb-legend"></span></span>' +
         '<b>' + esc(templateName(t)) + '</b><small>' + esc(t.size) + '</small></button>';
     }).join('');
@@ -2204,7 +2204,9 @@
     var wrap = document.getElementById('pdfx-modal');
     if (!wrap) return;
     wrap.querySelectorAll('[data-frame]').forEach(function (b) {
-      b.classList.toggle('on', b.getAttribute('data-frame') === state.frame);
+      var on = b.getAttribute('data-frame') === state.frame;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     // En el visor público no siempre hay mapa interactivo (vista previa
     // estática si MapLibre no carga): sin rectángulo visible no se ofrece
@@ -2440,7 +2442,9 @@
     renderPicker();
     updateFrameUI();
     document.querySelectorAll('[data-frame]').forEach(function (b) {
-      b.classList.toggle('on', b.getAttribute('data-frame') === 'region');
+      var on = b.getAttribute('data-frame') === 'region';
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     var hint = document.getElementById('pdfx-frame-hint');
     if (hint) hint.textContent = validBounds(state.region)
@@ -2665,7 +2669,7 @@
   function addFallbackButton(wrap, label, fn) {
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'pdfx-btn ghost';
+    btn.className = 'mana-btn mana-btn--ghost mana-btn--xs pdfx-btn';
     btn.textContent = label;
     btn.addEventListener('click', function () { if (!state.busy) fn(); });
     wrap.appendChild(btn);
