@@ -1,0 +1,135 @@
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+
+// Regresión de «Generar el PDF con geometría y texto vectoriales» (BACKLOG):
+// con jsPDF + svg2pdf cargados, la descarga deja de ser un JPEG a página
+// completa. El PDF debe contener fuentes embebidas y operadores de texto
+// (seleccionable/buscable), no una única imagen DCT y pesar menos que el raster
+// equivalente. El pipeline raster sigue siendo el respaldo cuando esos
+// recursos no están presentes (lo cubre pdf-fallbacks.spec.js).
+
+const EXTERNAL = /^https?:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)/;
+
+const GEO = {
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      properties: {
+        _manaName: 'Europa',
+        _manaColor: '#7fb3d5',
+        Superficie: 42,
+        Dato: 'Zona de prueba',
+        _manaGroupName: 'Regiones',
+        _manaGroupId: 'regiones',
+        _manaLabelStyle: { enabled: true, field: '_manaName', haloWidth: 2 },
+      },
+      geometry: { type: 'Polygon', coordinates: [[[-10, 36], [30, 36], [30, 58], [-10, 58], [-10, 36]]] },
+    },
+    {
+      type: 'Feature',
+      properties: {
+        _manaName: 'África',
+        _manaColor: '#f0a868',
+        Superficie: 31,
+        Dato: 'Zona de prueba',
+        _manaGroupName: 'Regiones',
+        _manaGroupId: 'regiones',
+      },
+      geometry: { type: 'Polygon', coordinates: [[[-15, -30], [40, -30], [40, 30], [-15, 30], [-15, -30]]] },
+    },
+  ],
+};
+
+const POINT_GEO = {
+  type: 'FeatureCollection',
+  features: [
+    {
+      type: 'Feature',
+      properties: {
+        _manaName: 'Madrid',
+        _manaColor: '#c98474',
+        Dato: 'Capital',
+        _manaGroupName: 'Ciudades',
+        _manaGroupId: 'ciudades',
+        _manaMarkerType: 'emoji_building',
+        _manaEmojiSize: 34,
+        _manaLabelStyle: { enabled: true, field: '_manaName', haloWidth: 2 },
+      },
+      geometry: { type: 'Point', coordinates: [-3.7038, 40.4168] },
+    },
+  ],
+};
+
+async function bootVector(page, geo) {
+  await page.route(EXTERNAL, (route) => route.abort());
+  await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
+  await page.addStyleTag({ url: '/css/pdf-export.css' });
+  await page.evaluate((data) => {
+    window.__events = [];
+    window.trackEvent = (name, params) => window.__events.push({ name, params });
+    window.LANG = 'es';
+    window.getProjectName = () => 'Mapa de prueba';
+    window.getEnrichedGeoJSON = () => JSON.parse(JSON.stringify(data));
+  }, geo);
+  // El catálogo de marcadores aporta los emoji reales del mapa.
+  await page.addScriptTag({ url: '/js/markers.js' });
+  await page.addScriptTag({ url: '/js/vendor/jspdf.umd.min.js' });
+  await page.addScriptTag({ url: '/js/vendor/svg2pdf.umd.min.js' });
+  await page.addScriptTag({ url: '/js/pdf-export.js' });
+  await page.evaluate(() => window.openPdfExport());
+  await expect(page.locator('#pdfx-modal')).toBeVisible();
+  await expect(page.locator('#pdfx-preview img')).toHaveCount(1, { timeout: 15_000 });
+}
+
+function readPdf(file) {
+  const bytes = fs.readFileSync(file);
+  const text = bytes.toString('latin1');
+  return { bytes, text };
+}
+
+test('the downloaded PDF is vector, embeds DM Sans and stays searchable', async ({ page }) => {
+  await bootVector(page, GEO);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#pdfx-download').click();
+  const download = await downloadPromise;
+  const file = await download.path();
+
+  expect(download.suggestedFilename()).toMatch(/-mana-maps\.pdf$/);
+  const { bytes, text } = readPdf(file);
+
+  // El PDF no es una página JPEG: hay texto real, fuentes embebidas y paths.
+  expect(bytes.length).toBeGreaterThan(1_000);
+  expect(text.startsWith('%PDF-')).toBe(true);
+  expect(text).not.toMatch(/DCTDecode/);
+  expect(text).not.toMatch(/\/Subtype \/Image/);
+  expect(text).toMatch(/\/BaseFont \/DM#20Sans/);
+  expect(text).toMatch(/\/BaseFont \/DM#20Mono/);
+  expect(text).toMatch(/\/ToUnicode/);
+  expect((text.match(/T[jJ]/g) || []).length).toBeGreaterThan(5);
+  expect(text).toMatch(/\/MediaBox \[0 0 595\.28/);
+
+  // La traza interna confirma que se usó la ruta vectorial, no el raster.
+  const debug = await page.evaluate(() => JSON.parse(JSON.stringify(window.ManaPdfExport._debug.last)));
+  expect(debug.vector).toBe(true);
+  expect(debug.buildBytes).toBeGreaterThan(1_000);
+
+  await expect(page.locator('#pdfx-status')).toHaveText('PDF descargado ✓');
+});
+
+test('emoji markers are frozen as high-resolution images, not system-font text', async ({ page }) => {
+  await bootVector(page, POINT_GEO);
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#pdfx-download').click();
+  const download = await downloadPromise;
+  const { text } = readPdf(await download.path());
+
+  // El emoji viaja como imagen PNG incrustada (sin depender del font emoji del
+  // sistema) y el resto de la página sigue siendo vectorial.
+  expect((text.match(/\/Subtype \/Image/g) || []).length).toBeGreaterThanOrEqual(1);
+  expect(text).not.toMatch(/DCTDecode/);
+  expect(text).toMatch(/\/BaseFont \/DM#20Sans/);
+  expect((text.match(/T[jJ]/g) || []).length).toBeGreaterThan(3);
+});

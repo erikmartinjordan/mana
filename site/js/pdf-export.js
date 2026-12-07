@@ -1,6 +1,9 @@
 // ── pdf-export.js ─ Descarga del mapa como PDF con plantillas.
-// Compone la página en SVG (mapa + leyenda + datos), la rasteriza y ensambla
-// un PDF en el navegador, sin servidores ni dependencias externas.
+// Compone la página en SVG (mapa + leyenda + datos) y la convierte a PDF
+// vectorial con jsPDF + svg2pdf (texto seleccionable, paths y gradientes) para
+// que el resultado no pixele al ampliar. Si esos recursos no están disponibles
+// (o el mapa es demasiado denso), conserva el pipeline raster JPEG como
+// respaldo, de modo que la descarga nunca deja de funcionar.
 // Identidad visual (paleta, escala, retícula, logo y tono):
 // docs/pdf-studio-identity.md.
 (function () {
@@ -1095,7 +1098,7 @@
         '<path fill="#fff" d="' + MG1 + '"/>' +
         '<path fill="#fff" transform="translate(1530 -40)" d="' + MG2 + '"/>' +
       '</g>' +
-      '<text x="48" y="26" font-family="Tahoma,Verdana,sans-serif" font-weight="800" font-size="18" fill="' +
+      '<text x="48" y="26" font-family="\'DM Sans\',Tahoma,Verdana,sans-serif" font-weight="800" font-size="18" fill="' +
         (opts.text || '#111214') + '" letter-spacing="-0.36">Maña<tspan font-size="11" font-weight="600" fill="' +
         (opts.subtext || '#5f6670') + '" dx="3" dy="-7.4">Maps</tspan></text>' +
       '</g>';
@@ -1697,6 +1700,135 @@
     for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
+
+  // ── PDF vectorial ──
+  // jsPDF + svg2pdf convierten el SVG de la plantilla en primitivas PDF
+  // (paths, rectángulos, gradientes y texto real), no en una imagen. Así el
+  // texto es seleccionable/buscable y el mapa sigue nítido al ampliar. Las
+  // fuentes DM Sans/DM Mono se embeben desde /fonts para no depender de las
+  // fuentes instaladas en el sistema; si los recursos no cargan, jsPDF usa
+  // Helvetica y el PDF sigue siendo válido.
+  var PDF_FONTS = [
+    { file: 'dm-sans-400.ttf', family: 'DM Sans', style: 'normal' },
+    { file: 'dm-sans-500.ttf', family: 'DM Sans', style: '500normal' },
+    { file: 'dm-sans-600.ttf', family: 'DM Sans', style: '600normal' },
+    { file: 'dm-sans-700.ttf', family: 'DM Sans', style: 'bold' },
+    { file: 'dm-sans-800.ttf', family: 'DM Sans', style: '800normal' },
+    { file: 'dm-mono-400.ttf', family: 'DM Mono', style: 'normal' },
+    { file: 'dm-mono-500.ttf', family: 'DM Mono', style: '500normal' },
+    { file: 'dm-mono-500.ttf', family: 'DM Mono', style: '600normal' }
+  ];
+  var pdfFontCache = Object.create(null);
+  function canBuildVectorPdf() {
+    return !!(typeof window !== 'undefined' && window.jspdf && typeof window.jspdf.jsPDF === 'function' &&
+      window.svg2pdf && typeof window.svg2pdf.svg2pdf === 'function' && typeof DOMParser === 'function');
+  }
+  function bytesToBase64(bytes) {
+    var out = '';
+    for (var i = 0; i < bytes.length; i += 8192) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return btoa(out);
+  }
+  function pdfFontBase64(file) {
+    if (!pdfFontCache[file]) {
+      pdfFontCache[file] = fetch('/fonts/' + file).then(function (res) {
+        if (!res.ok) throw new Error('font ' + res.status);
+        return res.arrayBuffer();
+      }).then(function (buf) {
+        return bytesToBase64(new Uint8Array(buf));
+      });
+      pdfFontCache[file].catch(function () { delete pdfFontCache[file]; });
+    }
+    return pdfFontCache[file];
+  }
+  async function registerPdfFonts(doc) {
+    try {
+      for (var i = 0; i < PDF_FONTS.length; i++) {
+        var f = PDF_FONTS[i];
+        doc.addFileToVFS(f.file, await pdfFontBase64(f.file));
+        doc.addFont(f.file, f.family, f.style);
+      }
+      return true;
+    } catch (e) {
+      // Sin fuentes embebidas se sigue con las base-14 de jsPDF.
+      return false;
+    }
+  }
+  // Los emoji de marcador no son vectorizables como path: se congelan en PNG
+  // a 4× su tamaño de impresión (transparente) para que el PDF no dependa de
+  // la fuente emoji del sistema y se vean igual en macOS, Windows, Linux e iOS.
+  function inlineEmojiImages(svg) {
+    if (svg.indexOf('Emoji') === -1) return svg;
+    var cache = Object.create(null);
+    function emojiDataUrl(emoji, size) {
+      var key = emoji + '@' + size;
+      if (cache[key] !== undefined) return cache[key];
+      try {
+        var px = Math.max(24, Math.ceil(size * 4));
+        var canvas = document.createElement('canvas');
+        canvas.width = px; canvas.height = px;
+        var g = canvas.getContext('2d');
+        if (!g) { cache[key] = ''; return ''; }
+        g.clearRect(0, 0, px, px);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = Math.round(px * 0.84) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        g.fillText(emoji, px / 2, px / 2);
+        cache[key] = canvas.toDataURL('image/png');
+      } catch (e) { cache[key] = ''; }
+      return cache[key];
+    }
+    return svg.replace(/<text\s+([^>]*font-family="[^"]*Emoji[^"]*"[^>]*)>([^<]*)<\/text>/g, function (all, attrs, emoji) {
+      var xm = /(?:^|\s)x="([^"]+)"/.exec(attrs);
+      var ym = /(?:^|\s)y="([^"]+)"/.exec(attrs);
+      var sm = /(?:^|\s)font-size="([^"]+)"/.exec(attrs);
+      var x = xm ? Number(xm[1]) : NaN;
+      var y = ym ? Number(ym[1]) : NaN;
+      var size = sm ? Number(sm[1]) : 22;
+      if (!isFinite(x) || !isFinite(y) || !isFinite(size) || !size) return all;
+      var src = emojiDataUrl(emoji, size);
+      if (!src) return all;
+      var left = (x - size / 2).toFixed(2);
+      var top = (y - size * 0.82).toFixed(2);
+      return '<image x="' + left + '" y="' + top + '" width="' + size.toFixed(2) + '" height="' + size.toFixed(2) +
+        '" preserveAspectRatio="xMidYMid meet" href="' + src + '"/>';
+    });
+  }
+  function slugFilename(ctx) {
+    return slugify(ctx.title) + '-mana-maps.pdf';
+  }
+  async function buildVectorPdf(svg, tpl, ctx, cancelled) {
+    var doc = new window.jspdf.jsPDF({ unit: 'pt', format: [tpl.pw, tpl.ph] });
+    await registerPdfFonts(doc);
+    if (isCancelled(cancelled)) throw abortError();
+    var prepared = inlineEmojiImages(svg);
+    var parsed = new DOMParser().parseFromString(prepared, 'image/svg+xml');
+    var root = parsed && parsed.documentElement;
+    if (!root || root.nodeName.toLowerCase() !== 'svg' || (parsed.getElementsByTagName && parsed.getElementsByTagName('parsererror').length)) {
+      throw generationError('svg', tr('No se pudo preparar el SVG vectorial del PDF.', 'Could not prepare the vector SVG for the PDF.'));
+    }
+    await window.svg2pdf.svg2pdf(root, doc, { x: 0, y: 0, width: tpl.pw, height: tpl.ph });
+    if (isCancelled(cancelled)) throw abortError();
+    var keywords = [ctx.title, ctx.legend && ctx.legend.title, ctx.source].filter(Boolean).join(', ');
+    doc.setProperties({
+      title: ctx.title || 'Maña Maps',
+      subject: ctx.subtitle || '',
+      author: 'Maña Maps',
+      creator: 'Maña Maps',
+      keywords: keywords
+    });
+    var blob;
+    try { blob = doc.output('blob'); } catch (e) {
+      var buf = doc.output('arraybuffer');
+      blob = new Blob([buf], { type: 'application/pdf' });
+    }
+    var filename = slugFilename(ctx);
+    var file = null;
+    try { file = new File([blob], filename, { type: 'application/pdf' }); } catch (e) { file = null; }
+    return { blob: blob, file: file, filename: filename };
+  }
+
   function buildPdf(pages) {
     var enc = new TextEncoder();
     var N = pages.length;
@@ -1896,9 +2028,26 @@
       renderOpts.skipPoints = true;
       renderOpts.onLayout = function (p, rect) { layout = { p: p, rect: rect }; };
     }
+    if (onStatus) onStatus(tr('Preparando la página…', 'Preparing page…'));
     var buildStart = debugTime();
     var svg = buildSvg(ctx, tpl, renderOpts);
     debugPatch({ buildMs: Math.round((debugTime() - buildStart) * 10) / 10, buildBytes: svg.length });
+
+    // Ruta preferente: PDF vectorial. Se descarta en mapas densos (miles de
+    // marcas harían un contenido enorme; su optimización es una tarea aparte)
+    // y, si jsPDF/svg2pdf no están cargados o fallan, cae al raster de siempre.
+    if (!densePoints && canBuildVectorPdf()) {
+      try {
+        var vectorStart = debugTime();
+        var vector = await buildVectorPdf(svg, tpl, ctx, cancelled);
+        debugPatch({ vector: true, vectorMs: Math.round((debugTime() - vectorStart) * 10) / 10 });
+        return vector;
+      } catch (e) {
+        if (isCancelled(cancelled) || (e && e.name === 'AbortError')) throw e;
+        debugPatch({ vector: false, vectorReason: errorReason(e) });
+      }
+    }
+
     if (onStatus) onStatus(tr('Preparando la página…', 'Preparing page…'));
     var factor = scaleFactor || 1;
     var pixelW = Math.max(320, Math.round(tpl.w * tpl.scale * factor));
