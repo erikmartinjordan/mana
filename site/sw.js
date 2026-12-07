@@ -62,7 +62,7 @@ const PRECACHE_URLS = [
   '/js/collab.js?v=1776927826',
   '/js/plans.js?v=1776927826',
   '/js/upsell.js?v=1776927826',
-  '/js/categorize.js?v=1776927826',
+  '/js/categorize.js?v=20261206',
   '/js/shortcuts.js?v=1776927826',
   '/js/tutorial.js?v=1'
 ];

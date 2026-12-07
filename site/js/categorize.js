@@ -28,6 +28,19 @@ let _catState = null;
 // { groupId, field, mode:'categorized'|'graduated', palette, container, source,
 //   uniqueVals, colorMap, fallback, breaks, overrides:Set }
 
+// Los puntos se pintan en la capa GL del vector-renderer (los markers de
+// Leaflet quedan invisibles como anclas). Al cambiar su _manaColor hay que
+// re-sincronizar esa capa o los colores no se ven hasta el siguiente zoom.
+let _catSyncTimer = null;
+function _syncPointColors() {
+  if (typeof window.syncVectorRenderer !== 'function') return;
+  clearTimeout(_catSyncTimer);
+  _catSyncTimer = setTimeout(function () {
+    _catSyncTimer = null;
+    try { window.syncVectorRenderer(); } catch (e) {}
+  }, 30);
+}
+
 // ═══════════════════════════════════════════════════════════════
 // ENTRY POINTS (signatures preserved for context-menu.js)
 // ═══════════════════════════════════════════════════════════════
@@ -136,6 +149,7 @@ function _applyPalette(paletteName) {
   _renderCatLegend(s.groupId, s);
   if (typeof stats === 'function') stats();
   if (typeof saveState === 'function') saveState();
+  _syncPointColors();
 }
 
 function _classColor(value, breaks, ramp) {
@@ -148,7 +162,9 @@ function _classColor(value, breaks, ramp) {
 function _setLayerColor(layer, color) {
   if (layer instanceof L.Marker) {
     layer._manaColor = color;
-    layer.setIcon(makeMarkerIcon(color, layer._manaMarkerType || markerType));
+    layer.setIcon(layer._manaImage && typeof manaImageMarkerIcon === 'function'
+      ? manaImageMarkerIcon(layer._manaImage, color)
+      : makeMarkerIcon(color, layer._manaMarkerType || markerType));
   } else if (layer.setStyle) {
     layer.setStyle({ color: color, fillColor: color });
   }
@@ -284,6 +300,7 @@ function _catSwatchChange(swatch, newColor) {
   };
   _renderCatLegend(s.groupId, s);
   if (typeof saveState === 'function') saveState();
+  _syncPointColors();
 }
 
 function _seqRampFromState() {
@@ -310,6 +327,7 @@ function _catReset() {
   _catGoBack();
   if (typeof stats === 'function') stats();
   if (typeof saveState === 'function') saveState();
+  _syncPointColors();
 }
 
 function _catGoBack() {
@@ -387,6 +405,7 @@ function applyCategorizationToGroup(groupId, field, colorMap, fallbackColor) {
   meta.categorization = { field: field, mode: 'categorized', palette: 'vivid', colorMap: colorMap, fallback: fallbackColor, breaks: [] };
   _renderCatLegend(groupId, meta.categorization);
   if (typeof stats === 'function') stats();
+  _syncPointColors();
 }
 
 // ═══════════════════════════════════════════════════════════════
