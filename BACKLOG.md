@@ -331,11 +331,18 @@
   plantillas para detectar deriva; `pdf-export.css` y `pdf-export.js` enlazan
   la referencia en su cabecera. Suite completa 207/207.
 
-- [ ] **Coherencia de copy, iconos y microinteracciones**. Revisar nombres
+- [x] **Coherencia de copy, iconos y microinteracciones**. Revisar nombres
   («Encuadre», «Región», «Vista actual», «Plantillas»), iconos y transiciones
   para que hablen el mismo idioma que la app; añadir `aria-live` y estados
   vacíos/error con el mismo tono. Criterio: el modal se siente parte del
-  producto y no una pantalla incrustada.
+  producto y no una pantalla incrustada. (07-12) — Glosario único (Plantilla /
+  Encuadre / Todo el mapa / Vista actual / Zona / Limpiar zona, sin «Región» ni
+  «Recorte»), iconos SVG del editor en el chrome (nunca emoji ni el glifo «×»),
+  `#pdfx-frame-hint`, `#pdfx-picker-note` y `#pdfx-status` como regiones vivas,
+  estados vacíos con salida «Usar todo el mapa», tono `is-warning`/`is-error`
+  compartido y entradas suaves anuladas con `prefers-reduced-motion`. Documentado
+  en `docs/pdf-studio-identity.md` §6.1–6.2 y cubierto por
+  `tests/predeploy/pdf-copy-coherence.spec.js` (8/8).
 
 - [ ] **Generar el PDF con geometría y texto vectoriales**. Hoy cada página se
   rasteriza a JPEG y al hacer zoom se ven los píxeles. Migrar a un pipeline que
