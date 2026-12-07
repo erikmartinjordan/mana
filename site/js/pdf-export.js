@@ -1799,7 +1799,13 @@
     return slugify(ctx.title) + '-mana-maps.pdf';
   }
   async function buildVectorPdf(svg, tpl, ctx, cancelled) {
-    var doc = new window.jspdf.jsPDF({ unit: 'pt', format: [tpl.pw, tpl.ph] });
+    // jsPDF serializa las coordenadas del PDF con `floatPrecision` (16 por
+    // defecto). Con ese valor, el MediaBox de A4 sale como
+    // `595.2799999999999727` en lugar de `595.28`: el tamaño interno es
+    // correcto, pero el ruido de coma flotante ensucia el PDF y engorda cada
+    // operador. Dos decimales (0,01 pt) mantienen la geometría y el texto
+    // dentro de una tolerancia invisible y dejan el MediaBox limpio.
+    var doc = new window.jspdf.jsPDF({ unit: 'pt', format: [tpl.pw, tpl.ph], floatPrecision: 2 });
     await registerPdfFonts(doc);
     if (isCancelled(cancelled)) throw abortError();
     var prepared = inlineEmojiImages(svg);
