@@ -1689,17 +1689,22 @@ const ManaLocateControl = L.Control.extend({
     }
     if (typeof map === 'undefined' || !map) return;
     map.invalidateSize();
-    var gl = typeof _getActiveGLMap === 'function' ? _getActiveGLMap() : null;
-    if (gl && typeof gl.resize === 'function') {
-      try { gl.resize(); } catch (e) {}
-      try {
-        var c = map.getCenter();
-        var z = map.getZoom();
-        gl.jumpTo({ center: [c.lng, c.lat], zoom: z });
-        gl.triggerRepaint();
-      } catch (e) {}
+    // El puente maplibre-gl-leaflet redimensiona su canvas con una rutina
+    // pensada para el fin de un zoom, que deja el basemap desplazado respecto a
+    // Leaflet cuando cambia el layout (abrir/cerrar barras, resize). Repetimos
+    // su dimensionado + update para que la capa GL quede alineada al píxel.
+    if (typeof activeBase === 'undefined' || activeBase !== 'globe') {
+      var baseLayer = (typeof activeBase !== 'undefined' && activeBase === 'satellite') ? tileSat : tileMap;
+      if (baseLayer && typeof baseLayer.getMaplibreMap === 'function') {
+        var gl = baseLayer.getMaplibreMap();
+        try { if (typeof baseLayer._resizeContainer === 'function') baseLayer._resizeContainer(); } catch (e) {}
+        try { if (gl && typeof gl.resize === 'function') gl.resize(); } catch (e) {}
+        try { if (typeof baseLayer._update === 'function') baseLayer._update(); } catch (e) {}
+        try { if (gl && typeof gl.triggerRepaint === 'function') gl.triggerRepaint(); } catch (e) {}
+      }
     }
   }
+  window.manaForceMapRepaint = forceMapRepaint;
 
   function getSidebarWidth() {
     var sb = document.getElementById('sidebar');

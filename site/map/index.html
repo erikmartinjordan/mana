@@ -911,7 +911,7 @@ try {
 <script defer src="/js/modal.js?v=1776927826"></script>        <!-- diálogo de nombre -->
 <script defer src="/js/ui-tooltip.js?v=20261202"></script>    <!-- tooltips propios (fila de acciones de capa) -->
 <script defer src="/js/layer-rename.js?v=20261204"></script>  <!-- renombrado inline de capas -->
-<script defer src="/js/map-core.js?v=20261204d"></script>     <!-- mapa, capas, stats -->
+<script defer src="/js/map-core.js?v=20261206"></script>     <!-- mapa, capas, stats -->
 <script defer src="/js/layer-create.js?v=20261204"></script>  <!-- elegir tipo de capa nueva -->
 <script defer src="/js/vector-renderer.js?v=1794304000"></script>          <!-- render vectorial sin drift -->
 <script defer src="/js/stats.js?v=1793953599"></script>      <!-- panel de estadísticas -->
@@ -930,7 +930,7 @@ try {
 <script defer src="/js/gallery.js?v=20261124"></script>      <!-- galería pública -->
 <script defer src="/js/gallery-layers.js?v=20261125"></script> <!-- añadir capas de la galería -->
 <script defer src="/js/ogc-loader.js?v=1776927826"></script>   <!-- cargador OGC -->
-<script defer src="/js/responsive.js?v=1776927826"></script>  <!-- responsive / móvil -->
+<script defer src="/js/responsive.js?v=20261206"></script>  <!-- responsive / móvil -->
 
 <!-- ═══ Firebase y tracking ═══ -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1030,6 +1030,17 @@ document.addEventListener('DOMContentLoaded', function() {
 (function() {
   let activePanel = 'draw';
 
+  // El basemap MapLibre necesita re-sincronizarse tras cambiar el ancho del
+  // mapa (abrir/cerrar el panel); si no, queda desplazado respecto a Leaflet.
+  function repaintAfterLayout() {
+    var run = function () {
+      if (typeof window.manaForceMapRepaint === 'function') window.manaForceMapRepaint();
+      else if (typeof map !== 'undefined' && map.invalidateSize) map.invalidateSize();
+    };
+    requestAnimationFrame(run);
+    setTimeout(run, 120);
+  }
+
   window.togglePanel = function(panel) {
     var fp = document.getElementById('float-panel');
     var icons = document.querySelectorAll('#toolbar .tool-icon[data-panel]');
@@ -1039,7 +1050,7 @@ document.addEventListener('DOMContentLoaded', function() {
       fp.classList.remove('open');
       icons.forEach(function(i) { i.classList.remove('active'); });
       activePanel = null;
-      if (typeof map !== 'undefined') map.invalidateSize();
+      repaintAfterLayout();
       return;
     }
 
@@ -1052,7 +1063,7 @@ document.addEventListener('DOMContentLoaded', function() {
       p.classList.toggle('visible', p.id === 'panel-' + panel);
     });
     fp.classList.add('open');
-    if (typeof map !== 'undefined') map.invalidateSize();
+    repaintAfterLayout();
   };
 
   // Update element count in topbar

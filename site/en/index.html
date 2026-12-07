@@ -817,7 +817,7 @@ try {
 <script src="../js/modal.js"></script>        <!-- diálogo de nombre -->
 <script src="../js/ui-tooltip.js?v=20261202"></script>    <!-- own tooltips (layer action row) -->
 <script src="../js/layer-rename.js?v=20261204"></script>  <!-- inline layer rename -->
-<script src="../js/map-core.js?v=20261204d"></script>     <!-- map, layers, stats -->
+<script src="../js/map-core.js?v=20261206"></script>     <!-- map, layers, stats -->
 <script src="../js/layer-create.js?v=20261204"></script>  <!-- new layer geometry type -->
 <script src="../js/vector-renderer.js?v=1791708010"></script>  <!-- render vectorial sin drift -->
 <script src="../js/stats.js"></script>      <!-- panel de estadísticas -->
@@ -831,7 +831,7 @@ try {
 <script src="../js/persistence.js"></script>  <!-- persistencia y compartir -->
 <script src="../js/gallery-layers.js?v=20261125"></script> <!-- añadir capas de la galería -->
 <script src="../js/ogc-loader.js"></script>   <!-- cargador OGC -->
-<script src="../js/responsive.js"></script>  <!-- responsive / móvil -->
+<script src="../js/responsive.js?v=20261206"></script>  <!-- responsive / móvil -->
 
 <!-- ═══ Firebase y tracking ═══ -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -925,6 +925,17 @@ try {
 (function() {
   let activePanel = 'draw';
 
+  // El basemap MapLibre necesita re-sincronizarse tras cambiar el ancho del
+  // mapa (abrir/cerrar el panel); si no, queda desplazado respecto a Leaflet.
+  function repaintAfterLayout() {
+    var run = function () {
+      if (typeof window.manaForceMapRepaint === 'function') window.manaForceMapRepaint();
+      else if (typeof map !== 'undefined' && map.invalidateSize) map.invalidateSize();
+    };
+    requestAnimationFrame(run);
+    setTimeout(run, 120);
+  }
+
   window.togglePanel = function(panel) {
     var fp = document.getElementById('float-panel');
     var icons = document.querySelectorAll('#toolbar .tool-icon[data-panel]');
@@ -934,7 +945,7 @@ try {
       fp.classList.remove('open');
       icons.forEach(function(i) { i.classList.remove('active'); });
       activePanel = null;
-      if (typeof map !== 'undefined') map.invalidateSize();
+      repaintAfterLayout();
       return;
     }
 
@@ -947,7 +958,7 @@ try {
       p.classList.toggle('visible', p.id === 'panel-' + panel);
     });
     fp.classList.add('open');
-    if (typeof map !== 'undefined') map.invalidateSize();
+    repaintAfterLayout();
   };
 
   // Update element count in topbar

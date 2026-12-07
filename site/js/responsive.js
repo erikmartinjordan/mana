@@ -13,12 +13,20 @@
     return window.innerWidth <= 768;
   }
 
+  // Tras cambiar el tamaño del mapa hay que re-sincronizar también el basemap
+  // MapLibre (el puente con Leaflet se descoloca si solo se llama a
+  // invalidateSize).
+  function repaintMap() {
+    if (typeof window.manaForceMapRepaint === 'function') window.manaForceMapRepaint();
+    else if (typeof map !== 'undefined' && map.invalidateSize) map.invalidateSize();
+  }
+
   function closeAll() {
     sidebar.classList.remove('mobile-open');
     chatPanel.classList.remove('mobile-open');
     backdrop.classList.remove('active');
     document.body.classList.remove('panel-open');
-    setTimeout(function () { map.invalidateSize(); }, 320);
+    setTimeout(repaintMap, 320);
   }
 
   function openSidebar() {
@@ -70,7 +78,7 @@
         sidebar.classList.remove('mobile-open');
         chatPanel.classList.remove('mobile-open');
       }
-      map.invalidateSize();
+      repaintMap();
     }, 150);
   });
 })();
