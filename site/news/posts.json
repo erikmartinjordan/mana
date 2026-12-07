@@ -1,5 +1,34 @@
 [
   {
+    "date": "2026-12-07",
+    "event": "La Oficina de Estadísticas Laborales de EE. UU. publicó el 4-12-2026 el informe de empleo de noviembre: las nóminas no agrícolas cayeron en 6.000 puestos frente a una media de +67.000 en los doce meses previos y un consenso de Dow Jones de +86.000; septiembre y octubre se revisaron a la baja en 78.000 empleos combinados (septiembre de +60.000 a +3.000; octubre de +165.000 a +144.000). La tasa de paro se mantuvo en el 4,0 % (6,9 millones de parados; 4,5 % un año antes), la participación en el 61,8 % y el salario medio por hora subió un 0,2 % mensual y un 3,0 % interanual, hasta 38,10 $. Eurostat publicó el 2-12-2026 el paro de octubre en la eurozona: 6,6 % (6,5 % en septiembre; 6,3 % en octubre de 2025), con 11,632 millones de parados (+47.000 en el mes; +507.000 en el año) y un paro juvenil del 15,7 %; la UE se quedó en el 6,2 %. La Fed decide el 9-12 y el consenso espera +25 pb hasta el 4,00-4,25 % (XTB; Singular Bank vía Bolsamanía); el IPC de noviembre se publica el jueves 10 y el BCE se reúne el 17-12. El mapa de desempleo (OIT, estimaciones modeladas 2025, vía Banco Mundial; 205 países) sitúa a EE. UU. en el 4,2 %, Alemania 3,7 %, Francia 7,5 %, Italia 6,4 %, España 10,4 %, Portugal 6,2 %, Grecia 8,5 %, Irlanda 4,6 %, Japón 2,5 % y Corea del Sur 2,7 %; la brecha Alemania-España es de 6,7 puntos y el paro español equivale a 2,8 veces el alemán.",
+    "type": "news",
+    "format": "comparativa",
+    "topic": "economia",
+    "mapSlug": "unemployment-world",
+    "sourceUrls": [
+      "https://www.bls.gov/news.release/empsit.nr0.htm",
+      "https://ec.europa.eu/eurostat/web/products-euro-indicators/w/3-02122026-ap",
+      "https://www.cnbc.com/2026/12/03/stock-market-today-live-updates.html",
+      "https://www.xtb.com/lat/analisis-y-noticias/analisis-de-mercado/claves-de-la-semana-la-fed-se-prepara-para-subir-tasas-mientras-estados-unidos-vuelve-a-perder-empleos",
+      "https://www.bolsamania.com/noticias/mercados/todas-miradas-washington-llega-turno-fed-datos-inflacion--24376664.html"
+    ],
+    "translations": {
+      "es": {
+        "slug": "paro-eeuu-eurozona-antes-fed",
+        "url": "/news/paro-eeuu-eurozona-antes-fed/",
+        "title": "El paro baja en EE. UU. y sube en la eurozona antes de la Fed",
+        "description": "EE. UU. perdió 6.000 empleos en noviembre y su paro se mantuvo en el 4,0 %; la eurozona subió al 6,6 %. El mapa de desempleo compara 205 países antes de la Fed."
+      },
+      "en": {
+        "slug": "us-euro-area-unemployment-before-fed",
+        "url": "/en/news/us-euro-area-unemployment-before-fed/",
+        "title": "US unemployment falls as the euro area's climbs before the Fed",
+        "description": "The US shed 6,000 jobs in November yet unemployment held at 4.0%; the euro area climbed to 6.6%. The unemployment map compares 205 countries before the Fed."
+      }
+    }
+  },
+  {
     "date": "2026-12-06",
     "event": "Trump firmó el 3-12-2026 la Bipartisan American Affordability and Jobs Act (H.R. 2347), después de que el Senado la aprobara 62-33 el 19-11 y la Cámara 249-176 el 1-12. La ley reescribe los permisos energéticos y convierte en estatuto el «Ratepayer Protection Pledge»: los promotores de centros de datos deben cubrir la generación y las líneas que necesitan, en lugar de repartirlas entre el resto de clientes. Rhodium Group (vía ING, 4-12) estima que aplicar el reparto eleva un 10 % el coste anualizado de un centro típico de 1 GW; la Casa Blanca promete 366 $ de ahorro anual por hogar y Rhodium calcula 50-78 $ menos de recibo en 2040; la FERC y los reguladores estatales tardarán uno o dos años en fijar tarifas, con efecto pleno en 2027-28. El 4-12, Ipsos publicó para BBC Woman's Hour una encuesta a 2.180 adultos británicos (18-23 de noviembre): el 53 % se opondría a un centro de datos en su zona frente al 16 % que lo apoyaría (35 % de rechazo a escala nacional), el 64 % cree que empeoraría el medio ambiente y el 61 % que encarecería la energía. Una encuesta de YouGov para People vs Big Tech (1-12) halla mayorías contra triplicar los centros de datos en Irlanda (68 %), Reino Unido (64 %) y Francia (55 %), con Alemania dividida. Contexto español: el RD 1032/2026 (BOE 21-11, en vigor 22-11) exige a los centros de más de 10 MW un 80 % de renovable con correlación horaria y adicionalidad de 36 meses. La IEA cifra el consumo de los centros de datos en 415 TWh en 2024 (1,5 % de la electricidad mundial; EE. UU. 45 %, China 25 %, Europa 15 %) y sus emisiones indirectas en unos 180 Mt de CO2 (0,5 % de las de combustión). Cálculo propio sobre el mapa de emisiones totales (Global Carbon Project/OWID, 2024, 196 países con dato): 180 Mt superaría a 166 de los 196 países y se situaría entre Argelia (198,2 Mt) y Pakistán (179,8 Mt), por encima de Argentina (171,1) y por debajo de España (220,3); equivale al 0,48 % de las 37.364 Mt del mapa.",
     "type": "news",
