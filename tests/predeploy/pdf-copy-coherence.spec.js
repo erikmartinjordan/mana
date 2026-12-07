@@ -37,7 +37,11 @@ async function bootPdf(page, lang) {
   await page.addStyleTag({ url: '/css/ui-controls.css' });
   await page.addStyleTag({ url: '/css/pdf-export.css' });
   await page.evaluate(({ geo, lang }) => {
-    window.LANG = lang;
+    // i18n.js declara `let LANG` en el ámbito global léxico: asignar
+    // `window.LANG` crea una propiedad que ese binding sombrea y pdf-export.js
+    // seguiría leyendo el idioma anterior. Usamos el mecanismo real de la app.
+    if (typeof window.applyTranslations === 'function') window.applyTranslations(lang);
+    else window.LANG = lang;
     window.getProjectName = () => 'Mapa de prueba';
     window.getEnrichedGeoJSON = () => JSON.parse(JSON.stringify(geo));
   }, { geo: GEO, lang });
