@@ -336,7 +336,7 @@ body .site-navbar__menu::-webkit-details-marker { display: none; }
   padding: 0;
 }
 
-.site-navbar--overlay a.site-navbar__link::after {
+.site-navbar--overlay a.site-navbar__link--desktop::after {
   content: "";
   position: absolute;
   left: 0;
@@ -349,7 +349,7 @@ body .site-navbar__menu::-webkit-details-marker { display: none; }
   transition: transform .45s var(--ease, cubic-bezier(.2, .75, .15, 1));
 }
 
-.site-navbar--overlay a.site-navbar__link:hover::after { transform: scaleX(1); }
+.site-navbar--overlay a.site-navbar__link--desktop:hover::after { transform: scaleX(1); }
 
 .site-navbar--overlay .site-navbar__cta {
   height: 40px;
