@@ -236,6 +236,42 @@ hoja no cambia: su retícula es de impresión.
   generando, qué falló y qué alternativa hay (reintentar, PNG o imprimir), y
   se anuncia con `role="status"`/`aria-live="polite"`.
 
+### 6.1 Glosario del chrome
+
+Un solo nombre por concepto, compartido con el editor y la galería:
+
+| Término | Qué nombra | Dónde aparece |
+| --- | --- | --- |
+| **Plantilla** | Composición y tamaño de la hoja (Dossier, Atlas, Ficha ejecutiva, Cartel, Minimal). | Rótulo `PLANTILLAS` y tarjetas. |
+| **Encuadre** | Control que decide la extensión del mapa: todo, la vista actual o una zona dibujada. | Rótulo `ENCUADRE`. |
+| **Todo el mapa** | Encuadre completo de las features visibles. | Botón del segmentado y pistas. |
+| **Vista actual** | Rectángulo visible del editor o del visor público. | Botón del segmentado y pistas. |
+| **Zona** | Rectángulo que el usuario dibuja en el selector. Nunca se llama «región» ni «recorte». | Botón, selector, pista y pie. |
+| **Limpiar zona** | Acción que descarta el rectángulo dibujado sin salir del selector. | Enlace del pie del selector. |
+
+El inglés usa *template*, *frame*, *whole map*, *current view*, *area* y
+*clear area*. No se introduce un sinónimo nuevo para un término de la tabla.
+
+### 6.2 Iconos y microinteracciones
+
+- Los iconos del chrome son SVG de 24×24, trazo `currentColor` de 2 px,
+  esquinas redondeadas y `aria-hidden="true"`, igual que la barra del editor;
+  se escalan a 12–18 px con `.pdfx-ico`. Nunca se usa un emoji ni un glifo de
+  fuente del sistema.
+- Cada botón con texto puede llevar su icono a la izquierda (descargar,
+  compartir, aplicar, cerrar); el icono no sustituye al texto ni al
+  `aria-label`.
+- Las entradas de la previsualización, el selector y las alternativas de error
+  usan un fundido/desplazamiento de 0,16–0,18 s; el color de pistas y estados
+  también transiciona. Todo se anula con `prefers-reduced-motion: reduce`.
+- `#pdfx-frame-hint` y `#pdfx-picker-note` son regiones vivas
+  (`role="status"`, `aria-live="polite"`, `aria-atomic="true"`), igual que el
+  estado del pie. Un lector de pantalla oye el cambio sin perder el foco.
+- Los estados vacíos explican qué pasa y ofrecen la salida: un encuadre sin
+  elementos muestra la advertencia y el botón «Usar todo el mapa»; un selector
+  sin geometría explica que se cierre y se use el mapa completo. Los errores
+  usan `is-error`; las correcciones y los avisos, `is-warning`.
+
 ## 7. Claro y oscuro
 
 El tema se decide solo por `:root[data-theme="dark"]`. Reglas:

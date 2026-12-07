@@ -57,6 +57,7 @@
   --pdfx-seg-bg:rgba(35,32,23,.06);
   --pdfx-seg-shadow:rgba(35,32,23,.16);
   --pdfx-error:#b4472f;
+  --pdfx-warning:#8a5a12;
   --pdfx-focus:var(--blue,#0ea5e9);
   --pdfx-thumb-title:#2b2b2b;
   --pdfx-thumb-paper:#fbf7ee;
@@ -155,6 +156,7 @@
   --pdfx-seg-bg:rgba(255,255,255,.05);
   --pdfx-seg-shadow:rgba(0,0,0,.45);
   --pdfx-error:#fda4af;
+  --pdfx-warning:#e8b86d;
   --pdfx-focus:var(--blue,#e8b86d);
   --pdfx-thumb-title:#d9d5e1;
   --pdfx-thumb-paper:#171818;
@@ -196,6 +198,13 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 /* ── Cabecera ── (.pdfx-head hereda layout de .mana-modal-head) */
 .pdfx-head{padding:22px 28px 18px}
 .pdfx-logo{width:auto;height:30px;display:block;flex:0 0 auto;margin-top:-2px;filter:var(--pdfx-logo-filter)}
+/* Iconos del chrome: SVG 24×24 con trazo de 2 px, como el resto de la app. */
+.pdfx-ico{width:14px;height:14px;flex:0 0 auto;stroke-width:2;opacity:.82}
+.pdfx-title{display:flex;align-items:center;gap:8px}
+.pdfx-title .pdfx-ico{width:18px;height:18px;color:var(--pdfx-gold);opacity:1}
+.pdfx-close .pdfx-ico{width:15px;height:15px;opacity:1}
+.pdfx-actions .pdfx-ico{width:15px;height:15px}
+.pdfx-picker-actions .pdfx-ico{width:13px;height:13px}
 
 /* ── Cuerpo ── */
 .pdfx-main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.6fr);gap:24px;
@@ -221,6 +230,7 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 
 /* ── Columna lateral ── */
 .pdfx-side{display:flex;flex-direction:column;gap:16px;min-height:0}
+.pdfx-templates-block{display:flex;flex-direction:column;gap:7px;min-height:0;flex:0 0 auto}
 .pdfx-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:auto;padding:2px;flex:0 0 auto}
 /* La tarjeta base (.mana-choice-card) viene de ui-controls.css; aquí solo
    viven la miniatura y la tipografía específicas de las plantillas. */
@@ -249,18 +259,28 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-frame{display:flex;flex-direction:column;gap:7px}
 .pdfx-label,.pdfx-frame > .pdfx-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pdfx-faint)}
 /* .pdfx-seg / .pdfx-seg-btn / .pdfx-check heredan de .mana-seg, .mana-seg-btn
-   y .mana-check (ui-controls.css). */
+   y .mana-check (ui-controls.css). Aquí solo se añade el icono. */
+.pdfx-seg .mana-seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.pdfx-seg .pdfx-ico{width:13px;height:13px;opacity:.68}
+.pdfx-seg .mana-seg-btn:hover .pdfx-ico{opacity:1}
+.pdfx-seg .mana-seg-btn[aria-pressed="true"] .pdfx-ico,
+.pdfx-seg .mana-seg-btn.on .pdfx-ico{color:var(--pdfx-gold);opacity:1}
 .pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px}
 
 /* ── Opciones ── */
 .pdfx-options{display:flex;flex-wrap:wrap;gap:7px 16px;padding:12px 14px;border:1px solid var(--pdfx-line);
   border-radius:var(--pdfx-radius);background:var(--pdfx-control)}
+.pdfx-check-label{display:inline-flex;align-items:center;gap:5px}
+.pdfx-check-label .pdfx-ico{width:13px;height:13px;color:var(--pdfx-faint);opacity:1}
+.mana-check:hover .pdfx-check-label .pdfx-ico{color:var(--pdfx-muted)}
 
 /* ── Pie ── */
 .pdfx-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
   padding:15px 28px;border-top:1px solid var(--pdfx-line);background:var(--pdfx-control)}
-.pdfx-status{font-size:11.5px;font-weight:600;color:var(--pdfx-faint);min-height:16px}
+.pdfx-status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--pdfx-faint);min-height:16px}
+.pdfx-status .pdfx-ico{width:13px;height:13px;opacity:1}
 .pdfx-status.is-error{color:var(--pdfx-error)}
+.pdfx-status.is-warning{color:var(--pdfx-warning)}
 .pdfx-status-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
 .pdfx-fallback{display:flex;flex-wrap:wrap;gap:7px}
 .pdfx-fallback[hidden]{display:none}
@@ -309,7 +329,22 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-picker-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--pdfx-faint)}
 .pdfx-picker-foot .pdfx-link{font:inherit;font-size:11px;font-weight:700;color:var(--pdfx-gold);
   background:none;border:0;cursor:pointer;padding:0}
-.pdfx-picker-empty{display:grid;place-items:center;height:100%;font-size:12px;color:var(--pdfx-faint)}
+
+/* ── Microinteracciones ──
+   Entradas suaves y coherentes con los modales de la app: el papel aparece,
+   el selector sube 4 px y el pie cambia de color sin saltos. Todo se anula con
+   `prefers-reduced-motion`. */
+.pdfx-preview img{animation:pdfx-paper-in .18s ease-out}
+.pdfx-picker{animation:pdfx-rise .18s ease-out}
+.pdfx-fallback{animation:pdfx-rise .16s ease-out}
+.pdfx-hint,.pdfx-status{transition:color .18s ease,opacity .18s ease}
+.pdfx-ico{transition:opacity .16s ease,color .16s ease}
+@keyframes pdfx-paper-in{from{opacity:.35}to{opacity:1}}
+@keyframes pdfx-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pdfx-picker-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  height:100%;padding:20px;text-align:center;font-size:12px;line-height:1.45;color:var(--pdfx-faint)}
+.pdfx-picker-empty .pdfx-ico{width:22px;height:22px;color:var(--pdfx-gold);opacity:1}
+.pdfx-picker-empty b{font-size:13px;font-weight:800;color:var(--pdfx-muted)}
 
 @media (max-width:860px){
   .pdfx-dialog{max-height:calc(100dvh - 24px)}
@@ -317,6 +352,7 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
   .pdfx-main{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden;padding:16px}
   .pdfx-preview-wrap{order:-1;flex:0 0 34vh;min-height:180px;max-height:40vh;padding:16px}
   .pdfx-side{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;gap:12px}
+  .pdfx-templates-block{flex:0 0 auto}
   .pdfx-templates{display:flex;flex:0 0 auto;overflow-x:auto;overflow-y:hidden;gap:8px;padding:2px 2px 6px;scrollbar-width:thin}
   .pdfx-card{flex:0 0 78px;padding:6px;gap:4px}
   .pdfx-card b{font-size:10.5px;line-height:1.15;padding-right:8px;margin-top:auto}
@@ -342,4 +378,10 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
   .pdfx-picker-head{flex-direction:column}
   .pdfx-picker-actions{width:100%}
   .pdfx-picker-actions .mana-btn{flex:1}
+  .pdfx-seg .mana-seg-btn{gap:4px;padding:7px 2px}
+  .pdfx-seg .pdfx-ico{width:12px;height:12px}
+}
+@media (prefers-reduced-motion: reduce){
+  .pdfx-preview img,.pdfx-picker,.pdfx-fallback{animation:none!important}
+  .pdfx-hint,.pdfx-status,.pdfx-ico{transition:none!important}
 }
