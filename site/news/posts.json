@@ -1,5 +1,33 @@
 [
   {
+    "date": "2026-12-08",
+    "event": "El Consejo de Política Nuclear francés se reúne el 8-12-2026 en el Elíseo para lanzar el programa de seis reactores EPR2 (9.990 MW según el expediente de la Comisión Europea) y desvelar los emplazamientos de ocho reactores adicionales anunciados por Emmanuel Macron el 2-12-2026, con lo que el programa pasa de seis a catorce unidades. Los seis primeros van en tres parejas a Penly (Sena Marítimo), Gravelines (Norte) y Bugey (Ain), con entrada en servicio entre 2038 y 2043 a razón de un reactor al año. EDF debe aprobar la decisión final de inversión antes del 15-12-2026; el Estado cubre hasta el 60 % del coste con un préstamo bonificado de 72.800 millones de euros a condiciones de 2020 (unos 100.000 millones en euros corrientes con financiación) y un precio garantizado máximo de 100 euros/MWh. La Comisión Europea abrió en marzo una investigación sobre las ayudas y envió el 7-12-2026 una «carta de confort»; la decisión formal no se espera hasta 2027. Macron vinculó el programa a la carrera por la IA («claramente uno de los cuellos de botella») y la nuclear aportó el 68 % de la electricidad francesa en 2025. El mapa de reactores (IAEA PRIS, consulta de octubre de 2026) suma 170 centrales, 417 reactores y 379.611 MW; Francia figura con 18 centrales, 57 reactores y 63.000 MW (16,6 % de la potencia mundial y 13,7 % de las unidades), solo por detrás de EE. UU. (96.952 MW en 94 reactores) y por delante de China en potencia (58.721 MW en 60 unidades). Cálculo propio: cada EPR2 ronda 1.665 MW, luego ocho unidades añaden 13.320 MW (+21 % sobre 63.000) y catorce, 23.310 MW, dejarían 86.310 MW (+37 %).",
+    "type": "news",
+    "format": "explicador",
+    "topic": "tech",
+    "mapSlug": "nuclear-reactors-world",
+    "sourceUrls": [
+      "https://www.france24.com/fr/info-en-continu/20261208-macron-va-donner-le-coup-d-envoi-du-nouveau-programme-nucl%C3%A9aire-en-france",
+      "https://www.connaissancedesenergies.org/afp/nouveau-nucleaire-edf-proche-dobtenir-un-accord-de-bruxelles-261207",
+      "https://www.france24.com/es/minuto-a-minuto/20261202-macron-anunciar%C3%A1-pr%C3%B3ximamente-ocho-nuevos-reactores-nucleares",
+      "https://pris.iaea.org/PRIS/home.aspx"
+    ],
+    "translations": {
+      "es": {
+        "slug": "francia-ocho-reactores-ia-red-electrica",
+        "url": "/news/francia-ocho-reactores-ia-red-electrica/",
+        "title": "Francia añade ocho reactores: la IA se juega en la red eléctrica",
+        "description": "Francia amplía su programa de seis a catorce reactores EPR2 y el mapa de reactores operativos la sitúa segunda del mundo, con 63.000 MW y 57 unidades."
+      },
+      "en": {
+        "slug": "france-eight-reactors-ai-grid",
+        "url": "/en/news/france-eight-reactors-ai-grid/",
+        "title": "France adds eight reactors: the AI race runs through the grid",
+        "description": "France expands its EPR2 programme from six to fourteen reactors, and the operating-reactor map ranks it second in the world, with 63,000 MW and 57 units."
+      }
+    }
+  },
+  {
     "date": "2026-12-07",
     "event": "La Oficina de Estadísticas Laborales de EE. UU. publicó el 4-12-2026 el informe de empleo de noviembre: las nóminas no agrícolas cayeron en 6.000 puestos frente a una media de +67.000 en los doce meses previos y un consenso de Dow Jones de +86.000; septiembre y octubre se revisaron a la baja en 78.000 empleos combinados (septiembre de +60.000 a +3.000; octubre de +165.000 a +144.000). La tasa de paro se mantuvo en el 4,0 % (6,9 millones de parados; 4,5 % un año antes), la participación en el 61,8 % y el salario medio por hora subió un 0,2 % mensual y un 3,0 % interanual, hasta 38,10 $. Eurostat publicó el 2-12-2026 el paro de octubre en la eurozona: 6,6 % (6,5 % en septiembre; 6,3 % en octubre de 2025), con 11,632 millones de parados (+47.000 en el mes; +507.000 en el año) y un paro juvenil del 15,7 %; la UE se quedó en el 6,2 %. La Fed decide el 9-12 y el consenso espera +25 pb hasta el 4,00-4,25 % (XTB; Singular Bank vía Bolsamanía); el IPC de noviembre se publica el jueves 10 y el BCE se reúne el 17-12. El mapa de desempleo (OIT, estimaciones modeladas 2025, vía Banco Mundial; 205 países) sitúa a EE. UU. en el 4,2 %, Alemania 3,7 %, Francia 7,5 %, Italia 6,4 %, España 10,4 %, Portugal 6,2 %, Grecia 8,5 %, Irlanda 4,6 %, Japón 2,5 % y Corea del Sur 2,7 %; la brecha Alemania-España es de 6,7 puntos y el paro español equivale a 2,8 veces el alemán.",
     "type": "news",
