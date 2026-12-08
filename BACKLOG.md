@@ -362,10 +362,15 @@
   el raster equivalente (82 KB frente a 87 KB en la hoja de prueba). Documentado
   en `docs/pdf-studio-identity.md` §5. Suite completa 219/219.
 
-- [ ] **Fuentes y tildes**. Embeber DM Sans/DM Mono (o usar una fuente estándar
+- [x] **Fuentes y tildes**. Embeber DM Sans/DM Mono (o usar una fuente estándar
   con soporte Latin-1) y verificar acentos, ñ, «·», «—» y comillas en todas las
   plantillas; evitar que el PDF dependa de fuentes instaladas en el sistema.
   Criterio: mismo texto en macOS, Windows, Linux e iOS sin caracteres corruptos.
+  (08-12) — El PDF vectorial embebe DM Sans/DM Mono desde `site/fonts` (solo las
+  variantes usadas) y `tests/predeploy/pdf-fonts.spec.js` comprueba en las cinco
+  plantillas que el ToUnicode de las fuentes incrustadas contiene á é í ó ú ñ ·
+  — « » ‘ ’ “ ”, que hay `FontFile2` y que los metadatos conservan las tildes.
+  Suite completa 224/224.
 
 - [ ] **Optimización de geometría para vectores**. Un mapa de 205 polígonos o
   10.000 puntos puede generar un PDF enorme. Simplificar por escala de página
