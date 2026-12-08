@@ -616,6 +616,184 @@
     return '';
   }
 
+  // ── Optimización de geometría para la hoja ──
+  // La plantilla se compone en puntos PDF (1 unidad = 1 pt). Antes de escribir
+  // los paths se simplifica la geometría ya proyectada con Douglas-Peucker:
+  // la tolerancia va ligada al tamaño impreso de la página (una fracción de
+  // punto, invisible en papel y al ampliar al 800 %), no al número de vértices
+  // de origen. Así un mapa de 205 polígonos detallados deja de arrastrar
+  // decenas de miles de vértices al PDF sin perder topología.
+  var GEOMETRY_TINY_RING_AREA = 0.35; // pt²
+  // Presupuesto de puntos anónimos por hoja vectorial. Por encima de 3.000 el
+  // mapa ya se rasteriza sobre canvas (que soporta decenas de miles), pero un
+  // mapa de 2.000–2.999 puntos todavía pasa por SVG: se muestrean para que el
+  // PDF no acumule un subtrazado por marca.
+  var GEOMETRY_MAX_POINTS = 2500;
+  var lastGeometryStats = null;
+
+  function pageTolerance(rect) {
+    var side = Math.max(rect.w || 0, rect.h || 0);
+    return Math.max(0.12, Math.min(0.45, side / 2400));
+  }
+
+  // Douglas-Peucker iterativo sobre puntos ya proyectados ([x,y]).
+  function simplifyScreen(points, tolerance) {
+    var n = points.length;
+    if (n <= 4 || !(tolerance > 0)) return points;
+    var keep = new Uint8Array(n);
+    keep[0] = 1;
+    keep[n - 1] = 1;
+    var stack = [[0, n - 1]];
+    var tol2 = tolerance * tolerance;
+    while (stack.length) {
+      var seg = stack.pop();
+      var a = seg[0], b = seg[1];
+      if (b - a < 2) continue;
+      var ax = points[a][0], ay = points[a][1];
+      var dx = points[b][0] - ax, dy = points[b][1] - ay;
+      var len2 = dx * dx + dy * dy;
+      var best = -1, bestD = tol2;
+      for (var i = a + 1; i < b; i++) {
+        var px = points[i][0] - ax, py = points[i][1] - ay;
+        var d;
+        if (len2 === 0) {
+          d = px * px + py * py;
+        } else {
+          var t = (px * dx + py * dy) / len2;
+          t = t < 0 ? 0 : (t > 1 ? 1 : t);
+          var qx = px - t * dx, qy = py - t * dy;
+          d = qx * qx + qy * qy;
+        }
+        if (d > bestD) { bestD = d; best = i; }
+      }
+      if (best >= 0) {
+        keep[best] = 1;
+        stack.push([a, best], [best, b]);
+      }
+    }
+    var out = [];
+    for (var j = 0; j < n; j++) if (keep[j]) out.push(points[j]);
+    return out;
+  }
+
+  function screenRingArea(points) {
+    var a = 0;
+    for (var i = 0, j = points.length - 1; i < points.length; j = i++) {
+      a += points[j][0] * points[i][1] - points[i][0] * points[j][1];
+    }
+    return a / 2;
+  }
+
+  // Proyecta un anillo y colapsa vértices consecutivos que caen en el mismo
+  // píxel de la hoja antes de simplificar.
+  function projectRing(ring, p, isRing) {
+    var out = [];
+    for (var i = 0; i < (ring || []).length; i++) {
+      var c = ring[i];
+      if (!c || typeof c[0] !== 'number' || typeof c[1] !== 'number') continue;
+      var x = p.tx(c[0]), y = p.ty(mercY(c[1]));
+      if (!isFinite(x) || !isFinite(y)) continue;
+      var prev = out[out.length - 1];
+      if (prev && Math.abs(prev[0] - x) < 0.05 && Math.abs(prev[1] - y) < 0.05) continue;
+      out.push([x, y]);
+    }
+    if (isRing && out.length > 1) {
+      var first = out[0], last = out[out.length - 1];
+      if (Math.abs(first[0] - last[0]) < 0.05 && Math.abs(first[1] - last[1]) < 0.05) out.pop();
+    }
+    return out;
+  }
+
+  // Anillos proyectados, simplificados y sin islas sub-píxel. Conserva la
+  // topología de multipolígonos: cada parte mantiene su anillo mayor aunque
+  // sea diminuto y los agujeros solo desaparecen si no se ven.
+  function optimizedRings(geometry, p, tolerance, stats) {
+    var polys = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+    var rings = [];
+    (polys || []).forEach(function (poly, pi) {
+      (poly || []).forEach(function (ring, ri) {
+        var pts = projectRing(ring, p, true);
+        if (pts.length < 3) return;
+        stats.ringPointsIn += pts.length;
+        var area = Math.abs(screenRingArea(pts));
+        var simple = pts.length > 6 ? simplifyScreen(pts, tolerance) : pts;
+        if (simple.length < 3) return;
+        stats.ringPointsOut += simple.length;
+        rings.push({ poly: pi, hole: ri > 0, area: area, pts: simple });
+      });
+    });
+    var bestExterior = {};
+    rings.forEach(function (r) {
+      if (r.hole) return;
+      if (!bestExterior[r.poly] || r.area > bestExterior[r.poly]) bestExterior[r.poly] = r.area;
+    });
+    return rings.filter(function (r) {
+      if (r.area >= GEOMETRY_TINY_RING_AREA) return true;
+      if (!r.hole && r.area >= bestExterior[r.poly]) return true;
+      stats.ringsDropped++;
+      return false;
+    });
+  }
+
+  function ringsToPath(rings) {
+    var d = '';
+    rings.forEach(function (r) {
+      var pts = r.pts, ring = '';
+      for (var i = 0; i < pts.length; i++) {
+        ring += (ring ? 'L' : 'M') + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+      }
+      if (ring) d += ring + 'Z';
+    });
+    return d;
+  }
+
+  function dedupeShapes(pieces, idPrefix, attrs) {
+    var counts = Object.create(null);
+    pieces.forEach(function (e) { counts[e.d] = (counts[e.d] || 0) + 1; });
+    var ids = Object.create(null), defs = '', body = '', seq = 0, reused = 0;
+    pieces.forEach(function (e) {
+      var id = ids[e.d];
+      if (counts[e.d] > 1) {
+        if (!id) {
+          id = idPrefix + '-' + (seq++);
+          ids[e.d] = id;
+          defs += '<path id="' + id + '" d="' + e.d + '"/>';
+        } else {
+          reused++;
+        }
+        body += '<use href="#' + id + '"' + attrs(e) + '/>';
+      } else {
+        body += '<path d="' + e.d + '"' + attrs(e) + '/>';
+      }
+    });
+    return { defs: defs, body: body, reused: reused };
+  }
+
+  function dedupeLines(pieces, idPrefix) {
+    var counts = Object.create(null);
+    pieces.forEach(function (e) { counts[e.d] = (counts[e.d] || 0) + 1; });
+    var ids = Object.create(null), defs = '', body = '', seq = 0, reused = 0;
+    var common = ' fill="none" stroke-linecap="round" stroke-linejoin="round"';
+    pieces.forEach(function (e) {
+      var halo = common + ' stroke="#ffffff" stroke-opacity="0.85" stroke-width="4"';
+      var stroke = common + ' stroke="' + e.fill + '" stroke-width="2"';
+      var id = ids[e.d];
+      if (counts[e.d] > 1) {
+        if (!id) {
+          id = idPrefix + '-' + (seq++);
+          ids[e.d] = id;
+          defs += '<path id="' + id + '" d="' + e.d + '"/>';
+        } else {
+          reused++;
+        }
+        body += '<use href="#' + id + '"' + halo + '/><use href="#' + id + '"' + stroke + '/>';
+      } else {
+        body += '<path d="' + e.d + '"' + halo + '/><path d="' + e.d + '"' + stroke + '/>';
+      }
+    });
+    return { defs: defs, body: body, reused: reused };
+  }
+
   function renderMap(geo, rect, opts) {
     opts = opts || {};
     var b = validBounds(opts.viewBounds) ? opts.viewBounds : fitBounds(bounds(geo));
@@ -652,30 +830,54 @@
       out += '<path d="' + window.WORLD_LAND_PATH + '" fill="#efe9df" transform="' + landTransform(p) + '"/>';
     }
 
-    var polys = '', lines = '', points = '', pointDefs = '', pointSeq = 0;
+    var tolerance = opts.tolerance == null ? pageTolerance(rect) : opts.tolerance;
+    var stats = {
+      tolerance: Math.round(tolerance * 100) / 100,
+      rings: 0, ringsDropped: 0,
+      ringPointsIn: 0, ringPointsOut: 0,
+      pointsIn: 0, pointsOut: 0, pointsLimited: false,
+      pathsReused: 0
+    };
+    lastGeometryStats = stats;
+
+    // Presupuesto de puntos por página para la ruta vectorial. Los emoji
+    // siempre se conservan (son el marcador con significado); los puntos
+    // anónimos se muestrean de forma uniforme si exceden el límite.
+    var plainPointTotal = 0;
+    if (!opts.skipPoints) {
+      (geo.features || []).forEach(function (f) {
+        var pr = f.properties || {};
+        if (pr._manaGroupHidden) return;
+        var g = f.geometry;
+        if (!g || (g.type !== 'Point' && g.type !== 'MultiPoint')) return;
+        if (markerEmoji(pr)) return;
+        plainPointTotal += g.type === 'Point' ? 1 : (g.coordinates || []).length;
+      });
+    }
+    var maxPoints = Number(opts.maxPoints) || GEOMETRY_MAX_POINTS;
+    var pointStride = plainPointTotal > maxPoints ? Math.ceil(plainPointTotal / maxPoints) : 1;
+    stats.pointsLimited = pointStride > 1;
+    var plainPointIndex = 0;
+
+    var polyPieces = [], linePieces = [], points = '', pointDefs = '', pointSeq = 0;
     (geo.features || []).forEach(function (f) {
       var pr = f.properties || {};
       if (pr._manaGroupHidden) return;
       var g = f.geometry; if (!g) return;
       var col = featureColor(f);
       if (g.type === 'Polygon' || g.type === 'MultiPolygon') {
-        var d = '';
-        forEachRing(g, function (r) {
-          var ring = '';
-          for (var i = 0; i < r.length; i++) {
-            ring += (ring ? 'L' : 'M') + p.tx(r[i][0]).toFixed(1) + ' ' + p.ty(mercY(r[i][1])).toFixed(1);
-          }
-          if (ring) d += ring + 'Z';
-        });
-        if (d) polys += '<path d="' + d + '" fill="' + col + '" fill-opacity="' + featureOpacity(f).toFixed(2) + '" fill-rule="evenodd" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round"/>';
+        var rings = optimizedRings(g, p, tolerance, stats);
+        stats.rings += rings.length;
+        var d = ringsToPath(rings);
+        if (d) polyPieces.push({ d: d, fill: col, opacity: featureOpacity(f).toFixed(2) });
       } else if (g.type === 'LineString' || g.type === 'MultiLineString') {
         forEachRing(g, function (l) {
+          var pts = projectRing(l, p);
+          if (pts.length > 4) pts = simplifyScreen(pts, tolerance);
+          if (pts.length < 2) return;
           var dd = '';
-          for (var i = 0; i < l.length; i++) dd += (dd ? 'L' : 'M') + p.tx(l[i][0]).toFixed(1) + ' ' + p.ty(mercY(l[i][1])).toFixed(1);
-          if (dd) {
-            lines += '<path d="' + dd + '" fill="none" stroke="#ffffff" stroke-opacity="0.85" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
-            lines += '<path d="' + dd + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
-          }
+          for (var i = 0; i < pts.length; i++) dd += (dd ? 'L' : 'M') + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
+          if (dd) linePieces.push({ d: dd, fill: col });
         });
       } else if (g.type === 'Point' || g.type === 'MultiPoint') {
         // Los puntos normales de un mapa denso se rasterizan fuera del SVG.
@@ -687,7 +889,7 @@
         // agrupan en un único `<path>` por capa con un subtrazado circular por
         // marca: mismo aspecto, una fracción de los nodos y del texto.
         var dots = '', emojis = '';
-        var emoji = null;
+        var emoji = markerEmoji(pr);
         pts.forEach(function (c) {
           if (typeof c[0] !== 'number' || typeof c[1] !== 'number') return;
           var x = p.tx(c[0]), y = p.ty(mercY(c[1]));
@@ -695,15 +897,18 @@
           // ocultaría igual, pero cuestan memoria y tiempo de rasterizado.
           if (!isFinite(x) || !isFinite(y)) return;
           if (x < rect.x - 8 || x > rect.x + rect.w + 8 || y < rect.y - 8 || y > rect.y + rect.h + 8) return;
-          if (emoji === null) emoji = markerEmoji(pr);
+          stats.pointsIn++;
           if (emoji) {
             var sz = Number(pr._manaEmojiSize) || 22;
             sz = Math.max(12, Math.min(34, sz * 0.42));
             emojis += '<text x="' + x.toFixed(1) + '" y="' + (y + sz * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + sz.toFixed(1) + '" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,' + FONT + '">' + emoji + '</text>';
+            stats.pointsOut++;
           } else {
+            if (pointStride > 1 && (plainPointIndex++ % pointStride !== 0)) return;
             // Un subtrazado de longitud cero con extremo redondo pinta el
             // mismo punto que un `<circle>` con una décima parte del texto.
             dots += 'M' + Math.round(x) + ' ' + Math.round(y) + 'h0';
+            stats.pointsOut++;
           }
         });
         if (dots) {
@@ -718,7 +923,19 @@
         points += emojis;
       }
     });
-    out += '<g>' + polys + lines + (pointDefs ? '<defs>' + pointDefs + '</defs>' : '') + points + '</g>';
+
+    // Paths repetidos (geometrías compartidas entre features) se declaran una
+    // vez en `<defs>` y se referencian con `<use>`: el PDF no repite el mismo
+    // contorno ni duplica el trabajo de svg2pdf.
+    var polyShapes = dedupeShapes(polyPieces, clipId + '-poly', function (e) {
+      return ' fill="' + e.fill + '" fill-opacity="' + e.opacity + '" fill-rule="evenodd" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round"';
+    });
+    stats.pathsReused += polyShapes.reused;
+    // Cada línea lleva un halo blanco debajo del trazo de color; el path se
+    // declara una vez y se reutiliza con dos `<use>` cuando se repite.
+    var lineShapes = dedupeLines(linePieces, clipId + '-line');
+    stats.pathsReused += lineShapes.reused;
+    out += '<g>' + (polyShapes.defs ? '<defs>' + polyShapes.defs + '</defs>' : '') + polyShapes.body + lineShapes.body + (pointDefs ? '<defs>' + pointDefs + '</defs>' : '') + points + '</g>';
     if (opts.labels) out += renderLabels(geo, p, rect, opts);
     out += '</g>';
     if (opts.border) out += '<rect x="' + rect.x + '" y="' + rect.y + '" width="' + rect.w + '" height="' + rect.h + '" rx="' + (opts.radius || 0) + '" fill="none" stroke="' + LINE + '"/>';
@@ -2073,7 +2290,7 @@
     if (onStatus) onStatus(tr('Preparando la página…', 'Preparing page…'));
     var buildStart = debugTime();
     var svg = buildSvg(ctx, tpl, renderOpts);
-    debugPatch({ buildMs: Math.round((debugTime() - buildStart) * 10) / 10, buildBytes: svg.length });
+    debugPatch({ buildMs: Math.round((debugTime() - buildStart) * 10) / 10, buildBytes: svg.length, geometry: lastGeometryStats });
 
     // Ruta preferente: PDF vectorial. Se descarta en mapas densos (miles de
     // marcas harían un contenido enorme; su optimización es una tarea aparte)

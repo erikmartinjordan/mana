@@ -372,12 +372,25 @@
   — « » ‘ ’ “ ”, que hay `FontFile2` y que los metadatos conservan las tildes.
   Suite completa 224/224.
 
-- [ ] **Optimización de geometría para vectores**. Un mapa de 205 polígonos o
+- [x] **Optimización de geometría para vectores**. Un mapa de 205 polígonos o
   10.000 puntos puede generar un PDF enorme. Simplificar por escala de página
   (Douglas-Peucker con tolerancia ligada al tamaño impreso), eliminar anillos
   diminutos, deduplicar paths y limitar puntos/labels por página sin perder
   topología. Criterio: PDF <10 MB por página en los mapas más densos y tiempo de
-  generación aceptable.
+  generación aceptable. (08-12) — `renderMap` proyecta a puntos de la hoja y
+  simplifica cada anillo/línea con Douglas-Peucker iterativo antes de escribir
+  el path; la tolerancia (0,12–0,45 pt) depende del tamaño impreso de la
+  plantilla y es invisible al imprimir o ampliar. Los anillos con área < 0,35 pt²
+  se descartan (salvo el mayor de cada parte de un multipolígono), los paths
+  repetidos se declaran una vez en `<defs>` y se referencian con `<use>`
+  conservando su relleno, y los puntos anónimos se muestrean a 2.500 por hoja
+  cuando el mapa aún va por la ruta vectorial (por encima de 3.000 ya se pintan
+  sobre canvas). Las etiquetas ya conservan su tope por plantilla (60–80) y su
+  anti-colisión. `ManaPdfExport._debug.last.geometry` expone tolerancia,
+  vértices de entrada/salida, anillos descartados y paths reutilizados.
+  `tests/predeploy/pdf-geometry.spec.js` cubre simplificación, islas sub-píxel,
+  deduplicado con ambos colores en el PDF, límite de puntos y el respaldo
+  raster. Suite completa 227/227.
 
 - [ ] **Raster de respaldo de alta calidad**. Si algún efecto no se puede
   vectorizar (sombras, texturas, emoji), usar PNG/300 DPI en lugar de JPEG para
