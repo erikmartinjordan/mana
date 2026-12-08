@@ -1742,10 +1742,46 @@
     }
     return pdfFontCache[file];
   }
-  async function registerPdfFonts(doc) {
+  // Solo se embeben las variantes que la hoja usa de verdad: cada TTF añade
+  // ~10 KB al PDF y una plantilla sencilla no necesita las ocho. Se recorre el
+  // SVG ya compuesto (con los pesos de los `<tspan>`, que heredan la familia
+  // del `<text>` contenedor) y se descartan las variantes sin texto.
+  function usedPdfFonts(svg) {
+    var used = Object.create(null);
+    used['DM Sans|normal'] = true; // peso 400 por defecto
+    var textRe = /<text\b([^>]*)>([\s\S]*?)<\/text>/g;
+    var m;
+    while ((m = textRe.exec(svg))) {
+      var attrs = m[1];
+      var body = m[2];
+      var famMatch = /font-family="([^"]*)"/.exec(attrs);
+      var family = famMatch && /DM Mono/i.test(famMatch[1]) ? 'DM Mono' : 'DM Sans';
+      var weights = [];
+      var selfWeight = /font-weight="(\d+)"/.exec(attrs);
+      if (selfWeight) weights.push(selfWeight[1]);
+      var spanRe = /<tspan\b([^>]*)>/g;
+      var span;
+      while ((span = spanRe.exec(body))) {
+        var w = /font-weight="(\d+)"/.exec(span[1]);
+        if (w) weights.push(w[1]);
+      }
+      if (!selfWeight && !weights.length) weights.push('400');
+      for (var i = 0; i < weights.length; i++) {
+        used[family + '|' + weights[i]] = true;
+      }
+    }
+    return PDF_FONTS.filter(function (f) {
+      var weight = f.style === 'normal' ? '400'
+        : f.style === 'bold' ? '700'
+          : f.style.replace('normal', '');
+      return used[f.family + '|' + weight] === true;
+    });
+  }
+  async function registerPdfFonts(doc, svg) {
+    var fonts = svg ? usedPdfFonts(svg) : PDF_FONTS;
     try {
-      for (var i = 0; i < PDF_FONTS.length; i++) {
-        var f = PDF_FONTS[i];
+      for (var i = 0; i < fonts.length; i++) {
+        var f = fonts[i];
         doc.addFileToVFS(f.file, await pdfFontBase64(f.file));
         doc.addFont(f.file, f.family, f.style);
       }
@@ -1806,9 +1842,9 @@
     // operador. Dos decimales (0,01 pt) mantienen la geometría y el texto
     // dentro de una tolerancia invisible y dejan el MediaBox limpio.
     var doc = new window.jspdf.jsPDF({ unit: 'pt', format: [tpl.pw, tpl.ph], floatPrecision: 2 });
-    await registerPdfFonts(doc);
-    if (isCancelled(cancelled)) throw abortError();
     var prepared = inlineEmojiImages(svg);
+    await registerPdfFonts(doc, prepared);
+    if (isCancelled(cancelled)) throw abortError();
     var parsed = new DOMParser().parseFromString(prepared, 'image/svg+xml');
     var root = parsed && parsed.documentElement;
     if (!root || root.nodeName.toLowerCase() !== 'svg' || (parsed.getElementsByTagName && parsed.getElementsByTagName('parsererror').length)) {

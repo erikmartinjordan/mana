@@ -168,8 +168,14 @@ fuente y `maña.com`.
 
 ## 5. Retícula, márgenes y formatos
 
-La hoja se diseña en píxeles CSS a 1x y se rasteriza a 2x (2.2x el cartel)
-antes de montar el PDF. Formatos y medidas:
+La hoja se diseña en píxeles CSS a 1x. La descarga usa un pipeline **vectorial**
+(jsPDF + svg2pdf): el mapa viaja como paths, las tarjetas como rectángulos y el
+texto como texto real con DM Sans/DM Mono embebidas (solo las variantes que la
+hoja usa). Así el PDF es seleccionable/buscable y sigue nítido al ampliar. Los
+emoji de marcador se congelan en PNG a 4× su tamaño de impresión para no
+depender de la fuente emoji del sistema. El raster JPEG a 2x (2.2x el cartel)
+queda como respaldo cuando los recursos no están disponibles o el mapa es muy
+denso. Formatos y medidas:
 
 | Plantilla | Lienzo | PDF | Margen | Sangrado / estructura |
 | --- | --- | --- | --- | --- |

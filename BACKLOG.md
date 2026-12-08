@@ -344,7 +344,7 @@
   en `docs/pdf-studio-identity.md` §6.1–6.2 y cubierto por
   `tests/predeploy/pdf-copy-coherence.spec.js` (8/8).
 
-- [ ] **Generar el PDF con geometría y texto vectoriales**. Hoy cada página se
+- [x] **Generar el PDF con geometría y texto vectoriales**. Hoy cada página se
   rasteriza a JPEG y al hacer zoom se ven los píxeles. Migrar a un pipeline que
   escriba primitivas PDF (paths para polígonos/líneas, rectángulos para tarjetas
   y leyendas, texto con fuentes embebidas) o usar `svg2pdf`/jsPDF con soporte de
@@ -352,7 +352,15 @@
   del catálogo `js/markers.js` o a imágenes de alta resolución, no depender de
   la fuente del sistema. Criterio: al 800 % el mapa, las etiquetas, las guías y
   la tabla se ven nítidos; el texto es seleccionable/buscable y el PDF pesa
-  menos que el raster equivalente.
+  menos que el raster equivalente. (08-12) — `site/js/pdf-export.js` compone la
+  hoja en SVG y la convierte con jsPDF + svg2pdf (paths, gradientes y texto
+  real); embebe DM Sans/DM Mono desde `site/fonts` y solo las variantes que la
+  hoja usa, congela los emoji en PNG a 4× y conserva el raster JPEG como
+  respaldo para mapas densos o si las librerías no cargan.
+  `tests/predeploy/pdf-vector.spec.js` verifica PDF sin `DCTDecode`, fuentes
+  embebidas, texto extraíble, emoji como imagen y que el vector pesa menos que
+  el raster equivalente (82 KB frente a 87 KB en la hoja de prueba). Documentado
+  en `docs/pdf-studio-identity.md` §5. Suite completa 219/219.
 
 - [ ] **Fuentes y tildes**. Embeber DM Sans/DM Mono (o usar una fuente estándar
   con soporte Latin-1) y verificar acentos, ñ, «·», «—» y comillas en todas las

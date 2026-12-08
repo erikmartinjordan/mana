@@ -61,7 +61,8 @@ const POINT_GEO = {
   ],
 };
 
-async function bootVector(page, geo) {
+async function bootVector(page, geo, options) {
+  const raster = !!(options && options.raster);
   await page.route(EXTERNAL, (route) => route.abort());
   await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
   await page.addStyleTag({ url: '/css/pdf-export.css' });
@@ -74,8 +75,10 @@ async function bootVector(page, geo) {
   }, geo);
   // El catálogo de marcadores aporta los emoji reales del mapa.
   await page.addScriptTag({ url: '/js/markers.js' });
-  await page.addScriptTag({ url: '/js/vendor/jspdf.umd.min.js' });
-  await page.addScriptTag({ url: '/js/vendor/svg2pdf.umd.min.js' });
+  if (!raster) {
+    await page.addScriptTag({ url: '/js/vendor/jspdf.umd.min.js' });
+    await page.addScriptTag({ url: '/js/vendor/svg2pdf.umd.min.js' });
+  }
   await page.addScriptTag({ url: '/js/pdf-export.js' });
   await page.evaluate(() => window.openPdfExport());
   await expect(page.locator('#pdfx-modal')).toBeVisible();
@@ -132,4 +135,27 @@ test('emoji markers are frozen as high-resolution images, not system-font text',
   expect(text).not.toMatch(/DCTDecode/);
   expect(text).toMatch(/\/BaseFont \/DM#20Sans/);
   expect((text.match(/T[jJ]/g) || []).length).toBeGreaterThan(3);
+});
+
+test('the vector PDF weighs less than the raster fallback for the same page', async ({ page }) => {
+  await bootVector(page, GEO);
+  const vectorPromise = page.waitForEvent('download');
+  await page.locator('#pdfx-download').click();
+  const vector = await vectorPromise;
+  const vectorBytes = fs.readFileSync(await vector.path());
+
+  // Misma hoja, pero sin jsPDF/svg2pdf: cae al pipeline raster JPEG.
+  const rasterPage = await page.context().newPage();
+  await bootVector(rasterPage, GEO, { raster: true });
+  const rasterPromise = rasterPage.waitForEvent('download');
+  await rasterPage.locator('#pdfx-download').click();
+  const raster = await rasterPromise;
+  const rasterBytes = fs.readFileSync(await raster.path());
+  const rasterText = rasterBytes.toString('latin1');
+
+  expect(rasterText).toMatch(/DCTDecode/);
+  const rasterDebug = await rasterPage.evaluate(() => JSON.parse(JSON.stringify(window.ManaPdfExport._debug.last)));
+  expect(rasterDebug.vector).not.toBe(true);
+  // El criterio del BACKLOG: el vector no solo es nítido, también pesa menos.
+  expect(vectorBytes.length).toBeLessThan(rasterBytes.length);
 });
