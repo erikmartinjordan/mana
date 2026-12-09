@@ -579,7 +579,7 @@ function buildLandingHTML(m, relatedIndex, discoveryIndex, geo, newsIndex) {
 <link rel="stylesheet" href="/css/public-theme.css">
 </head>
 <body class="public-landing" data-map-slug="${esc(slug)}">
-  <header class="site-navbar">
+  <header class="site-navbar site-navbar--overlay">
     <div class="site-navbar__inner">
       <a class="brand" href="/" aria-label="Maña Maps">
         <span class="brand-logo">${LOGO_SVG}</span>
