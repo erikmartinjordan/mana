@@ -1,5 +1,33 @@
 [
   {
+    "date": "2026-12-09",
+    "event": "La Oficina del Representante Comercial de EE. UU. (USTR) determinó el 25-11-2026 que las prácticas de catorce economías en materia de «exceso estructural de capacidad y producción» manufacturera son recurribles bajo la Sección 301 de la ley de comercio de 1974 y propuso aranceles máximos, netos de otros derechos vigentes: Vietnam 35% (20% si firma acuerdo), India 25% (17% con acuerdo), Singapur 20% (10% con acuerdo o negociación), China 20% (hasta 40% si el diálogo no avanza), Malasia, Tailandia, Indonesia, Camboya y Bangladés 18% (20-25% alternativo) y UE, Japón, Corea del Sur, Taiwán y Suiza 15% (20-25%). Comentarios hasta el 5-1-2027 y vistas públicas desde el 25-1-2027; la entrada en vigor, según el sector, no llegaría antes del primer trimestre de 2027. El 6-12-2026 Freightos advirtió de una nueva ronda de embarques adelantados antes del Año Nuevo Lunar (6-2-2027): en la primera semana de diciembre las tarifas del Transpacífico caían un 7-8% (unos 7.100 $/FEU a la costa oeste y 9.000 a la este) y Asia-Mediterráneo subía un 28% desde mediados de noviembre (unos 5.800 $/FEU). La suspensión de las tasas portuarias recíprocas EE. UU.-China (50 $/tonelada neta a buques vinculados a China, 18 $ a los construidos allí; un VLCC pagaría unos 5 millones por escala) vence el 9-1-2027 en EE. UU. y el 10-1-2027 en China, según BRS Tanker. Cálculo propio sobre el mapa de puertos (Lloyd's List «One Hundred Container Ports 2025» y World Shipping Council, TEUs 2024, 50 puertos, 601.487.000 TEU; datos descargados el 9-12-2026): las catorce economías suman 490.113.000 TEU, el 81,5% del total, en 35 de los 50 puertos; el resto del mundo 111.374.000 (18,5%). China aporta 15 puertos y 268.838.000 TEU (44,7%); Shanghái solo (51.506.000) supera a los cinco puertos de EE. UU. del top 50 (38.331.000, 6,4%), y Singapur (41.124.000) los supera en un 7,3%. Las catorce economías mueven 12,8 veces esos cinco puertos estadounidenses. Japón aporta Tokio (4.701.000, 0,8%) y Malasia dos puertos (26.898.000, 4,5%), más que Japón y Taiwán juntos; Vietnam reparte 23.392.000 TEU en tres puertos, casi como Busan solo (24.402.000). España: Valencia 5.476.000 (puesto 38) y Algeciras 4.713.000 (puesto 44), 10.189.000 TEU (1,7%). Bangladés, Camboya y Suiza no tienen puerto en el top 50, luego el 81,5% es un mínimo.",
+    "type": "news",
+    "format": "analisis",
+    "topic": "economia",
+    "mapSlug": "busiest-ports-world",
+    "sourceUrls": [
+      "https://ustr.gov/about/policy-offices/press-office/press-releases/2026/november/ustr-makes-determinations-and-proposes-actions-14-section-301-investigations-relating-structural",
+      "https://kpmg.com/us/en/taxnewsflash/news/2026/12/ustr-section-301-structural-excess-capacity-tariffs.html",
+      "https://fullavantenews.com/aranceles-y-ano-nuevo-chino-una-tormenta-perfecta-para-los-fletes/?lang=es",
+      "https://www.bertling.com/news-pool/market/perspectivas-del-mercado-mundial-del-transporte-maritimo-noviembre-de-2026/"
+    ],
+    "translations": {
+      "es": {
+        "slug": "aranceles-eeuu-81-trafico-puertos",
+        "url": "/news/aranceles-eeuu-81-trafico-puertos/",
+        "title": "Los aranceles de EE. UU. apuntan al 81% del tráfico portuario",
+        "description": "Las 14 economías a las que EE. UU. propone aranceles concentran el 81,5% del tráfico de los 50 mayores puertos de contenedores del mundo. Análisis propio."
+      },
+      "en": {
+        "slug": "us-tariffs-81-container-ports",
+        "url": "/en/news/us-tariffs-81-container-ports/",
+        "title": "US tariffs target 81% of traffic at the biggest container ports",
+        "description": "The 14 economies facing proposed US tariffs handle 81.5% of the containers at the 50 busiest ports. An own analysis of 601.5 million TEU and 35 terminals."
+      }
+    }
+  },
+  {
     "date": "2026-12-08",
     "event": "El Consejo de Política Nuclear francés se reúne el 8-12-2026 en el Elíseo para lanzar el programa de seis reactores EPR2 (9.990 MW según el expediente de la Comisión Europea) y desvelar los emplazamientos de ocho reactores adicionales anunciados por Emmanuel Macron el 2-12-2026, con lo que el programa pasa de seis a catorce unidades. Los seis primeros van en tres parejas a Penly (Sena Marítimo), Gravelines (Norte) y Bugey (Ain), con entrada en servicio entre 2038 y 2043 a razón de un reactor al año. EDF debe aprobar la decisión final de inversión antes del 15-12-2026; el Estado cubre hasta el 60 % del coste con un préstamo bonificado de 72.800 millones de euros a condiciones de 2020 (unos 100.000 millones en euros corrientes con financiación) y un precio garantizado máximo de 100 euros/MWh. La Comisión Europea abrió en marzo una investigación sobre las ayudas y envió el 7-12-2026 una «carta de confort»; la decisión formal no se espera hasta 2027. Macron vinculó el programa a la carrera por la IA («claramente uno de los cuellos de botella») y la nuclear aportó el 68 % de la electricidad francesa en 2025. El mapa de reactores (IAEA PRIS, consulta de octubre de 2026) suma 170 centrales, 417 reactores y 379.611 MW; Francia figura con 18 centrales, 57 reactores y 63.000 MW (16,6 % de la potencia mundial y 13,7 % de las unidades), solo por detrás de EE. UU. (96.952 MW en 94 reactores) y por delante de China en potencia (58.721 MW en 60 unidades). Cálculo propio: cada EPR2 ronda 1.665 MW, luego ocho unidades añaden 13.320 MW (+21 % sobre 63.000) y catorce, 23.310 MW, dejarían 86.310 MW (+37 %).",
     "type": "news",
