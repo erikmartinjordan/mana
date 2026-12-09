@@ -218,3 +218,118 @@ test('closing the modal clears the picker state and the preview returns on reope
   await expect(page.locator('#pdfx-preview img')).toHaveCount(1);
   await expectPainted(page);
 });
+
+async function pickerZoom(page) {
+  return page.evaluate(() => {
+    const debug = window.ManaPdfExport && window.ManaPdfExport._debug;
+    return debug && debug.last && debug.last.pickerZoom ? debug.last.pickerZoom : 1;
+  });
+}
+
+test('the region picker zooms with the wheel, double click and +/− controls, and resets', async ({ page }) => {
+  await bootPdfModal(page);
+  await page.locator('[data-frame="region"]').click();
+  await expect(page.locator('#pdfx-picker')).toBeVisible();
+
+  const mapBox = await page.locator('#pdfx-picker-map').boundingBox();
+  const cx = mapBox.x + mapBox.width / 2;
+  const cy = mapBox.y + mapBox.height / 2;
+  const zoomIn = page.locator('[data-picker-zoom="in"]');
+  const zoomOut = page.locator('[data-picker-zoom="out"]');
+  const reset = page.locator('[data-picker-zoom="reset"]');
+  const svg = page.locator('#pdfx-picker-canvas svg');
+
+  // Los ocho tiradores están siempre disponibles para retocar la zona.
+  await expect(page.locator('#pdfx-picker-sel [data-handle]')).toHaveCount(8);
+  await expect(zoomOut).toBeDisabled();
+  await expect(reset).toBeDisabled();
+  const initialSvg = await svg.innerHTML();
+  expect(await pickerZoom(page)).toBe(1);
+
+  // Rueda sobre el centro: acerca y deja el reinicio activo.
+  await page.mouse.move(cx, cy);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(() => pickerZoom(page)).toBeGreaterThan(1);
+  await expect(reset).toBeEnabled();
+  await expect(zoomOut).toBeEnabled();
+  const wheelSvg = await svg.innerHTML();
+  expect(wheelSvg).not.toBe(initialSvg);
+
+  // Reinicio: vuelve exactamente al encuadre completo.
+  await reset.click();
+  await expect.poll(() => pickerZoom(page)).toBe(1);
+  await expect(reset).toBeDisabled();
+  expect(await svg.innerHTML()).toBe(initialSvg);
+
+  // Doble clic: acerca al punto pulsado; Mayús + doble clic aleja.
+  await page.mouse.dblclick(cx, cy);
+  await expect.poll(() => pickerZoom(page)).toBeGreaterThan(1);
+  const afterDbl = await pickerZoom(page);
+  await page.keyboard.down('Shift');
+  await page.mouse.dblclick(cx, cy);
+  await page.keyboard.up('Shift');
+  await expect.poll(() => pickerZoom(page)).toBeLessThan(afterDbl);
+
+  // Controles + / −: suben y bajan el zoom sin salir del encuadre completo.
+  await expect(reset).toBeDisabled();
+  await zoomIn.click();
+  await expect.poll(() => pickerZoom(page)).toBeGreaterThan(1);
+  await zoomOut.click();
+  await expect.poll(() => pickerZoom(page)).toBe(1);
+});
+
+test('the existing selection can be resized with its handles, moved and panned', async ({ page }) => {
+  await bootPdfModal(page);
+  await page.locator('[data-frame="region"]').click();
+  await expect(page.locator('#pdfx-picker')).toBeVisible();
+
+  const mapBox = await page.locator('#pdfx-picker-map').boundingBox();
+  await page.mouse.move(mapBox.x + mapBox.width * 0.25, mapBox.y + mapBox.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(mapBox.x + mapBox.width * 0.55, mapBox.y + mapBox.height * 0.62, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator('#pdfx-picker-note')).toHaveText('Zona seleccionada');
+
+  const sel = page.locator('#pdfx-picker-sel');
+  const before = await sel.boundingBox();
+  const previewBefore = await page.locator('#pdfx-preview img').getAttribute('src');
+
+  // El tirador sureste amplía el rectángulo en lugar de dibujar otro nuevo.
+  const se = page.locator('[data-handle="se"]');
+  const seBox = await se.boundingBox();
+  await page.mouse.move(seBox.x + seBox.width / 2, seBox.y + seBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(seBox.x + seBox.width / 2 + 40, seBox.y + seBox.height / 2 + 26, { steps: 8 });
+  await page.mouse.up();
+  const resized = await sel.boundingBox();
+  expect(resized.width).toBeGreaterThan(before.width + 10);
+  expect(resized.height).toBeGreaterThan(before.height + 8);
+  await expect.poll(async () => page.locator('#pdfx-preview img').getAttribute('src')).not.toBe(previewBefore);
+  await expect(page.locator('[data-picker-apply]')).toBeEnabled();
+
+  // Arrastrar desde dentro mueve la zona sin cambiar su tamaño.
+  const previewResized = await page.locator('#pdfx-preview img').getAttribute('src');
+  const resizedAgain = await sel.boundingBox();
+  const mx = resizedAgain.x + resizedAgain.width / 2;
+  const my = resizedAgain.y + resizedAgain.height / 2;
+  await page.mouse.move(mx, my);
+  await page.mouse.down();
+  await page.mouse.move(mx - 24, my - 16, { steps: 8 });
+  await page.mouse.up();
+  const moved = await sel.boundingBox();
+  expect(moved.x).toBeLessThan(resizedAgain.x - 10);
+  expect(Math.abs(moved.width - resizedAgain.width)).toBeLessThan(2);
+  await expect.poll(async () => page.locator('#pdfx-preview img').getAttribute('src')).not.toBe(previewResized);
+
+  // Zoom y desplazamiento con el botón central: la zona sigue seleccionada.
+  await page.locator('[data-picker-zoom="in"]').click();
+  await expect.poll(() => pickerZoom(page)).toBeGreaterThan(1);
+  const zoomedSvg = await page.locator('#pdfx-picker-canvas svg').innerHTML();
+  await page.mouse.move(mapBox.x + mapBox.width / 2, mapBox.y + mapBox.height / 2);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(mapBox.x + mapBox.width / 2 + 90, mapBox.y + mapBox.height / 2 + 30, { steps: 10 });
+  await page.mouse.up({ button: 'middle' });
+  await expect.poll(async () => page.locator('#pdfx-picker-canvas svg').innerHTML()).not.toBe(zoomedSvg);
+  await expect(page.locator('#pdfx-picker-note')).toHaveText('Zona seleccionada');
+  await expect(page.locator('[data-picker-apply]')).toBeEnabled();
+});

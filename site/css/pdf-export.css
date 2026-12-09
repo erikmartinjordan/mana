@@ -324,12 +324,22 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
   box-shadow:inset 0 1px 0 var(--pdfx-picker-inset)}
 .pdfx-picker-canvas{position:absolute;inset:0}
 .pdfx-picker-canvas svg{width:100%;height:100%;display:block}
-.pdfx-picker-sel{position:absolute;border:1.5px solid var(--pdfx-gold);border-radius:2px;pointer-events:none;
-  box-shadow:0 0 0 9999px var(--pdfx-sel-mask)}
-.pdfx-picker-sel::before,.pdfx-picker-sel::after{content:"";position:absolute;width:7px;height:7px;
-  border-radius:50%;background:var(--pdfx-gold);box-shadow:0 0 0 2px var(--pdfx-sel-shadow)}
-.pdfx-picker-sel::before{left:-4px;top:-4px}
-.pdfx-picker-sel::after{right:-4px;bottom:-4px}
+.pdfx-picker-sel{position:absolute;border:1.5px solid var(--pdfx-gold);border-radius:2px;pointer-events:auto;
+  cursor:move;box-shadow:0 0 0 9999px var(--pdfx-sel-mask)}
+.pdfx-picker-handle{position:absolute;width:11px;height:11px;margin:-6px 0 0 -6px;border-radius:50%;
+  background:var(--pdfx-gold);box-shadow:0 0 0 2px var(--pdfx-sel-shadow);pointer-events:auto}
+.pdfx-picker-handle[data-handle="nw"],.pdfx-picker-handle[data-handle="se"]{cursor:nwse-resize}
+.pdfx-picker-handle[data-handle="ne"],.pdfx-picker-handle[data-handle="sw"]{cursor:nesw-resize}
+.pdfx-picker-handle[data-handle="n"],.pdfx-picker-handle[data-handle="s"]{cursor:ns-resize}
+.pdfx-picker-handle[data-handle="e"],.pdfx-picker-handle[data-handle="w"]{cursor:ew-resize}
+.pdfx-picker-zoom{position:absolute;right:10px;top:10px;z-index:4;display:flex;flex-direction:column;gap:5px;
+  padding:4px;border-radius:var(--pdfx-pill);background:var(--pdfx-card);border:1px solid var(--pdfx-control-line);
+  box-shadow:0 10px 22px -16px var(--pdfx-shadow)}
+.pdfx-zoom-btn{width:27px;height:27px;background:transparent;border-color:transparent;color:var(--pdfx-muted)}
+.pdfx-zoom-btn:hover:not(:disabled){background:var(--pdfx-control);color:var(--pdfx-ink);border-color:var(--pdfx-line)}
+.pdfx-zoom-btn:disabled{opacity:.35;cursor:default}
+.pdfx-picker-map.is-pan{cursor:grab}
+.pdfx-picker-map.is-panning{cursor:grabbing}
 .pdfx-picker-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--pdfx-faint)}
 .pdfx-picker-foot .pdfx-link{font:inherit;font-size:11px;font-weight:700;color:var(--pdfx-gold);
   background:none;border:0;cursor:pointer;padding:0}

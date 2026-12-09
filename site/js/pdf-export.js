@@ -76,6 +76,9 @@
     vector: '<polygon points="12 2 22 8 12 14 2 8 12 2"/><polyline points="2 14 12 20 22 14"/>',
     high: '<path d="M12 2 15 8.6 22 9.5 17 14.4 18.2 21.5 12 18.2 5.8 21.5 7 14.4 2 9.5 9 8.6z"/>',
     draft: '<path d="M13 2 3 14h7l-1 8 10-12h-7z"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 10 9 10"/>',
     alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
   };
   function icon(name) {
@@ -2563,7 +2566,7 @@
             '<div class="pdfx-picker" id="pdfx-picker" hidden>' +
               '<div class="pdfx-picker-head">' +
                 '<div><b>' + esc(tr('Selecciona la zona', 'Select the area')) + '</b><span>' +
-                  esc(tr('Arrastra sobre el mapa para encuadrar el PDF.', 'Drag over the map to frame the PDF.')) + '</span></div>' +
+                  esc(tr('Arrastra para encuadrar. Rueda o doble clic para zoom; Espacio o botón central para mover.', 'Drag to frame. Scroll or double-click to zoom; Space or middle-click to pan.')) + '</span></div>' +
                 '<div class="pdfx-picker-actions">' +
                   '<button type="button" class="mana-btn mana-btn--ghost mana-btn--sm pdfx-btn" data-picker-cancel>' + esc(tr('Cancelar', 'Cancel')) + '</button>' +
                   '<button type="button" class="mana-btn mana-btn--primary mana-btn--sm pdfx-btn" data-picker-apply disabled>' + icon('check') + esc(tr('Aplicar', 'Apply')) + '</button>' +
@@ -2571,7 +2574,16 @@
               '</div>' +
               '<div class="pdfx-picker-map" id="pdfx-picker-map">' +
                 '<div class="pdfx-picker-canvas" id="pdfx-picker-canvas"></div>' +
-                '<div class="pdfx-picker-sel" id="pdfx-picker-sel" hidden></div>' +
+                '<div class="pdfx-picker-sel" id="pdfx-picker-sel" hidden>' +
+                  ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(function (h) {
+                    return '<span class="pdfx-picker-handle" data-handle="' + h + '"></span>';
+                  }).join('') +
+                '</div>' +
+                '<div class="pdfx-picker-zoom" role="group" aria-label="' + esc(tr('Zoom del encuadre', 'Frame zoom')) + '">' +
+                  '<button type="button" class="mana-icon-btn pdfx-zoom-btn" data-picker-zoom="out" aria-label="' + esc(tr('Alejar', 'Zoom out')) + '">' + icon('minus') + '</button>' +
+                  '<button type="button" class="mana-icon-btn pdfx-zoom-btn" data-picker-zoom="reset" aria-label="' + esc(tr('Reiniciar zoom', 'Reset zoom')) + '" disabled>' + icon('reset') + '</button>' +
+                  '<button type="button" class="mana-icon-btn pdfx-zoom-btn" data-picker-zoom="in" aria-label="' + esc(tr('Acercar', 'Zoom in')) + '">' + icon('plus') + '</button>' +
+                '</div>' +
               '</div>' +
               '<div class="pdfx-picker-foot"><span id="pdfx-picker-note" role="status" aria-live="polite" aria-atomic="true">' +
                 esc(tr('Ninguna zona seleccionada', 'No area selected')) + '</span>' +
@@ -2729,63 +2741,42 @@
     });
     var pickerMap = document.getElementById('pdfx-picker-map');
     if (pickerMap) {
-      pickerMap.addEventListener('pointerdown', function (e) {
-        if (!state.picker || state.picker.dragStart) return;
+      pickerMap.addEventListener('pointerdown', onPickerPointerDown);
+      pickerMap.addEventListener('pointermove', onPickerPointerMove);
+      pickerMap.addEventListener('pointerup', onPickerPointerUp);
+      pickerMap.addEventListener('pointercancel', onPickerPointerCancel);
+      pickerMap.addEventListener('wheel', onPickerWheel, { passive: false });
+      pickerMap.addEventListener('dblclick', onPickerDblClick);
+      // El botón central desplaza el mapa: se anula el autoscroll nativo.
+      pickerMap.addEventListener('mousedown', function (e) {
+        if (e.button === 1 && pickerOpen()) e.preventDefault();
+      });
+      // Con el selector abierto, Espacio prepara el desplazamiento (como en un
+      // editor de mapas) sin robar el espacio a botones o campos con foco.
+      document.addEventListener('keydown', function (e) {
+        if (e.code !== 'Space' || !pickerOpen()) return;
+        var tag = (document.activeElement && document.activeElement.tagName) || '';
+        if (/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(tag)) return;
         e.preventDefault();
-        var pt = pickerPoint(e);
-        if (!pt) return;
-        try { pickerMap.setPointerCapture(e.pointerId); } catch (_) {}
-        state.picker.dragStart = { x: pt.x, y: pt.y };
-        state.picker.pointerId = e.pointerId;
-        state.picker.sel = null;
-        var selEl = document.getElementById('pdfx-picker-sel');
-        if (selEl) selEl.hidden = true;
-        var apply = document.querySelector('[data-picker-apply]');
-        if (apply) apply.disabled = true;
-        var note = document.getElementById('pdfx-picker-note');
-        if (note) note.textContent = tr('Arrastra para definir la zona', 'Drag to define the area');
-        renderPreview();
+        state.picker.space = true;
+        pickerMap.classList.add('is-pan');
       });
-      pickerMap.addEventListener('pointermove', function (e) {
-        if (!state.picker || !state.picker.dragStart) return;
-        e.preventDefault();
-        var pt = pickerPoint(e);
-        if (!pt) return;
-        var s = state.picker.dragStart;
-        var sel = { x1: s.x, y1: s.y, x2: pt.x, y2: pt.y };
-        state.picker.sel = sel;
-        drawPickerSel(sel);
-        var apply = document.querySelector('[data-picker-apply]');
-        if (apply) apply.disabled = !(Math.abs(sel.x2 - sel.x1) > 16 && Math.abs(sel.y2 - sel.y1) > 16);
-      });
-      pickerMap.addEventListener('pointerup', function (e) {
-        if (!state.picker || !state.picker.dragStart) return;
-        var pt = pickerPoint(e);
-        var s = state.picker.dragStart;
-        state.picker.dragStart = null;
-        if (!pt) return;
-        var sel = { x1: s.x, y1: s.y, x2: pt.x, y2: pt.y };
-        if (Math.abs(sel.x2 - sel.x1) < 16 || Math.abs(sel.y2 - sel.y1) < 16) {
-          resetRegionPicker();
-          return;
-        }
-        state.picker.sel = sel;
-        drawPickerSel(sel);
-        var apply = document.querySelector('[data-picker-apply]');
-        if (apply) apply.disabled = false;
-        var note = document.getElementById('pdfx-picker-note');
-        if (note) note.textContent = tr('Zona seleccionada', 'Selected area');
-        updateCropPreview();
-      });
-      pickerMap.addEventListener('pointercancel', function () {
-        if (state.picker) state.picker.dragStart = null;
+      document.addEventListener('keyup', function (e) {
+        if (e.code !== 'Space' || !state.picker) return;
+        state.picker.space = false;
+        pickerMap.classList.remove('is-pan');
       });
     }
+    wrap.querySelectorAll('[data-picker-zoom]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        onPickerZoom(btn.getAttribute('data-picker-zoom'));
+      });
+    });
     wrap.querySelector('[data-picker-apply]').addEventListener('click', applyRegionPicker);
     wrap.querySelector('[data-picker-cancel]').addEventListener('click', cancelRegionPicker);
     wrap.querySelector('[data-picker-reset]').addEventListener('click', resetRegionPicker);
     window.addEventListener('resize', function () {
-      if (state.picker && state.picker.sel) drawPickerSel(state.picker.sel);
+      if (state.picker) drawPickerSel();
     });
     wrap.querySelector('#pdfx-download').addEventListener('click', onDownload);
     wrap.querySelector('#pdfx-share').addEventListener('click', onShare);
@@ -2943,7 +2934,25 @@
   }
 
   // ── Selector de región ──
+  // La miniatura de 1000×625 mantiene su propio encuadre geográfico para poder
+  // acercarse a una isla o una provincia pequeña sin tocar el mapa del editor:
+  // rueda y doble clic hacen zoom, +/− y el botón de reinicio lo acompañan, y
+  // los tiradores recortan o mueven la zona ya dibujada. El desplazamiento por
+  // arrastre se reserva a Espacio, botón central o dos dedos para no chocar con
+  // el gesto de dibujar un rectángulo nuevo.
   var PICKER_W = 1000, PICKER_H = 625;
+  var PICKER_MAX_ZOOM = 256;
+  var PICKER_MIN_SEL_PX = 16;
+  var PICKER_CLICK_SLOP = 4;
+  var pickerRaf = 0;
+  function pickerOpen() {
+    var picker = document.getElementById('pdfx-picker');
+    return !!(state.picker && picker && !picker.hidden);
+  }
+  function cloneBounds(b) {
+    return b ? { minX: b.minX, maxX: b.maxX, minY: b.minY, maxY: b.maxY } : null;
+  }
+  function pickerRect() { return { x: 0, y: 0, w: PICKER_W, h: PICKER_H }; }
   function pickerGeom() {
     var el = document.getElementById('pdfx-picker-map');
     if (!el) return null;
@@ -2952,37 +2961,146 @@
     var scale = Math.min(box.width / PICKER_W, box.height / PICKER_H);
     return { scale: scale, dx: (box.width - PICKER_W * scale) / 2, dy: (box.height - PICKER_H * scale) / 2, box: box };
   }
-  function pickerPoint(e) {
+  function pickerPoint(e, raw) {
     var g = pickerGeom();
     if (!g) return null;
     var x = (e.clientX - g.box.left - g.dx) / g.scale;
     var y = (e.clientY - g.box.top - g.dy) / g.scale;
+    if (!raw) {
+      x = Math.max(0, Math.min(PICKER_W, x));
+      y = Math.max(0, Math.min(PICKER_H, y));
+    }
+    return { x: x, y: y, g: g };
+  }
+  // El encuadre del selector y el rectángulo de la hoja comparten proporción:
+  // así el zoom no deja franjas vacías y el arrastre se traduce directamente.
+  function normalizeAspectBounds(b, aspect) {
+    if (!validBounds(b)) return null;
+    var out = cloneBounds(b);
+    var spanX = out.maxX - out.minX, spanY = out.maxY - out.minY;
+    if (spanX / spanY < aspect) {
+      var wantX = spanY * aspect, cx = (out.minX + out.maxX) / 2;
+      out.minX = cx - wantX / 2; out.maxX = cx + wantX / 2;
+    } else {
+      var wantY = spanX / aspect, cy = (out.minY + out.maxY) / 2;
+      out.minY = cy - wantY / 2; out.maxY = cy + wantY / 2;
+    }
+    return out;
+  }
+  function pickerProjection() {
+    if (!state.picker || !validBounds(state.picker.view)) return null;
+    return fit(state.picker.view, pickerRect(), true);
+  }
+  function geoAtScreen(pt, p) {
+    if (!pt || !p) return null;
+    return { x: p.minX + (pt.x - p.ox) / p.s, y: p.maxY - (pt.y - p.oy) / p.s };
+  }
+  function clampGeoPoint(pt) {
+    var full = state.picker && state.picker.full;
+    if (!full || !pt) return pt;
     return {
-      x: Math.max(0, Math.min(PICKER_W, x)),
-      y: Math.max(0, Math.min(PICKER_H, y)),
-      g: g
+      x: Math.max(full.minX, Math.min(full.maxX, pt.x)),
+      y: Math.max(full.minY, Math.min(full.maxY, pt.y))
     };
   }
-  function drawPickerSel(sel) {
+  function geoRect(a, b) {
+    return {
+      minX: Math.min(a.x, b.x), maxX: Math.max(a.x, b.x),
+      minY: Math.min(a.y, b.y), maxY: Math.max(a.y, b.y)
+    };
+  }
+  function clampBounds(b) {
+    var full = state.picker && state.picker.full;
+    if (!validBounds(b)) return null;
+    if (!full) return b;
+    var out = {
+      minX: Math.max(full.minX, Math.min(full.maxX, b.minX)),
+      maxX: Math.max(full.minX, Math.min(full.maxX, b.maxX)),
+      minY: Math.max(full.minY, Math.min(full.maxY, b.minY)),
+      maxY: Math.max(full.minY, Math.min(full.maxY, b.maxY))
+    };
+    return validBounds(out) ? out : null;
+  }
+  function pickerSelPx(b) {
+    var p = state.picker && state.picker.p;
+    if (!validBounds(b) || !p) return { w: 0, h: 0 };
+    return { w: (b.maxX - b.minX) * p.s, h: (b.maxY - b.minY) * p.s };
+  }
+  function updatePickerNote() {
+    var note = document.getElementById('pdfx-picker-note');
+    if (!note) return;
+    note.textContent = selectionBounds()
+      ? tr('Zona seleccionada', 'Selected area')
+      : tr('Ninguna zona seleccionada', 'No area selected');
+  }
+  function updatePickerApply() {
+    var apply = document.querySelector('[data-picker-apply]');
+    if (!apply) return;
+    var size = pickerSelPx(state.picker && state.picker.sel);
+    apply.disabled = !(size.w >= PICKER_MIN_SEL_PX && size.h >= PICKER_MIN_SEL_PX);
+  }
+  function updatePickerZoomUI() {
+    var pk = state.picker;
+    if (!pk) return;
+    var baseW = pk.base.maxX - pk.base.minX;
+    var viewW = pk.view.maxX - pk.view.minX;
+    var zoom = baseW / viewW;
+    var out = document.querySelector('[data-picker-zoom="out"]');
+    var reset = document.querySelector('[data-picker-zoom="reset"]');
+    var into = document.querySelector('[data-picker-zoom="in"]');
+    if (out) out.disabled = zoom <= 1.0001;
+    if (reset) reset.disabled = zoom <= 1.0001;
+    if (into) into.disabled = zoom >= PICKER_MAX_ZOOM - 0.001;
+    debugPatch({ pickerZoom: Math.round(zoom * 1000) / 1000 });
+  }
+  function drawPickerSel() {
     var el = document.getElementById('pdfx-picker-sel');
     var g = pickerGeom();
-    if (!el || !g || !sel) return;
-    var x1 = Math.min(sel.x1, sel.x2), x2 = Math.max(sel.x1, sel.x2);
-    var y1 = Math.min(sel.y1, sel.y2), y2 = Math.max(sel.y1, sel.y2);
+    var pk = state.picker;
+    if (!el || !g) return;
+    if (!pk || !validBounds(pk.sel) || !pk.p) { el.hidden = true; return; }
+    var p = pk.p, v = pk.view, sel = pk.sel;
+    // Una zona fuera del encuadre actual no se pinta, pero sigue aplicada.
+    if (sel.maxX < v.minX || sel.minX > v.maxX || sel.maxY < v.minY || sel.minY > v.maxY) {
+      el.hidden = true;
+      return;
+    }
+    var x1 = Math.max(0, Math.min(PICKER_W, p.tx(sel.minX)));
+    var x2 = Math.max(0, Math.min(PICKER_W, p.tx(sel.maxX)));
+    var y1 = Math.max(0, Math.min(PICKER_H, p.ty(sel.maxY)));
+    var y2 = Math.max(0, Math.min(PICKER_H, p.ty(sel.minY)));
     el.style.left = (g.dx + x1 * g.scale) + 'px';
     el.style.top = (g.dy + y1 * g.scale) + 'px';
     el.style.width = Math.max(0, (x2 - x1) * g.scale) + 'px';
     el.style.height = Math.max(0, (y2 - y1) * g.scale) + 'px';
     el.hidden = false;
+    // Los tiradores viven dentro del rectángulo: se colocan en su espacio local
+    // para que el borde y las esquinas se muevan con el propio elemento.
+    var anchors = {
+      nw: [x1, y1], n: [(x1 + x2) / 2, y1], ne: [x2, y1], e: [x2, (y1 + y2) / 2],
+      se: [x2, y2], s: [(x1 + x2) / 2, y2], sw: [x1, y2], w: [x1, (y1 + y2) / 2]
+    };
+    el.querySelectorAll('[data-handle]').forEach(function (h) {
+      var a = anchors[h.getAttribute('data-handle')];
+      if (!a) return;
+      h.style.left = ((a[0] - x1) * g.scale) + 'px';
+      h.style.top = ((a[1] - y1) * g.scale) + 'px';
+    });
   }
-  function renderPicker() {
+  function schedulePickerPaint() {
+    if (pickerRaf) return;
+    pickerRaf = window.requestAnimationFrame(function () {
+      pickerRaf = 0;
+      paintPicker();
+    });
+  }
+  function paintPicker() {
     var canvas = document.getElementById('pdfx-picker-canvas');
     var note = document.getElementById('pdfx-picker-note');
     var apply = document.querySelector('[data-picker-apply]');
-    var selEl = document.getElementById('pdfx-picker-sel');
+    var pk = state.picker;
     if (!canvas) return;
-    var b = bounds(state.ctx.geo);
-    if (!b) {
+    if (!pk || !validBounds(pk.view)) {
       canvas.innerHTML = '<div class="pdfx-picker-empty">' + icon('map') +
         '<b>' + esc(tr('No hay mapa que encuadrar', 'No map to frame')) + '</b>' +
         '<span>' + esc(tr('Cierra el selector y usa todo el mapa.', 'Close the picker and use the whole map.')) + '</span></div>';
@@ -2990,46 +3108,322 @@
       if (apply) apply.disabled = true;
       return;
     }
-    var rect = { x: 0, y: 0, w: PICKER_W, h: PICKER_H };
-    var p = fit(b, rect, false);
-    if (!p) return;
+    var rect = pickerRect();
+    pk.p = pickerProjection();
+    if (!pk.p) return;
     // El selector es una miniatura de 1000×625: se dibuja con geometría
     // muestreada para no reconstruir decenas de miles de puntos en el DOM.
     var pickerSample = sampledContext(state.ctx, 'picker');
-    var inner = renderMap(pickerSample.ctx.geo, rect, { id: 'picker', graticule: true });
+    var inner = renderMap(pickerSample.ctx.geo, rect, {
+      id: 'picker', graticule: true, viewBounds: pk.view, cover: true
+    });
     canvas.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + PICKER_W + ' ' + PICKER_H +
       '" preserveAspectRatio="xMidYMid meet">' + inner + '</svg>';
     debugPatch({ pickerCost: pickerSample.cost });
-    state.picker = { b: b, p: p, dragStart: null, sel: null, prevFrame: state.frame };
-    if (selEl) selEl.hidden = true;
-    if (apply) apply.disabled = true;
-    if (note) note.textContent = tr('Ninguna zona seleccionada', 'No area selected');
-    if (validBounds(state.region)) {
-      var r = state.region;
-      var x1 = p.tx(r.minX), x2 = p.tx(r.maxX);
-      var y1 = p.ty(r.maxY), y2 = p.ty(r.minY);
-      var sel = {
-        x1: Math.max(0, Math.min(PICKER_W, x1)), x2: Math.max(0, Math.min(PICKER_W, x2)),
-        y1: Math.max(0, Math.min(PICKER_H, y1)), y2: Math.max(0, Math.min(PICKER_H, y2))
+    drawPickerSel();
+    updatePickerNote();
+    updatePickerApply();
+    updatePickerZoomUI();
+  }
+  function initPickerSession() {
+    var b = bounds(state.ctx && state.ctx.geo);
+    if (!b) { state.picker = null; return false; }
+    var base = normalizeAspectBounds(b, PICKER_W / PICKER_H);
+    state.picker = {
+      full: cloneBounds(b),
+      base: base,
+      view: cloneBounds(base),
+      sel: validBounds(state.region) ? cloneBounds(state.region) : null,
+      prevFrame: state.frame,
+      pointerId: null,
+      drag: null,
+      touches: null,
+      space: false
+    };
+    return true;
+  }
+  function setPickerView(view) {
+    var pk = state.picker;
+    if (!pk || !validBounds(view)) return;
+    var base = pk.base;
+    var bw = base.maxX - base.minX, bh = base.maxY - base.minY;
+    var spanX = view.maxX - view.minX, spanY = view.maxY - view.minY;
+    var zoom = bw / spanX;
+    if (!isFinite(zoom) || zoom <= 0) return;
+    zoom = Math.max(1, Math.min(PICKER_MAX_ZOOM, zoom));
+    var w = bw / zoom, h = bh / zoom;
+    var cx = (view.minX + view.maxX) / 2;
+    var cy = (view.minY + view.maxY) / 2;
+    cx = Math.max(base.minX + w / 2, Math.min(base.maxX - w / 2, cx));
+    cy = Math.max(base.minY + h / 2, Math.min(base.maxY - h / 2, cy));
+    pk.view = { minX: cx - w / 2, maxX: cx + w / 2, minY: cy - h / 2, maxY: cy + h / 2 };
+  }
+  function zoomPicker(factor, pt) {
+    var pk = state.picker;
+    if (!pk || !(factor > 0)) return;
+    var p = pk.p || pickerProjection();
+    if (!p) return;
+    var view = pk.view;
+    var spanX = view.maxX - view.minX, spanY = view.maxY - view.minY;
+    var anchor = pt ? geoAtScreen(pt, p) : { x: (view.minX + view.maxX) / 2, y: (view.minY + view.maxY) / 2 };
+    if (!anchor) return;
+    var rx = pt ? (anchor.x - view.minX) / spanX : 0.5;
+    var ry = pt ? (view.maxY - anchor.y) / spanY : 0.5;
+    var w = spanX / factor, h = spanY / factor;
+    var minX = anchor.x - rx * w, maxY = anchor.y + ry * h;
+    setPickerView({ minX: minX, maxX: minX + w, minY: maxY - h, maxY: maxY });
+  }
+  function resetPickerView() {
+    if (!state.picker) return;
+    state.picker.view = cloneBounds(state.picker.base);
+    paintPicker();
+  }
+  function onPickerZoom(action) {
+    if (!pickerOpen()) return;
+    if (action === 'reset') { resetPickerView(); return; }
+    zoomPicker(action === 'in' ? 1.6 : 1 / 1.6, null);
+    paintPicker();
+  }
+  function onPickerWheel(e) {
+    if (!pickerOpen()) return;
+    if (e.target && e.target.closest && e.target.closest('.pdfx-picker-zoom')) return;
+    e.preventDefault();
+    var pt = pickerPoint(e);
+    if (!pt) return;
+    var dy = e.deltaY;
+    if (e.deltaMode === 1) dy *= 16;
+    else if (e.deltaMode === 2) dy *= PICKER_H;
+    var factor = Math.max(0.5, Math.min(2, Math.exp(-dy * 0.0016)));
+    zoomPicker(factor, pt);
+    schedulePickerPaint();
+  }
+  function onPickerDblClick(e) {
+    if (!pickerOpen()) return;
+    if (e.target && e.target.closest && e.target.closest('.pdfx-picker-zoom')) return;
+    var pt = pickerPoint(e);
+    if (!pt) return;
+    e.preventDefault();
+    zoomPicker((e.shiftKey || e.altKey) ? 0.5 : 2, pt);
+    schedulePickerPaint();
+  }
+  function pickerTouchPoints() {
+    var pk = state.picker;
+    if (!pk || !pk.touches) return [];
+    return Object.keys(pk.touches).map(function (id) {
+      return { id: id, x: pk.touches[id].x, y: pk.touches[id].y };
+    });
+  }
+  function pickerTouchDistance(a, b) {
+    return Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.y - b.y, 2));
+  }
+  function startPickerPinch() {
+    var pk = state.picker;
+    var pts = pickerTouchPoints();
+    if (!pk || pts.length < 2) return;
+    // Si había un rectángulo a medio dibujar, se descarta y se conserva el
+    // anterior: el gesto de dos dedos nunca debe dejar una selección a medias.
+    if (pk.drag && pk.drag.mode === 'draw') pk.sel = cloneBounds(pk.drag.orig);
+    pk.drag = {
+      mode: 'pinch', ids: [pts[0].id, pts[1].id],
+      startDist: pickerTouchDistance(pts[0], pts[1]),
+      startMid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
+      view: cloneBounds(pk.view), p: pk.p || pickerProjection()
+    };
+    drawPickerSel();
+    updatePickerApply();
+    updatePickerNote();
+  }
+  function updatePickerPinch() {
+    var pk = state.picker, d = pk && pk.drag;
+    if (!d || d.mode !== 'pinch' || !pk.touches || !d.p) return;
+    var a = pk.touches[d.ids[0]], b = pk.touches[d.ids[1]];
+    if (!a || !b) return;
+    var mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    var dist = pickerTouchDistance(a, b);
+    var factor = d.startDist > 0 ? dist / d.startDist : 1;
+    var spanX = d.view.maxX - d.view.minX, spanY = d.view.maxY - d.view.minY;
+    var anchor = geoAtScreen(d.startMid, d.p);
+    if (!anchor) return;
+    var w = spanX / factor, h = spanY / factor;
+    var rx = (anchor.x - d.view.minX) / spanX;
+    var ry = (d.view.maxY - anchor.y) / spanY;
+    var minX = anchor.x - rx * w, maxY = anchor.y + ry * h;
+    var dLon = -(mid.x - d.startMid.x) / d.p.s;
+    var dMer = (mid.y - d.startMid.y) / d.p.s;
+    setPickerView({
+      minX: minX + dLon, maxX: minX + w + dLon,
+      minY: maxY - h + dMer, maxY: maxY + dMer
+    });
+    schedulePickerPaint();
+  }
+  function onPickerPointerDown(e) {
+    if (!pickerOpen()) return;
+    if (e.button !== 0 && e.button !== 1) return;
+    if (e.target && e.target.closest && e.target.closest('.pdfx-picker-zoom')) return;
+    var pt = pickerPoint(e);
+    if (!pt) return;
+    e.preventDefault();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    var pk = state.picker;
+    pk.pointerId = e.pointerId;
+    if (e.pointerType === 'touch') {
+      pk.touches = pk.touches || {};
+      pk.touches[e.pointerId] = { x: pt.x, y: pt.y };
+      var touches = Object.keys(pk.touches).length;
+      if (touches >= 2) {
+        if (touches === 2) startPickerPinch();
+        return;
+      }
+    }
+    if (pk.drag && pk.drag.mode === 'pinch') return;
+    var handle = e.target && e.target.closest ? e.target.closest('[data-handle]') : null;
+    var inSel = e.target && e.target.closest ? e.target.closest('#pdfx-picker-sel') : null;
+    var geo = clampGeoPoint(geoAtScreen(pt, pk.p));
+    if (!geo) return;
+    if (e.button === 1 || (e.button === 0 && pk.space)) {
+      pk.drag = { mode: 'pan', start: { x: pt.x, y: pt.y }, view: cloneBounds(pk.view), p: pk.p, pointerId: e.pointerId };
+      document.getElementById('pdfx-picker-map').classList.add('is-panning');
+    } else if (handle) {
+      pk.drag = {
+        mode: 'resize', handle: handle.getAttribute('data-handle'),
+        orig: cloneBounds(pk.sel), pointerId: e.pointerId
       };
-      state.picker.sel = sel;
-      drawPickerSel(sel);
-      if (apply) apply.disabled = false;
-      if (note) note.textContent = tr('Zona seleccionada', 'Selected area');
+    } else if (inSel && validBounds(pk.sel)) {
+      pk.drag = { mode: 'move', orig: cloneBounds(pk.sel), startGeo: geo, pointerId: e.pointerId };
+    } else {
+      pk.drag = {
+        mode: 'draw', start: { x: pt.x, y: pt.y }, startGeo: geo,
+        moved: false, orig: cloneBounds(pk.sel), pointerId: e.pointerId
+      };
     }
   }
+  function onPickerPointerMove(e) {
+    var pk = state.picker;
+    if (!pk) return;
+    if (e.pointerType === 'touch' && pk.touches && pk.touches[e.pointerId]) {
+      var touchPt = pickerPoint(e, true);
+      if (touchPt) pk.touches[e.pointerId] = { x: touchPt.x, y: touchPt.y };
+      if (pk.drag && pk.drag.mode === 'pinch') {
+        e.preventDefault();
+        updatePickerPinch();
+        return;
+      }
+    }
+    var d = pk.drag;
+    if (!d || d.mode === 'pinch') return;
+    var pt = pickerPoint(e, d.mode === 'pan');
+    if (!pt) return;
+    e.preventDefault();
+    if (d.mode === 'pan') {
+      var dx = pt.x - d.start.x, dy = pt.y - d.start.y;
+      var dLon = -dx / d.p.s, dMer = dy / d.p.s;
+      setPickerView({
+        minX: d.view.minX + dLon, maxX: d.view.maxX + dLon,
+        minY: d.view.minY + dMer, maxY: d.view.maxY + dMer
+      });
+      schedulePickerPaint();
+      return;
+    }
+    var geo = clampGeoPoint(geoAtScreen(pt, pk.p));
+    if (!geo) return;
+    if (d.mode === 'draw') {
+      if (!d.moved && Math.abs(pt.x - d.start.x) < PICKER_CLICK_SLOP && Math.abs(pt.y - d.start.y) < PICKER_CLICK_SLOP) return;
+      if (!d.moved) {
+        d.moved = true;
+        pk.sel = null;
+        var note = document.getElementById('pdfx-picker-note');
+        if (note) note.textContent = tr('Arrastra para definir la zona', 'Drag to define the area');
+      }
+      pk.sel = clampBounds(geoRect(d.startGeo, geo));
+    } else if (d.mode === 'move') {
+      var ox = geo.x - d.startGeo.x, oy = geo.y - d.startGeo.y;
+      var full = pk.full, orig = d.orig;
+      ox = Math.max(full.minX - orig.minX, Math.min(full.maxX - orig.maxX, ox));
+      oy = Math.max(full.minY - orig.minY, Math.min(full.maxY - orig.maxY, oy));
+      pk.sel = {
+        minX: orig.minX + ox, maxX: orig.maxX + ox,
+        minY: orig.minY + oy, maxY: orig.maxY + oy
+      };
+    } else if (d.mode === 'resize') {
+      pk.sel = resizePickerSelection(d.orig, d.handle, geo, pk);
+    }
+    drawPickerSel();
+    updatePickerApply();
+  }
+  function resizePickerSelection(orig, handle, geo, pk) {
+    if (!validBounds(orig)) return null;
+    var minW = PICKER_MIN_SEL_PX / pk.p.s;
+    var minH = PICKER_MIN_SEL_PX / pk.p.s;
+    var b = cloneBounds(orig);
+    if (handle.indexOf('w') >= 0) b.minX = Math.min(geo.x, b.maxX - minW);
+    if (handle.indexOf('e') >= 0) b.maxX = Math.max(geo.x, b.minX + minW);
+    if (handle.indexOf('n') >= 0) b.maxY = Math.max(geo.y, b.minY + minH);
+    if (handle.indexOf('s') >= 0) b.minY = Math.min(geo.y, b.maxY - minH);
+    var full = pk.full;
+    b.minX = Math.max(full.minX, b.minX);
+    b.maxX = Math.min(full.maxX, b.maxX);
+    b.minY = Math.max(full.minY, b.minY);
+    b.maxY = Math.min(full.maxY, b.maxY);
+    return validBounds(b) ? b : cloneBounds(orig);
+  }
+  function onPickerPointerUp(e) {
+    var pk = state.picker;
+    if (!pk) return;
+    if (e.pointerType === 'touch' && pk.touches) delete pk.touches[e.pointerId];
+    var d = pk.drag;
+    if (d && d.mode === 'pinch') {
+      if (!pk.touches || Object.keys(pk.touches).length < 2) {
+        pk.drag = null;
+        updatePickerApply();
+        updatePickerNote();
+      }
+      return;
+    }
+    if (!d) return;
+    pk.drag = null;
+    try {
+      if (e.currentTarget.hasPointerCapture && e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch (_) {}
+    var mapEl = document.getElementById('pdfx-picker-map');
+    if (mapEl) mapEl.classList.remove('is-panning');
+    if (d.mode === 'pan') { schedulePickerPaint(); return; }
+    if (d.mode === 'draw') {
+      var size = pickerSelPx(pk.sel);
+      if (size.w < PICKER_MIN_SEL_PX || size.h < PICKER_MIN_SEL_PX) {
+        pk.sel = d.orig;
+        drawPickerSel();
+        updatePickerApply();
+        updatePickerNote();
+        if (!d.moved) return;
+        return;
+      }
+      updatePickerApply();
+      updatePickerNote();
+      updateCropPreview();
+      return;
+    }
+    drawPickerSel();
+    updatePickerApply();
+    updatePickerNote();
+    updateCropPreview();
+  }
+  function onPickerPointerCancel(e) {
+    var pk = state.picker;
+    if (!pk) return;
+    if (e && pk.touches) delete pk.touches[e.pointerId];
+    pk.drag = null;
+    var mapEl = document.getElementById('pdfx-picker-map');
+    if (mapEl) mapEl.classList.remove('is-panning');
+    drawPickerSel();
+    updatePickerApply();
+    updatePickerNote();
+  }
   function selectionBounds() {
-    if (!state.picker || !state.picker.sel) return null;
-    var s = state.picker.sel, p = state.picker.p, b = state.picker.b;
-    if (!p || !b) return null;
-    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-    var out = {
-      minX: clamp(p.minX + (Math.min(s.x1, s.x2) - p.ox) / p.s, b.minX, b.maxX),
-      maxX: clamp(p.minX + (Math.max(s.x1, s.x2) - p.ox) / p.s, b.minX, b.maxX),
-      minY: clamp(p.maxY - (Math.max(s.y1, s.y2) - p.oy) / p.s, b.minY, b.maxY),
-      maxY: clamp(p.maxY - (Math.min(s.y1, s.y2) - p.oy) / p.s, b.minY, b.maxY)
-    };
-    return validBounds(out) ? out : null;
+    var pk = state.picker;
+    if (!pk || !validBounds(pk.sel)) return null;
+    return cloneBounds(pk.sel);
   }
   // Mientras se elige la región el preview sigue visible como miniatura y se
   // refresca con la zona marcada, para no perder la referencia del encuadre.
@@ -3075,14 +3469,23 @@
   // Deja el selector cerrado y sin selección: se usa tanto al cancelar como al
   // cerrar el modal para no arrastrar rectángulo, nota ni captura de puntero.
   function hidePickerUI() {
+    if (pickerRaf) { window.cancelAnimationFrame(pickerRaf); pickerRaf = 0; }
     var pickerMap = document.getElementById('pdfx-picker-map');
-    if (pickerMap && state.picker && state.picker.pointerId != null) {
-      try {
-        if (pickerMap.hasPointerCapture && pickerMap.hasPointerCapture(state.picker.pointerId)) {
-          pickerMap.releasePointerCapture(state.picker.pointerId);
-        }
-      } catch (e) { /* el puntero ya se había liberado */ }
+    if (pickerMap && state.picker) {
+      var ids = [];
+      if (state.picker.pointerId != null) ids.push(state.picker.pointerId);
+      if (state.picker.touches) Object.keys(state.picker.touches).forEach(function (id) { ids.push(Number(id)); });
+      ids.forEach(function (id) {
+        try {
+          if (pickerMap.hasPointerCapture && pickerMap.hasPointerCapture(id)) pickerMap.releasePointerCapture(id);
+        } catch (e) { /* el puntero ya se había liberado */ }
+      });
+      state.picker.drag = null;
+      state.picker.touches = null;
+      state.picker.space = false;
+      state.picker.pointerId = null;
     }
+    if (pickerMap) pickerMap.classList.remove('is-pan', 'is-panning');
     var picker = document.getElementById('pdfx-picker');
     if (picker) picker.hidden = true;
     var selEl = document.getElementById('pdfx-picker-sel');
@@ -3123,14 +3526,15 @@
     var preview = document.getElementById('pdfx-preview');
     var picker = document.getElementById('pdfx-picker');
     if (!picker) return;
+    var fresh = picker.hidden;
     // Si el selector ya estaba abierto no se sobrescribe la instantánea: sigue
     // siendo el estado previo a la primera apertura.
-    if (picker.hidden) state.pickerSnapshot = pickerSnapshot();
+    if (fresh) state.pickerSnapshot = pickerSnapshot();
     var holder = preview ? preview.parentNode : null;
     if (holder && holder.classList) holder.classList.add('is-picking');
     if (preview) preview.setAttribute('data-tag', tr('Vista previa', 'Preview'));
     picker.hidden = false;
-    renderPicker();
+    if (fresh) { initPickerSession(); paintPicker(); }
     updateFrameUI();
     document.querySelectorAll('[data-frame]').forEach(function (b) {
       var on = b.getAttribute('data-frame') === 'region';
@@ -3181,13 +3585,13 @@
     renderThumbs();
   }
   function resetRegionPicker() {
-    if (state.picker) state.picker.sel = null;
-    var selEl = document.getElementById('pdfx-picker-sel');
-    if (selEl) selEl.hidden = true;
-    var apply = document.querySelector('[data-picker-apply]');
-    if (apply) apply.disabled = true;
-    var note = document.getElementById('pdfx-picker-note');
-    if (note) note.textContent = tr('Ninguna zona seleccionada', 'No area selected');
+    if (state.picker) {
+      state.picker.sel = null;
+      state.picker.drag = null;
+    }
+    drawPickerSel();
+    updatePickerApply();
+    updatePickerNote();
     renderPreview();
   }
   function paintPreview(svg, tpl, crop) {
