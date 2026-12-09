@@ -31,7 +31,7 @@
     { id: 'dossier', w: 794, h: 1123, scale: 2, pw: 595.28, ph: 841.89, name: 'Dossier', nameEn: 'Dossier', size: 'A4 · vertical' },
     { id: 'atlas', w: 1123, h: 794, scale: 2, pw: 841.89, ph: 595.28, name: 'Atlas', nameEn: 'Atlas', size: 'A4 · horizontal' },
     { id: 'ficha', w: 794, h: 1123, scale: 2, pw: 595.28, ph: 841.89, name: 'Ficha ejecutiva', nameEn: 'Executive sheet', size: 'A4 · vertical' },
-    { id: 'cartel', w: 1000, h: 1400, scale: 2.2, pw: 1417.32, ph: 1983.31, name: 'Cartel', nameEn: 'Poster', size: '50×70 cm' },
+    { id: 'cartel', w: 1000, h: 1400, scale: 2.2, pw: 1417.32, ph: 1984.25, name: 'Cartel', nameEn: 'Poster', size: '50×70 cm' },
     { id: 'minimal', w: 794, h: 1123, scale: 2, pw: 595.28, ph: 841.89, name: 'Minimal', nameEn: 'Minimal', size: 'A4 · vertical' }
   ];
 
@@ -2163,6 +2163,35 @@
   function slugFilename(ctx) {
     return slugify(ctx.title) + '-mana-maps.pdf';
   }
+  // Metadatos y preparación para imprenta. El título, el asunto, el autor, las
+  // palabras clave y la fecha viajan en el diccionario /Info del PDF (o en
+  // `setProperties` de jsPDF en la ruta vectorial). La página no lleva sangrado
+  // ni marcas de corte: `MediaBox`, `TrimBox` y `BleedBox` coinciden, de modo
+  // que «Imprimir al 100 %» reproduce el arte sin recortes ni reescalado.
+  function pdfDateString(date) {
+    var d = date || new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return 'D:' + d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) +
+      p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds()) + 'Z';
+  }
+  function pdfMetadata(ctx, tpl) {
+    ctx = ctx || {};
+    var title = ctx.title || 'Maña Maps';
+    var subject = [];
+    if (ctx.subtitle) subject.push(ctx.subtitle);
+    if (tpl) subject.push(templateName(tpl) + ' · ' + tpl.size);
+    var keywords = [title, ctx.legend && ctx.legend.title, ctx.source, ctx.date, tpl && tpl.size]
+      .filter(Boolean);
+    return {
+      title: title,
+      subject: subject.join(' · '),
+      author: 'Maña Maps',
+      creator: 'Maña Maps',
+      producer: 'Maña Maps PDF Studio',
+      keywords: keywords.join(', '),
+      creationDate: new Date()
+    };
+  }
   async function buildVectorPdf(svg, tpl, ctx, cancelled, mode) {
     // jsPDF serializa las coordenadas del PDF con `floatPrecision` (16 por
     // defecto). Con ese valor, el MediaBox de A4 sale como
@@ -2182,14 +2211,16 @@
     }
     await window.svg2pdf.svg2pdf(root, doc, { x: 0, y: 0, width: tpl.pw, height: tpl.ph });
     if (isCancelled(cancelled)) throw abortError();
-    var keywords = [ctx.title, ctx.legend && ctx.legend.title, ctx.source].filter(Boolean).join(', ');
+    var meta = pdfMetadata(ctx, tpl);
     doc.setProperties({
-      title: ctx.title || 'Maña Maps',
-      subject: ctx.subtitle || '',
-      author: 'Maña Maps',
-      creator: 'Maña Maps',
-      keywords: keywords
+      title: meta.title,
+      subject: meta.subject,
+      author: meta.author,
+      creator: meta.creator,
+      keywords: meta.keywords
     });
+    // jsPDF fija CreationDate aparte de las propiedades de texto.
+    if (typeof doc.setCreationDate === 'function') doc.setCreationDate(meta.creationDate);
     var blob;
     try { blob = doc.output('blob'); } catch (e) {
       var buf = doc.output('arraybuffer');
@@ -2201,11 +2232,30 @@
     return { blob: blob, file: file, filename: filename };
   }
 
-  function buildPdf(pages) {
+  // Cadenas del diccionario /Info. Si todo es ASCII se usa una cadena literal
+  // con los escapes de PDF; con acentos (Maña, topónimos) se escribe UTF-16BE
+  // con BOM en hexadecimal, que cualquier lector moderno interpreta.
+  function pdfTextString(value) {
+    var s = String(value == null ? '' : value);
+    if (!s) return '()';
+    var ascii = true;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c < 32 || c > 126) { ascii = false; break; }
+    }
+    if (ascii) return '(' + s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)') + ')';
+    var hex = 'FEFF';
+    for (var j = 0; j < s.length; j++) hex += s.charCodeAt(j).toString(16).padStart(4, '0');
+    return '<' + hex + '>';
+  }
+  function buildPdf(pages, metadata) {
     var enc = new TextEncoder();
     var N = pages.length;
-    var total = 2 + N * 3;
-    var objects = new Array(total);
+    var meta = metadata || pdfMetadata(null, null);
+    var total = 2 + N * 3;          // catálogo + árbol de páginas + 3 por página
+    var totalObjects = total + 1;   // + diccionario /Info
+    var infoNum = totalObjects;
+    var objects = new Array(totalObjects);
     var kids = [];
     for (var i = 0; i < N; i++) kids.push((3 + i * 3) + ' 0 R');
     objects[0] = enc.encode('<< /Type /Catalog /Pages 2 0 R >>');
@@ -2215,7 +2265,11 @@
       var imgNum = pageNum + 1;
       var contNum = pageNum + 2;
       var media = '[0 0 ' + pg.pw.toFixed(2) + ' ' + pg.ph.toFixed(2) + ']';
+      // Sin sangrado ni marcas de corte: el área de recorte (TrimBox) y la de
+      // sangrado (BleedBox) son la página completa. Un `MediaBox` limpio y
+      // exacto hace que «imprimir al 100 %» salga a tamaño real.
       objects[pageNum - 1] = enc.encode('<< /Type /Page /Parent 2 0 R /MediaBox ' + media +
+        ' /TrimBox ' + media + ' /BleedBox ' + media +
         ' /Resources << /XObject << /Im0 ' + imgNum + ' 0 R >> >> /Contents ' + contNum + ' 0 R >>');
 
       // JPEG para el raster histórico y FlateDecode (RGB sin pérdida, calidad
@@ -2236,6 +2290,15 @@
       contBody.set(contHead, 0); contBody.set(contBytes, contHead.length); contBody.set(contTail, contHead.length + contBytes.length);
       objects[contNum - 1] = contBody;
     });
+    var created = pdfDateString(meta.creationDate);
+    objects[infoNum - 1] = enc.encode('<< /Title ' + pdfTextString(meta.title) +
+      ' /Author ' + pdfTextString(meta.author) +
+      ' /Subject ' + pdfTextString(meta.subject) +
+      ' /Keywords ' + pdfTextString(meta.keywords) +
+      ' /Creator ' + pdfTextString(meta.creator) +
+      ' /Producer ' + pdfTextString(meta.producer) +
+      ' /CreationDate ' + pdfTextString(created) +
+      ' /ModDate ' + pdfTextString(created) + ' >>');
 
     var parts = [], offsets = [], pos = 0;
     function push(part) {
@@ -2244,17 +2307,17 @@
       pos += bytes.length;
     }
     push('%PDF-1.4\n');
-    for (var k = 0; k < total; k++) {
+    for (var k = 0; k < totalObjects; k++) {
       offsets[k] = pos;
       push((k + 1) + ' 0 obj\n');
       push(objects[k]);
       push('\nendobj\n');
     }
     var xrefStart = pos;
-    var xref = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
-    for (var m = 0; m < total; m++) xref += String(offsets[m]).padStart(10, '0') + ' 00000 n \n';
+    var xref = 'xref\n0 ' + (totalObjects + 1) + '\n0000000000 65535 f \n';
+    for (var m = 0; m < totalObjects; m++) xref += String(offsets[m]).padStart(10, '0') + ' 00000 n \n';
     push(xref);
-    push('trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF');
+    push('trailer\n<< /Size ' + (totalObjects + 1) + ' /Root 1 0 R /Info ' + infoNum + ' 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF');
     return new Blob(parts, { type: 'application/pdf' });
   }
   function downloadBlob(blob, filename) {
@@ -2462,7 +2525,7 @@
         width: page.width, height: page.height,
         bytes: page.bytes,
         filter: page.filter
-      }]);
+      }], pdfMetadata(ctx, tpl));
     } catch (e) {
       throw generationError('pdf', tr('No se pudo ensamblar el PDF.', 'Could not assemble the PDF.'), e);
     }
@@ -2542,6 +2605,9 @@
               '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-labels"> <span class="pdfx-check-label">' + icon('tag') + esc(tr('Etiquetas', 'Labels')) + '</span></label>' +
               '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-table" checked> <span class="pdfx-check-label">' + icon('table') + esc(tr('Tabla de datos', 'Data table')) + '</span></label>' +
             '</div>' +
+            '<p class="pdfx-hint pdfx-print-hint" id="pdfx-print-hint">' +
+              esc(tr('Para imprenta, imprime al 100 % (sin «ajustar a la página»): lleva metadatos y no tiene sangrado ni marcas de corte.',
+                'For print, print at 100% (no “fit to page”): the file carries metadata and has no bleed or crop marks.')) + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="pdfx-foot">' +

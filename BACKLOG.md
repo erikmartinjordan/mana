@@ -405,10 +405,20 @@
   cubre los tres modos, el 300 DPI sin `DCTDecode`, el borrador ligero y el
   vector con jsPDF.
 
-- [ ] **Metadatos y preparación para imprenta**. Añadir título, autor, asunto,
+- [x] **Metadatos y preparación para imprenta**. Añadir título, autor, asunto,
   palabras clave y fecha al PDF; valorar marcas de corte, sangrado, tamaño exacto
   de página y perfil de color. Criterio: el PDF se imprime al 100 % sin recortes
-  y los metadatos son correctos.
+  y los metadatos son correctos. (09-12) — `site/js/pdf-export.js` centraliza los
+  metadatos en `pdfMetadata()`: la ruta vectorial los pasa a
+  `setProperties`/`setCreationDate` y la raster escribe el diccionario `/Info`
+  con `Title`, `Author`, `Subject`, `Keywords`, `Creator`, `Producer`,
+  `CreationDate` y `ModDate` (UTF-16BE con BOM si hay acentos). Las páginas
+  declaran `TrimBox` y `BleedBox` iguales al `MediaBox` (sin sangrado ni marcas
+  de corte) y el cartel corrige su alto a 1984,25 pt para 70 cm exactos; el modal
+  avisa de imprimir al 100 %. `tests/predeploy/pdf-metadata.spec.js` cubre ambas
+  rutas, el UTF-16, las cajas de página y el tamaño del cartel. Queda pendiente
+  el perfil ICC incrustado: ambas rutas siguen en `DeviceRGB` y la conversión se
+  hace en el RIP/Acrobat.
 
 - [ ] **Pruebas de fidelidad**. Tests automatizados que comparen dimensiones de
   página, número de páginas, presencia de texto y que el mapa no esté vacío;
