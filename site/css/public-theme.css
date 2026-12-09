@@ -31,6 +31,25 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Header parity with the home page: every public page uses the floating
+   overlay masthead. Reserve its height in flow (it is position: fixed) and
+   shorten the blur gradient so the content never starts underneath the dark
+   band. Home does not load this stylesheet, so its own layout is untouched. */
+body:has(.site-navbar--overlay) { padding-top: 90px; }
+
+body:has(.site-navbar--overlay) .site-navbar--overlay::before {
+  top: -22px;
+  height: 84px;
+}
+
+@media (max-width: 760px) {
+  body:has(.site-navbar--overlay) { padding-top: 72px; }
+  body:has(.site-navbar--overlay) .site-navbar--overlay::before {
+    top: -14px;
+    height: 72px;
+  }
+}
+
 ::selection { background: var(--ink); color: var(--ground); }
 
 /* Keep the canonical logo size available before responsive overrides. */
@@ -808,6 +827,7 @@ body.public-landing .map-plate {
 body.public-landing .map-plate__media {
   display: block;
   position: relative;
+  width: 100%;
   aspect-ratio: 1200 / 520;
   background: #eef0f2;
   overflow: hidden;
@@ -996,6 +1016,7 @@ body.public-landing .source {
   color: var(--quiet);
   font-size: 12.5px;
   line-height: 1.65;
+  overflow-wrap: anywhere;
 }
 
 body.public-landing .source strong { color: var(--ink); font-weight: 600; }
@@ -1098,6 +1119,11 @@ body.public-landing .related a {
 }
 
 body.public-landing .related a:hover { color: #fff; }
+
+/* Keep long FAQ answers (URLs, source names) from widening the mobile layout;
+   a wider layout viewport used to also stretch the fixed overlay header. */
+body.public-landing .faq-item { min-width: 0; }
+body.public-landing .faq-item dd { overflow-wrap: anywhere; }
 
 @media (max-width: 600px) {
   body.public-landing .wrap { width: calc(100% - 40px); padding: 64px 0 70px; }
@@ -1559,7 +1585,7 @@ body.public-article .footer-cta-dark p { margin: 0 auto 20px; max-width: 440px; 
   body.public-article .breadcrumb { margin-top: 32px; }
   body.public-article h1 { font-size: 34px; letter-spacing: -1.3px; }
   body.public-article .standfirst { font-size: 16px; }
-  body.public-article p { font-size: 16px; }
+  body.public-article .post p { font-size: 16px; }
   body.public-article .key-data { grid-template-columns: 1fr; }
   body.public-article .map-embed {
     margin-left: -20px;

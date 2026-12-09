@@ -102,3 +102,45 @@ test('mobile navigation and language button fit without overflow', async ({ page
   expect(box.right).toBeLessThanOrEqual(320);
   expect(await page.locator('body').evaluate((body) => body.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+// Regression: the mobile article paragraph rule used to leak into the shared
+// footer, making the tagline 16px in articles while the rest of the site kept
+// 13px. The fix scopes the body copy to `.post p`; the footer type scale must
+// stay identical to home/news.
+test('article footers keep the shared type scale on mobile', async ({ page }) => {
+  await blockExternal(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const path of [
+    '/news/paro-eeuu-eurozona-antes-fed/',
+    '/news/centros-datos-pagan-red-ia/',
+    '/en/news/kilauea-episode-56/',
+  ]) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    // Wait for the shared stylesheet to apply before sampling computed sizes.
+    await page.waitForFunction(() => {
+      const tagline = document.querySelector('.site-footer__tagline');
+      return tagline && getComputedStyle(tagline).fontSize === '13px';
+    });
+
+    const sizes = await page.evaluate(() => {
+      const footer = document.querySelector('footer.site-footer');
+      const font = (selector) => getComputedStyle(footer.querySelector(selector)).fontSize;
+      return {
+        tagline: font('.site-footer__tagline'),
+        brand: font('.site-footer__brand span'),
+        link: font('.site-footer__group a'),
+        copyright: font('.site-footer__copyright'),
+        articleParagraph: getComputedStyle(document.querySelector('article.post > p')).fontSize,
+      };
+    });
+
+    expect(sizes, path).toEqual({
+      tagline: '13px',
+      brand: '13px',
+      link: '13px',
+      copyright: '11px',
+      articleParagraph: '16px',
+    });
+  }
+});

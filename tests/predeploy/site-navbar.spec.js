@@ -57,21 +57,25 @@ test.describe('shared site navbar', () => {
     });
   }
 
-  test('the home page keeps the floating overlay variant', async ({ page }) => {
+  test('every public page keeps the floating overlay variant', async ({ page }) => {
     await blockExternal(page);
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.setViewportSize({ width: 390, height: 844 });
 
-    const header = page.locator('header.site-navbar');
-    await expect(header).toHaveClass(/site-navbar--overlay/);
+    for (const path of PUBLIC_PAGES) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
 
-    const box = await header.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThan(120);
+      const header = page.locator('header.site-navbar').first();
+      await expect(header, path).toHaveClass(/site-navbar--overlay/);
 
-    // The sticky variant belongs to the other public pages.
-    await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('header.site-navbar')).not.toHaveClass(/site-navbar--overlay/);
+      const box = await header.boundingBox();
+      expect(box, path).not.toBeNull();
+      expect(box.y, path).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, path).toBeLessThan(80);
+      expect(box.height, path).toBe(48);
+      expect(box.x, path).toBeGreaterThan(0);
+      expect(box.x + box.width, path).toBeLessThan(390);
+      await expect(header.locator('.site-navbar__cta'), path).toHaveCSS('font-size', '12px');
+    }
   });
 
   test('320 px keeps the header inside the viewport', async ({ page }) => {
@@ -146,4 +150,24 @@ test.describe('shared site navbar', () => {
       await expect(overlay).toHaveAttribute('aria-hidden', 'true');
     }
   });
+});
+
+test('the fixed overlay header stays inside the mobile visual viewport', async ({ page }) => {
+  await blockExternal(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // Long unbreakable FAQ/source strings used to widen the mobile layout
+  // viewport and drag the fixed masthead off-screen.
+  for (const path of ['/', '/gallery/', '/gallery/housing-price-spain/', '/news/paro-eeuu-eurozona-antes-fed/']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    const box = await page.evaluate(() => {
+      const header = document.querySelector('header.site-navbar');
+      const rect = header.getBoundingClientRect();
+      return { innerWidth, visualWidth: window.visualViewport ? window.visualViewport.width : innerWidth, left: rect.left, right: rect.right };
+    });
+    expect(box.innerWidth, path).toBe(390);
+    expect(box.visualWidth, path).toBe(390);
+    expect(box.left, path).toBeGreaterThanOrEqual(0);
+    expect(box.right, path).toBeLessThanOrEqual(390);
+  }
 });
