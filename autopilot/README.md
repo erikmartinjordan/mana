@@ -23,7 +23,27 @@ de Telegram y datos crudos. Nada de eso se versiona aquí.
 
 ## Agentes
 
-- `agents/autopilot.md` — lee la directiva mensual, elige la primera tarea `- [ ]` alineada, crea rama `autopilot/AAAAMMDD-slug`, ejecuta tests, commitea y pushea.
+- `agents/autopilot.md` — trabaja la primera tarea `- [ ]` en la rama de trabajo `autopilot/work`; implementa, ejecuta tests y commitea. El **loop** (no el agente) decide cuándo aterrizar en `main`.
+
+## Modelo de rama de trabajo (loop)
+
+El trabajo parcial **nunca** se empuja a `main`. El loop mantiene una única rama
+`autopilot/work`:
+
+- Al empezar cada ciclo: crea/recupera `autopilot/work`, **mergea `main` dentro
+  de la rama** (nunca al revés todavía) y deja al agente trabajar en ella.
+- Los archivos meta/generados (`BACKLOG.md`, `site/tasks.html`, changelog,
+  sitemap, landings) son de `main`: se descartan de la rama y se regeneran al
+  aterrizar, para evitar conflictos.
+- Si la tarea **no** está terminada (el agente no incluye `Autopilot-Done: yes`
+  en su último commit), solo se hace *checkpoint*: se empuja la rama y `main`
+  queda intacto. El siguiente ciclo retoma la misma rama.
+- Si la tarea **termina**, el loop valida la rama (misma batería que CI), hace
+  fast-forward de `main`, marca el BACKLOG, regenera la página y hace el único
+  push a `main`. Después espera el CI y despliega; si el CI falla, conserva la
+  rama y añade una tarea de arreglo.
+- El estado (tarea + fase `work|done`) vive en `~/autopilot/state/<repo>.json`,
+  fuera del repo, para reanudar sin ensuciar `main`.
 - `agents/mapmaker.md` — crea mapas nuevos (pipelina dato real → Firestore).
 - `agents/ideator.md` — audita la galería y propone tareas en `BACKLOG.md`.
 - `agents/reviewer.md` — subagente que revisa `git diff` sin modificar (`agents/chat.md` vive solo en el iMac).
@@ -43,9 +63,10 @@ el fallback de los días 1-3 usa el mes completo. El `blogger` genera:
 
 Después, en el primer ciclo del día 1 (o en los dos días siguientes si el
 informe falla), `autopilot` lee el informe del mes anterior **antes de tocar el
-BACKLOG**, escribe `autopilot/monthly/current.md` y lo pushea a `main`
-para que `ideator`, `mapmaker`, `blogger` y `reviewer` lo lean en su siguiente
-ejecución. Si el informe falta, `autopilot` no lo inventa: usa la directiva
+BACKLOG**, escribe `autopilot/monthly/current.md` en la rama de trabajo (aterriza
+en `main` al completarse la tarea) para que `ideator`, `mapmaker`, `blogger` y
+`reviewer` lo lean en su siguiente ejecución. Si el informe falta, `autopilot`
+no lo inventa: usa la directiva
 anterior y deja constancia.
 
 El loop ya ejecuta `blogger` antes que `autopilot` en cada ciclo; **ese orden es
