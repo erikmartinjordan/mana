@@ -392,11 +392,18 @@
   deduplicado con ambos colores en el PDF, límite de puntos y el respaldo
   raster. Suite completa 227/227.
 
-- [ ] **Raster de respaldo de alta calidad**. Si algún efecto no se puede
+- [x] **Raster de respaldo de alta calidad**. Si algún efecto no se puede
   vectorizar (sombras, texturas, emoji), usar PNG/300 DPI en lugar de JPEG para
   las zonas rasterizadas y mantener el resto vectorial; ofrecer un selector
   «Vectorial / Alta calidad (300 DPI) / Borrador». Criterio: no hay texto
-  borroso ni artefactos JPEG en impresión.
+  borroso ni artefactos JPEG en impresión. (09-12) — `site/js/pdf-export.js`
+  añade los modos `vector`/`high`/`draft`: el vector sigue siendo la ruta
+  preferente (emoji a 300 DPI en `high`), el raster de respaldo usa 300 DPI sin
+  pérdida (`FlateDecode`/zlib vía `CompressionStream`) en `high` y 96 DPI JPEG
+  en `draft`; el selector segmentado sincroniza `aria-pressed`, la ayuda y la
+  analítica (`pdf_quality` y `export.quality`). `tests/predeploy/pdf-quality.spec.js`
+  cubre los tres modos, el 300 DPI sin `DCTDecode`, el borrador ligero y el
+  vector con jsPDF.
 
 - [ ] **Metadatos y preparación para imprenta**. Añadir título, autor, asunto,
   palabras clave y fecha al PDF; valorar marcas de corte, sangrado, tamaño exacto

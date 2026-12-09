@@ -229,7 +229,7 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 @keyframes pdfx-spin{to{transform:rotate(360deg)}}
 
 /* ── Columna lateral ── */
-.pdfx-side{display:flex;flex-direction:column;gap:16px;min-height:0}
+.pdfx-side{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
 .pdfx-templates-block{display:flex;flex-direction:column;gap:7px;min-height:0;flex:0 0 auto}
 .pdfx-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:auto;padding:2px;flex:0 0 auto}
 /* La tarjeta base (.mana-choice-card) viene de ui-controls.css; aquí solo
@@ -255,9 +255,9 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-thumb.has-img{background-color:var(--pdfx-page);background-size:100% 100%;background-position:center;background-repeat:no-repeat}
 .pdfx-thumb.has-img > *{display:none}
 
-/* ── Encuadre ── */
-.pdfx-frame{display:flex;flex-direction:column;gap:7px}
-.pdfx-label,.pdfx-frame > .pdfx-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pdfx-faint)}
+/* ── Encuadre y calidad ── */
+.pdfx-frame,.pdfx-quality{display:flex;flex-direction:column;gap:7px}
+.pdfx-label,.pdfx-frame > .pdfx-label,.pdfx-quality > .pdfx-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pdfx-faint)}
 /* .pdfx-seg / .pdfx-seg-btn / .pdfx-check heredan de .mana-seg, .mana-seg-btn
    y .mana-check (ui-controls.css). Aquí solo se añade el icono. */
 .pdfx-seg .mana-seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px}
@@ -265,6 +265,9 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-seg .mana-seg-btn:hover .pdfx-ico{opacity:1}
 .pdfx-seg .mana-seg-btn[aria-pressed="true"] .pdfx-ico,
 .pdfx-seg .mana-seg-btn.on .pdfx-ico{color:var(--pdfx-gold);opacity:1}
+/* La etiqueta de calidad es más larga que las de encuadre: se permite el salto
+   de línea para que «Alta calidad (300 DPI)» no se recorte en el panel. */
+.pdfx-quality-seg .mana-seg-btn{white-space:normal;line-height:1.15;padding:7px 3px;font-size:10.5px}
 .pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px}
 
 /* ── Opciones ── */
@@ -360,7 +363,7 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
   .pdfx-card.on::after{width:12px;height:12px;top:5px;right:5px;background-size:8px 8px}
   .pdfx-thumb{width:100%;height:auto;aspect-ratio:210/297}
   .pdfx-thumb.land{width:100%;height:auto;aspect-ratio:297/210}
-  .pdfx-frame,.pdfx-options{flex:0 0 auto}
+  .pdfx-frame,.pdfx-quality,.pdfx-options{flex:0 0 auto}
   .pdfx-picker-map{min-height:160px}
 }
 @media (max-width:560px){

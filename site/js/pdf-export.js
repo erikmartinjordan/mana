@@ -35,6 +35,28 @@
     { id: 'minimal', w: 794, h: 1123, scale: 2, pw: 595.28, ph: 841.89, name: 'Minimal', nameEn: 'Minimal', size: 'A4 · vertical' }
   ];
 
+  // Modos de calidad de la exportación. «Vectorial» conserva el pipeline
+  // jsPDF + svg2pdf y solo rasteriza lo que no es vectorizable (emoji); si el
+  // mapa es denso o faltan las librerías, cae al JPEG histórico. «Alta
+  // calidad» mantiene el vector cuando puede y, en las zonas que hay que
+  // rasterizar, escribe 300 DPI sin pérdida (FlateDecode) en vez de JPEG.
+  // «Borrador» evita el vector y usa 96 DPI JPEG para que el archivo sea ligero.
+  var QUALITY_MODES = [
+    { id: 'vector', name: 'Vectorial', nameEn: 'Vector', dpi: 0, format: 'jpeg', preferVector: true },
+    { id: 'high', name: 'Alta calidad (300 DPI)', nameEn: 'High quality (300 DPI)', dpi: 300, format: 'flate', preferVector: true },
+    { id: 'draft', name: 'Borrador', nameEn: 'Draft', dpi: 96, format: 'jpeg', preferVector: false }
+  ];
+  function qualityMode(id) {
+    for (var i = 0; i < QUALITY_MODES.length; i++) if (QUALITY_MODES[i].id === id) return QUALITY_MODES[i];
+    return QUALITY_MODES[0];
+  }
+  function qualityName(mode) { return lang() === 'en' ? (mode.nameEn || mode.name) : mode.name; }
+  function qualityHint(mode) {
+    if (mode.id === 'high') return tr('300 DPI sin pérdida en las zonas rasterizadas.', '300 DPI lossless for rasterized areas.');
+    if (mode.id === 'draft') return tr('96 DPI, el archivo más ligero.', '96 DPI, the lightest file.');
+    return tr('Texto y geometría vectoriales; los mapas densos caen a JPEG.', 'Vector text and geometry; dense maps fall back to JPEG.');
+  }
+
   // ── Iconos del chrome ──
   // Mismo idioma que el resto de la app: SVG 24×24, trazo `currentColor` de
   // 2 px, esquinas redondeadas, decorativo (`aria-hidden`). Nunca emoji en el
@@ -51,6 +73,9 @@
     tag: '<path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
     table: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/>',
     check: '<polyline points="20 6 9 17 4 12"/>',
+    vector: '<polygon points="12 2 22 8 12 14 2 8 12 2"/><polyline points="2 14 12 20 22 14"/>',
+    high: '<path d="M12 2 15 8.6 22 9.5 17 14.4 18.2 21.5 12 18.2 5.8 21.5 7 14.4 2 9.5 9 8.6z"/>',
+    draft: '<path d="M13 2 3 14h7l-1 8 10-12h-7z"/>',
     alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
   };
   function icon(name) {
@@ -62,6 +87,7 @@
   var state = {
     ctx: null,
     template: 'dossier',
+    quality: 'vector',
     includeLegend: true,
     includeLabels: false,
     includeTable: true,
@@ -1876,6 +1902,89 @@
       fromDataUrl();
     });
   }
+  // ── Raster sin pérdida (calidad PNG) ──
+  // El PDF no acepta el archivo PNG tal cual: el flujo de una imagen PDF es
+  // RGB comprimido con zlib. `CompressionStream('deflate')` produce justo ese
+  // formato, así que una hoja de 300 DPI viaja sin artefactos JPEG y sigue
+  // siendo un único XObject FlateDecode.
+  function canvasRgbBytes(canvas) {
+    var w = canvas.width, h = canvas.height;
+    var g = null;
+    try { g = canvas.getContext('2d'); } catch (e) { g = null; }
+    if (!g) throw generationError('canvas', tr('El navegador no puede leer el lienzo del PDF.', 'The browser cannot read the PDF canvas.'));
+    var data;
+    try { data = g.getImageData(0, 0, w, h).data; } catch (e) {
+      throw generationError('memory', tr('No hay memoria suficiente para leer el lienzo del PDF.', 'Not enough memory to read the PDF canvas.'), e);
+    }
+    var out = new Uint8Array(w * h * 3);
+    for (var i = 0, j = 0; i < data.length; i += 4) {
+      out[j++] = data[i]; out[j++] = data[i + 1]; out[j++] = data[i + 2];
+    }
+    return out;
+  }
+  function deflateBytes(bytes) {
+    return new Promise(function (resolve) {
+      if (typeof CompressionStream !== 'function' || typeof Blob !== 'function' || typeof Response !== 'function') {
+        resolve(null);
+        return;
+      }
+      try {
+        var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+        new Response(stream).arrayBuffer().then(function (buf) {
+          resolve(new Uint8Array(buf));
+        }, function () { resolve(null); });
+      } catch (e) { resolve(null); }
+    });
+  }
+  function encodeCanvasLossless(canvas) {
+    var rgb;
+    try { rgb = canvasRgbBytes(canvas); } catch (e) { return Promise.resolve(null); }
+    return deflateBytes(rgb).then(function (z) {
+      return (z && z.length) ? { bytes: z, filter: 'FlateDecode' } : null;
+    });
+  }
+  function svgToLossless(svg, pixelW, pixelH, cancelled, overlay) {
+    return loadSvgImage(svg, cancelled).then(function (img) {
+      if (isCancelled(cancelled)) throw abortError();
+      return paintSvgToCanvas(img, pixelW, pixelH, overlay);
+    }).then(function (canvas) {
+      if (isCancelled(cancelled)) throw abortError();
+      return encodeCanvasLossless(canvas);
+    }).then(function (encoded) {
+      if (isCancelled(cancelled)) throw abortError();
+      if (!encoded) return null;
+      return { bytes: encoded.bytes, width: pixelW, height: pixelH, filter: encoded.filter };
+    });
+  }
+  // Elige el codificador del raster de respaldo: Flate sin pérdida para «Alta
+  // calidad» y JPEG para «Vectorial»/«Borrador». Si el navegador no soporta
+  // `CompressionStream`, se conserva la resolución alta con JPEG en lugar de
+  // dejar al usuario sin PDF.
+  function svgToRaster(svg, pixelW, pixelH, cancelled, overlay, payload, mode) {
+    if (mode && mode.format === 'flate') {
+      return svgToLossless(svg, pixelW, pixelH, cancelled, overlay).then(function (page) {
+        if (page) return page;
+        return svgToJpeg(svg, pixelW, pixelH, cancelled, overlay, payload).then(function (jpg) {
+          jpg.filter = 'DCTDecode';
+          jpg.losslessFallback = true;
+          return jpg;
+        });
+      });
+    }
+    return svgToJpeg(svg, pixelW, pixelH, cancelled, overlay, payload).then(function (jpg) {
+      jpg.filter = 'DCTDecode';
+      return jpg;
+    });
+  }
+  // Resolución de la hoja rasterizada según el modo. El tamaño base de cada
+  // plantilla es el histórico (2×/2.2× píxeles CSS); el modo se expresa en DPI
+  // reales sobre el papel (`pw` está en puntos).
+  function rasterFactor(tpl, mode, scaleFactor) {
+    var base = Math.max(1, tpl.w * tpl.scale);
+    var target = (mode && mode.dpi) ? (tpl.pw / 72) * mode.dpi : base;
+    var retry = (typeof scaleFactor === 'number' && scaleFactor > 0) ? Math.min(1, scaleFactor) : 1;
+    return (target / base) * retry;
+  }
   async function buildPngArtifact(tpl, opts, onStatus, cancelled, scaleFactor) {
     if (isCancelled(cancelled)) throw abortError();
     var ctx = state.ctx;
@@ -2011,14 +2120,17 @@
   // Los emoji de marcador no son vectorizables como path: se congelan en PNG
   // a 4× su tamaño de impresión (transparente) para que el PDF no dependa de
   // la fuente emoji del sistema y se vean igual en macOS, Windows, Linux e iOS.
-  function inlineEmojiImages(svg) {
+  // En «Alta calidad» la escala sube a 300/72 (≈4,17×) para que la zona
+  // rasterizada también llegue a 300 DPI.
+  function inlineEmojiImages(svg, emojiScale) {
     if (svg.indexOf('Emoji') === -1) return svg;
+    var scale = (typeof emojiScale === 'number' && emojiScale > 0) ? emojiScale : 4;
     var cache = Object.create(null);
     function emojiDataUrl(emoji, size) {
       var key = emoji + '@' + size;
       if (cache[key] !== undefined) return cache[key];
       try {
-        var px = Math.max(24, Math.ceil(size * 4));
+        var px = Math.max(24, Math.ceil(size * scale));
         var canvas = document.createElement('canvas');
         canvas.width = px; canvas.height = px;
         var g = canvas.getContext('2d');
@@ -2051,7 +2163,7 @@
   function slugFilename(ctx) {
     return slugify(ctx.title) + '-mana-maps.pdf';
   }
-  async function buildVectorPdf(svg, tpl, ctx, cancelled) {
+  async function buildVectorPdf(svg, tpl, ctx, cancelled, mode) {
     // jsPDF serializa las coordenadas del PDF con `floatPrecision` (16 por
     // defecto). Con ese valor, el MediaBox de A4 sale como
     // `595.2799999999999727` en lugar de `595.28`: el tamaño interno es
@@ -2059,7 +2171,8 @@
     // operador. Dos decimales (0,01 pt) mantienen la geometría y el texto
     // dentro de una tolerancia invisible y dejan el MediaBox limpio.
     var doc = new window.jspdf.jsPDF({ unit: 'pt', format: [tpl.pw, tpl.ph], floatPrecision: 2 });
-    var prepared = inlineEmojiImages(svg);
+    var emojiScale = (mode && mode.id === 'high') ? 300 / 72 : 4;
+    var prepared = inlineEmojiImages(svg, emojiScale);
     await registerPdfFonts(doc, prepared);
     if (isCancelled(cancelled)) throw abortError();
     var parsed = new DOMParser().parseFromString(prepared, 'image/svg+xml');
@@ -2105,8 +2218,11 @@
       objects[pageNum - 1] = enc.encode('<< /Type /Page /Parent 2 0 R /MediaBox ' + media +
         ' /Resources << /XObject << /Im0 ' + imgNum + ' 0 R >> >> /Contents ' + contNum + ' 0 R >>');
 
+      // JPEG para el raster histórico y FlateDecode (RGB sin pérdida, calidad
+      // PNG) para «Alta calidad»: la página no lleva artefactos de compresión.
+      var filter = pg.filter === 'FlateDecode' ? 'FlateDecode' : 'DCTDecode';
       var imgHead = enc.encode('<< /Type /XObject /Subtype /Image /Width ' + pg.width + ' /Height ' + pg.height +
-        ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.bytes.length + ' >>\nstream\n');
+        ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /' + filter + ' /Length ' + pg.bytes.length + ' >>\nstream\n');
       var imgTail = enc.encode('\nendstream');
       var imgBody = new Uint8Array(imgHead.length + pg.bytes.length + imgTail.length);
       imgBody.set(imgHead, 0); imgBody.set(pg.bytes, imgHead.length); imgBody.set(imgTail, imgHead.length + pg.bytes.length);
@@ -2280,6 +2396,7 @@
     if (!ctx.feats.length) throw generationError('empty', emptyDataMessage(ctx));
     var points = plainPointLayers(ctx.geo);
     var densePoints = points.count >= CANVAS_POINTS_MIN;
+    var mode = qualityMode((opts && opts.quality) || state.quality);
     var layout = null;
     var renderOpts = {};
     Object.keys(opts || {}).forEach(function (k) { renderOpts[k] = opts[k]; });
@@ -2293,13 +2410,15 @@
     debugPatch({ buildMs: Math.round((debugTime() - buildStart) * 10) / 10, buildBytes: svg.length, geometry: lastGeometryStats });
 
     // Ruta preferente: PDF vectorial. Se descarta en mapas densos (miles de
-    // marcas harían un contenido enorme; su optimización es una tarea aparte)
-    // y, si jsPDF/svg2pdf no están cargados o fallan, cae al raster de siempre.
-    if (!densePoints && canBuildVectorPdf()) {
+    // marcas harían un contenido enorme; su optimización es una tarea aparte),
+    // en «Borrador» (se busca el archivo más ligero) y, si jsPDF/svg2pdf no
+    // están cargados o fallan, cae al raster del modo elegido.
+    if (!densePoints && mode.preferVector && canBuildVectorPdf()) {
       try {
         var vectorStart = debugTime();
-        var vector = await buildVectorPdf(svg, tpl, ctx, cancelled);
-        debugPatch({ vector: true, vectorMs: Math.round((debugTime() - vectorStart) * 10) / 10 });
+        var vector = await buildVectorPdf(svg, tpl, ctx, cancelled, mode);
+        debugPatch({ vector: true, vectorMs: Math.round((debugTime() - vectorStart) * 10) / 10,
+          quality: mode.id, rasterFormat: null, rasterDpi: null });
         return vector;
       } catch (e) {
         if (isCancelled(cancelled) || (e && e.name === 'AbortError')) throw e;
@@ -2308,7 +2427,7 @@
     }
 
     if (onStatus) onStatus(tr('Preparando la página…', 'Preparing page…'));
-    var factor = scaleFactor || 1;
+    var factor = rasterFactor(tpl, mode, scaleFactor);
     var pixelW = Math.max(320, Math.round(tpl.w * tpl.scale * factor));
     var pixelH = Math.max(320, Math.round(tpl.h * tpl.scale * factor));
     var scale = pixelW / tpl.w;
@@ -2322,16 +2441,27 @@
       }) };
     }
     var rasterStart = debugTime();
-    var jpg = await svgToJpeg(svg, pixelW, pixelH, cancelled, overlay, payload);
-    debugPatch({ rasterMs: Math.round((debugTime() - rasterStart) * 10) / 10, canvasPoints: overlay ? points.count : 0, scaleFactor: factor });
+    var page = await svgToRaster(svg, pixelW, pixelH, cancelled, overlay, payload, mode);
+    debugPatch({
+      rasterMs: Math.round((debugTime() - rasterStart) * 10) / 10,
+      canvasPoints: overlay ? points.count : 0,
+      scaleFactor: factor,
+      quality: mode.id,
+      rasterFormat: page.filter === 'FlateDecode' ? 'flate' : 'jpeg',
+      rasterDpi: Math.round(pixelW / tpl.pw * 72),
+      rasterWidth: pixelW,
+      rasterHeight: pixelH,
+      losslessFallback: !!page.losslessFallback
+    });
     if (isCancelled(cancelled)) throw abortError();
     if (onStatus) onStatus(tr('Construyendo el PDF…', 'Building PDF…'));
     var blob;
     try {
       blob = buildPdf([{
         pw: tpl.pw, ph: tpl.ph,
-        width: jpg.width, height: jpg.height,
-        bytes: jpg.bytes
+        width: page.width, height: page.height,
+        bytes: page.bytes,
+        filter: page.filter
       }]);
     } catch (e) {
       throw generationError('pdf', tr('No se pudo ensamblar el PDF.', 'Could not assemble the PDF.'), e);
@@ -2394,6 +2524,18 @@
                 '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-frame="region" aria-pressed="false">' + icon('crop') + esc(tr('Zona', 'Area')) + '</button>' +
               '</div>' +
               '<p class="pdfx-hint" id="pdfx-frame-hint" role="status" aria-live="polite" aria-atomic="true">' + esc(tr('Se usará todo el mapa.', 'The whole map will be used.')) + '</p>' +
+            '</div>' +
+            '<div class="pdfx-quality">' +
+              '<span class="pdfx-label" id="pdfx-quality-label">' + esc(tr('Calidad', 'Quality')) + '</span>' +
+              '<div class="mana-seg pdfx-seg pdfx-quality-seg" role="group" aria-labelledby="pdfx-quality-label">' +
+                QUALITY_MODES.map(function (mode, i) {
+                  return '<button type="button" class="mana-seg-btn pdfx-seg-btn' + (i === 0 ? ' on' : '') +
+                    '" data-quality="' + mode.id + '" aria-pressed="' + (i === 0) + '">' +
+                    icon(mode.id) + esc(qualityName(mode)) + '</button>';
+                }).join('') +
+              '</div>' +
+              '<p class="pdfx-hint" id="pdfx-quality-hint" role="status" aria-live="polite" aria-atomic="true">' +
+                esc(qualityHint(qualityMode('vector'))) + '</p>' +
             '</div>' +
             '<div class="pdfx-options">' +
               '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-legend" checked> <span class="pdfx-check-label">' + icon('legend') + esc(tr('Leyenda', 'Legend')) + '</span></label>' +
@@ -2503,6 +2645,18 @@
     wrap.querySelectorAll('[data-frame]').forEach(function (btn) {
       btn.addEventListener('click', function () { chooseFrame(btn.getAttribute('data-frame')); });
     });
+    wrap.querySelectorAll('[data-quality]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (state.busy) return;
+        state.quality = btn.getAttribute('data-quality');
+        updateQualityUI();
+        // El artefacto de compartir se prepara en segundo plano con la calidad
+        // vigente: al cambiarla hay que descartarlo y volver a generarlo.
+        clearShareArtifact();
+        scheduleShareArtifact();
+        track('pdf_quality', { quality: state.quality });
+      });
+    });
     var pickerMap = document.getElementById('pdfx-picker-map');
     if (pickerMap) {
       pickerMap.addEventListener('pointerdown', function (e) {
@@ -2584,6 +2738,7 @@
   }
   function currentOptions() {
     return {
+      quality: state.quality,
       includeLegend: state.includeLegend,
       includeLabels: state.includeLabels,
       includeTable: state.includeTable,
@@ -2666,6 +2821,18 @@
     } else hint.textContent = state.publicCtx
       ? tr('Se usará todo el mapa publicado.', 'The whole published map will be used.')
       : tr('Se usará todo el mapa.', 'The whole map will be used.');
+  }
+  function updateQualityUI() {
+    var wrap = document.getElementById('pdfx-modal');
+    if (!wrap) return;
+    var mode = qualityMode(state.quality);
+    wrap.querySelectorAll('[data-quality]').forEach(function (b) {
+      var on = b.getAttribute('data-quality') === mode.id;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var hint = document.getElementById('pdfx-quality-hint');
+    if (hint) hint.textContent = qualityHint(mode);
   }
   function chooseFrame(frame) {
     if (state.busy) return;
@@ -2808,6 +2975,7 @@
   function pickerSnapshot() {
     return {
       template: state.template,
+      quality: state.quality,
       includeLegend: state.includeLegend,
       includeLabels: state.includeLabels,
       includeTable: state.includeTable,
@@ -2832,6 +3000,7 @@
     if (lb) lb.checked = !!state.includeLabels;
     var tb = wrap.querySelector('#pdfx-opt-table');
     if (tb) tb.checked = !!state.includeTable;
+    updateQualityUI();
   }
   // Deja el selector cerrado y sin selección: se usa tanto al cancelar como al
   // cerrar el modal para no arrastrar rectángulo, nota ni captura de puntero.
@@ -2864,6 +3033,7 @@
     state.picker = null;
     if (!snap) return false;
     state.template = snap.template;
+    state.quality = snap.quality || 'vector';
     state.includeLegend = snap.includeLegend;
     state.includeLabels = snap.includeLabels;
     state.includeTable = snap.includeTable;
@@ -3217,6 +3387,7 @@
       via: via,
       template: tpl.id,
       frame: state.frame,
+      quality: state.quality,
       legend: state.includeLegend,
       labels: state.includeLabels,
       table: state.includeTable,
@@ -3297,7 +3468,7 @@
     try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; }
   }
   function shareArtifactKey() {
-    return optionsKey(templateById(state.template));
+    return optionsKey(templateById(state.template)) + ':' + state.quality;
   }
   function clearShareArtifact() {
     if (state.shareTimer) { clearTimeout(state.shareTimer); state.shareTimer = null; }
@@ -3523,6 +3694,7 @@
     state.ctx = initial;
     state.cache = {};
     state.template = 'dossier';
+    state.quality = 'vector';
     state.includeLegend = true;
     state.includeLabels = !!state.ctx.labelsEnabled && state.ctx.feats.length <= 120;
     state.includeTable = true;
@@ -3546,7 +3718,8 @@
     track('pdf_open', {
       featureCount: featureBucket(state.ctx.feats.length),
       templates: TEMPLATES.length,
-      labels: state.includeLabels
+      labels: state.includeLabels,
+      quality: state.quality
     });
     wrap.hidden = false;
     document.documentElement.classList.add('pdfx-open');
@@ -3584,6 +3757,7 @@
     openPublic: openPublic,
     buildContext: buildContext,
     _templates: TEMPLATES,
+    _qualities: QUALITY_MODES,
     _debug: debug
   };
 })();

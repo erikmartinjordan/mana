@@ -77,9 +77,10 @@ test('opening the studio emits an anonymous pdf_open event', async ({ page }) =>
 
   await expect.poll(async () => (await events(page, 'pdf_open')).length).toBe(1);
   const [open] = await events(page, 'pdf_open');
-  expect(Object.keys(open.params).sort()).toEqual(['featureCount', 'labels', 'templates']);
+  expect(Object.keys(open.params).sort()).toEqual(['featureCount', 'labels', 'quality', 'templates']);
   expect(open.params.featureCount).toBe('2-50');
   expect(open.params.templates).toBe(5);
+  expect(open.params.quality).toBe('vector');
   expect(typeof open.params.labels).toBe('boolean');
 
   // Sin datos identificables: ni título, ni slug, ni textos del mapa.
@@ -129,6 +130,7 @@ test('a successful download emits the existing export event with the PDF setup',
   expect(evt.params.format).toBe('pdf');
   expect(evt.params.template).toBe('dossier');
   expect(evt.params.frame).toBe('fit');
+  expect(evt.params.quality).toBe('vector');
   expect(evt.params.legend).toBe(true);
   expect(evt.params.labels).toBe(true);
   expect(evt.params.table).toBe(true);
