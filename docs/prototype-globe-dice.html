@@ -65,6 +65,10 @@
     background:#fff;color:#171719;font-size:13px;font-weight:600;text-decoration:none;
     transition:background .2s,transform .2s var(--ease);}
   .site-navbar__cta:hover{background:#e9e7ed;transform:translateY(-1px);}
+  .lang-btn{height:34px;padding:0 11px;border-radius:99px;border:1px solid var(--line);
+    background:rgba(17,18,18,.6);color:var(--copy);font-family:inherit;font-size:11px;
+    font-weight:800;letter-spacing:.08em;cursor:pointer;transition:color .2s,border-color .2s;}
+  .lang-btn:hover{color:#fff;border-color:rgba(255,255,255,.22);}
   .brand-logo.logo-intro-active{filter:drop-shadow(0 0 9px rgba(232,184,109,.5));}
   .brand-logo .logo-intro-svg{position:absolute;inset:0;width:100%;height:100%;z-index:2;
     pointer-events:none;overflow:visible;transform-origin:50% 50%;}
@@ -248,6 +252,7 @@
     .site-navbar__link--desktop{display:none}
     .site-navbar__actions{gap:14px}
     .site-navbar__cta{height:34px;padding:0 14px;font-size:12px}
+    .lang-btn{height:30px;padding:0 9px;font-size:10.5px}
     .dock{bottom:20px;width:calc(100% - 24px)}
     .result .r-name{font-size:21px}
     .filter-pill{height:48px;padding:0 13px;font-size:12px}
@@ -282,19 +287,20 @@
       </span>
       <span class="brand-copy"><span class="brand-word">Maña</span><span class="brand-sub">Maps</span></span>
     </a>
-    <nav class="site-navbar__actions" aria-label="Navegación principal">
-      <a class="site-navbar__link site-navbar__link--desktop" href="../site/news/">News</a>
-      <a class="site-navbar__link site-navbar__link--desktop" href="../site/changelog/">Changelog</a>
-      <a class="site-navbar__link site-navbar__link--desktop" href="../site/pricing/">Precios</a>
+    <nav class="site-navbar__actions" aria-label="Navegación principal" data-i18n-aria="navAria">
+      <a class="site-navbar__link site-navbar__link--desktop" href="../site/news/" data-i18n="navNews">News</a>
+      <a class="site-navbar__link site-navbar__link--desktop" href="../site/changelog/" data-i18n="navChangelog">Changelog</a>
+      <a class="site-navbar__link site-navbar__link--desktop" href="../site/pricing/" data-i18n="navPricing">Precios</a>
       <details class="site-navbar__more">
-        <summary class="site-navbar__link site-navbar__menu">Menú</summary>
+        <summary class="site-navbar__link site-navbar__menu" data-i18n="navMenu">Menú</summary>
         <div class="site-navbar__panel">
-          <a href="../site/news/">News</a>
-          <a href="../site/changelog/">Changelog</a>
-          <a href="../site/pricing/">Precios</a>
+          <a href="../site/news/" data-i18n="navNews">News</a>
+          <a href="../site/changelog/" data-i18n="navChangelog">Changelog</a>
+          <a href="../site/pricing/" data-i18n="navPricing">Precios</a>
         </div>
       </details>
-      <a class="site-navbar__link site-navbar__cta" href="../site/map/index.html">Abrir app</a>
+      <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language">EN</button>
+      <a class="site-navbar__link site-navbar__cta" href="../site/map/index.html" data-i18n="navApp">Abrir app</a>
     </nav>
   </div>
 </header>
@@ -308,33 +314,33 @@
   <div class="dock">
     <div class="result" id="result" aria-live="polite">
       <div class="r-body">
-        <div class="r-kicker" id="rKicker">Ha salido</div>
+        <div class="r-kicker" id="rKicker" data-i18n="kicker">Ha salido</div>
         <div class="r-name" id="rName">—</div>
         <div class="r-meta" id="rMeta"></div>
       </div>
-      <button class="r-close" id="rClose" aria-label="Cerrar resultado">✕</button>
+      <button class="r-close" id="rClose" aria-label="Cerrar resultado" data-i18n-aria="close">✕</button>
     </div>
     <div class="ctrlbar">
-      <button class="filter-pill" id="filterPill" type="button" aria-expanded="false" aria-controls="filterPop">
-        <span class="fp-emoji" id="fpEmoji">🌍</span><span class="fp-text" id="fpText">Todos</span><span class="fp-caret">▾</span>
+      <button class="filter-pill" id="filterPill" type="button" aria-expanded="false" aria-controls="filterPop" aria-label="Filtrar por continente" data-i18n-aria="filterAria">
+        <span class="fp-emoji" id="fpEmoji">🌍</span><span class="fp-text" id="fpText" data-i18n="all">Todos</span><span class="fp-caret">▾</span>
       </button>
       <button class="launch" id="launchBtn" disabled>
-        <span class="dice">🎲</span><span id="launchLabel">Lanzar el dado</span>
+        <span class="dice">🎲</span><span id="launchLabel" data-i18n="roll">Lanzar el dado</span>
       </button>
-      <div class="filter-pop" id="filterPop" role="group" aria-label="Filtrar por continente">
+      <div class="filter-pop" id="filterPop" role="group" aria-label="Filtrar por continente" data-i18n-aria="filterAria">
         <div class="filter-pop-inner">
           <div class="ring-host" id="ringHost"></div>
           <div class="filter-tail"></div>
         </div>
       </div>
     </div>
-    <div class="hint" id="hint">Arrastra el globo o elige continente en el filtro</div>
+    <div class="hint" id="hint" data-i18n="hint">Arrastra el globo o elige continente en el filtro</div>
   </div>
 
   <div id="loader">
     <div class="loader-inner">
       <div class="orbit"></div>
-      <span id="loaderText">Preparando el mundo…</span>
+      <span id="loaderText" data-i18n="preparingWorld">Preparando el mundo…</span>
     </div>
   </div>
 </div>
@@ -347,6 +353,98 @@
 <script>
 (function () {
   'use strict';
+
+  var ES_TIMEZONES = [
+    'Europe/Madrid','Africa/Ceuta','Atlantic/Canary',
+    'America/Mexico_City','America/Cancun','America/Merida','America/Monterrey',
+    'America/Matamoros','America/Mazatlan','America/Chihuahua','America/Ojinaga',
+    'America/Hermosillo','America/Tijuana','America/Bahia_Banderas',
+    'America/Guatemala','America/Tegucigalpa','America/El_Salvador','America/Managua',
+    'America/Costa_Rica','America/Panama',
+    'America/Havana','America/Santo_Domingo','America/Puerto_Rico',
+    'America/Bogota','America/Caracas','America/Guayaquil','Pacific/Galapagos',
+    'America/Lima','America/La_Paz','America/Santiago','Pacific/Easter','America/Punta_Arenas',
+    'America/Asuncion','America/Montevideo',
+    'America/Argentina/Buenos_Aires','America/Argentina/Cordoba','America/Argentina/Salta',
+    'America/Argentina/Jujuy','America/Argentina/Tucuman','America/Argentina/Catamarca',
+    'America/Argentina/La_Rioja','America/Argentina/San_Juan','America/Argentina/Mendoza',
+    'America/Argentina/San_Luis','America/Argentina/Rio_Gallegos','America/Argentina/Ushuaia',
+    'America/Buenos_Aires','America/Cordoba','America/Mendoza','America/Catamarca','America/Jujuy',
+    'Africa/Malabo'
+  ];
+  var ES_TZ = {};
+  for (var _tz = 0; _tz < ES_TIMEZONES.length; _tz++) ES_TZ[ES_TIMEZONES[_tz].toLowerCase()] = true;
+
+  var STR = {
+    es: {
+      title:'El dado del mundo · Maña Maps',
+      proto:'Prototipo',
+      navAria:'Navegación principal',
+      navNews:'News', navChangelog:'Changelog', navPricing:'Precios', navMenu:'Menú', navApp:'Abrir app',
+      roll:'Lanzar el dado', rolling:'Girando…', rollAgain:'Otra tirada',
+      hint:'Arrastra el globo o elige continente en el filtro',
+      rollingHint:'La bola rueda…',
+      kicker:'Ha salido', all:'Todos', choose:'Elegir ',
+      close:'Cerrar resultado', filterAria:'Filtrar por continente',
+      preparingWorld:'Preparando el mundo…', preparingHand:'Preparando la mano…',
+      mapError:'No se pudo cargar MapLibre.',
+      webglError:'Este prototipo necesita WebGL activo en el navegador.',
+      countriesError:'No se pudieron cargar los países: ',
+      regions:{ 'África':'África','América':'América','Asia':'Asia','Europa':'Europa','Oceanía':'Oceanía' }
+    },
+    en: {
+      title:'The world dice · Maña Maps',
+      proto:'Prototype',
+      navAria:'Main navigation',
+      navNews:'News', navChangelog:'Changelog', navPricing:'Pricing', navMenu:'Menu', navApp:'Open app',
+      roll:'Roll the dice', rolling:'Rolling…', rollAgain:'Roll again',
+      hint:'Drag the globe or pick a continent in the filter',
+      rollingHint:'The ball is rolling…',
+      kicker:'Result', all:'All', choose:'Choose ',
+      close:'Close result', filterAria:'Filter by continent',
+      preparingWorld:'Preparing the world…', preparingHand:'Preparing the hand…',
+      mapError:'Could not load MapLibre.',
+      webglError:'This prototype needs WebGL enabled in the browser.',
+      countriesError:'Could not load countries: ',
+      regions:{ 'África':'Africa','América':'Americas','Asia':'Asia','Europa':'Europe','Oceanía':'Oceania' }
+    }
+  };
+
+  function detectLang() {
+    var q = null;
+    try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+    if (q === 'en' || q === 'es') return q;
+    try {
+      var s = localStorage.getItem('mana-lang') || localStorage.getItem('mana-landing-lang');
+      if (s === 'en' || s === 'es') return s;
+    } catch (e) {}
+    var tz = null;
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) {}
+    if (tz) {
+      var k = tz.toLowerCase();
+      if (['utc','etc/utc','gmt','etc/gmt','etc/unknown'].indexOf(k) < 0) return ES_TZ[k] ? 'es' : 'en';
+    }
+    try {
+      var langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+      for (var i = 0; i < langs.length; i++) { if (/^es(-|$)/i.test(langs[i] || '')) return 'es'; }
+      return 'en';
+    } catch (e) {}
+    return 'en';
+  }
+
+  var LANG = detectLang();
+  function t(k) { return (STR[LANG] && STR[LANG][k]) || STR.es[k] || k; }
+  function regionLabel(region) { return (STR[LANG].regions && STR[LANG].regions[region]) || region; }
+  function countryName(w) { return LANG === 'en' ? (w.nameEn || w.name) : w.name; }
+
+  function applyStaticI18n() {
+    document.documentElement.lang = LANG;
+    document.title = t('title');
+    var texts = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < texts.length; i++) texts[i].textContent = t(texts[i].getAttribute('data-i18n'));
+    var arias = document.querySelectorAll('[data-i18n-aria]');
+    for (var j = 0; j < arias.length; j++) arias[j].setAttribute('aria-label', t(arias[j].getAttribute('data-i18n-aria')));
+  }
 
   var VB = 900;
   var SVG_TIP = { x: 563 / VB, y: 108 / VB };
@@ -384,6 +482,7 @@
   var resultEl = document.getElementById('result');
   var loaderEl = document.getElementById('loader');
   var loaderText = document.getElementById('loaderText');
+  var langBtn = document.getElementById('langBtn');
 
   // 5 continentes: América agrupa Norte y Sur; «Océano» se reparte por país.
   var REGIONS = ['África', 'América', 'Asia', 'Europa', 'Oceanía'];
@@ -414,7 +513,7 @@
 
   // ── Globo ────────────────────────────────────────────────────
   function initMap() {
-    if (typeof maplibregl === 'undefined') return fail('No se pudo cargar MapLibre.');
+    if (typeof maplibregl === 'undefined') return fail(t('mapError'));
     map = new maplibregl.Map({
       container: 'globe',
       style: '../site/basemaps/mana-graphite-dark.json',
@@ -437,7 +536,7 @@
     });
     map.on('error', function (e) {
       var msg = (e && e.error && e.error.message) || '';
-      if (/webgl|context/i.test(msg)) fail('Este prototipo necesita WebGL activo en el navegador.');
+      if (/webgl|context/i.test(msg)) fail(t('webglError'));
     });
     map.on('dragstart', onDragStart);
     map.on('move', onMapMove);
@@ -454,7 +553,7 @@
     if (!window.GlobeHand3D || typeof window.GlobeHand3D.preload !== 'function') {
       handWarmed = true; maybeReady(); return;
     }
-    loaderText.textContent = 'Preparando la mano…';
+    loaderText.textContent = t('preparingHand');
     var timeout = new Promise(function (res) { setTimeout(res, 6000); });
     Promise.race([window.GlobeHand3D.preload().catch(function () {}), timeout]).then(function () {
       try { if (window.GlobeHand3D.isUsable()) window.GlobeHand3D.warm(); } catch (e) {}
@@ -536,7 +635,7 @@
         updatePill();
         maybeReady();
       })
-      .catch(function (err) { fail('No se pudieron cargar los países: '+err.message); });
+      .catch(function (err) { fail(t('countriesError')+err.message); });
   }
   function maybeReady() {
     if (!countriesLoaded || !handWarmed) return;
@@ -545,7 +644,8 @@
     loaderEl.classList.add('is-off');
     launchBtn.disabled = false;
     resultEl.classList.remove('is-on');
-    hintEl.textContent = 'Arrastra el globo o elige continente en el filtro';
+    hintEl.textContent = t('hint');
+    launchLabel.textContent = t('roll');
     setTimeout(logoIntro, 420);
   }
   function regionFor(raw, name) { return FIVE[raw] || OCEAN_REGION[name] || 'Oceanía'; }
@@ -624,15 +724,15 @@
       b.type = 'button';
       b.className = 'ring-tok';
       b.textContent = REGION_META[region].emoji;
-      b.title = region;
-      b.setAttribute('aria-label', 'Elegir '+region);
+      b.title = regionLabel(region);
+      b.setAttribute('aria-label', t('choose')+regionLabel(region));
       b.addEventListener('click', function () { selectRegion(i); });
       b.addEventListener('mouseenter', function () { hoverRegion(region, this); });
       b.addEventListener('mouseleave', function () { hoverRegion(null); });
       b.addEventListener('focus', function () { hoverRegion(region, this); });
       b.addEventListener('blur', function () { hoverRegion(null); });
       ringHost.appendChild(b);
-      ringItems.push({ el:b, base:i*(360/REGIONS.length) });
+      ringItems.push({ el:b, base:i*(360/REGIONS.length), region:region });
     });
 
     var ptr = document.createElement('div'); ptr.className = 'ring-pointer'; ringHost.appendChild(ptr);
@@ -663,7 +763,7 @@
     var e = ringHost.querySelector('.rc-e');
     var l = ringHost.querySelector('.rc-l');
     if (e) e.textContent = meta ? meta.emoji : '🎲';
-    if (l) l.textContent = meta ? meta.short : 'Todos';
+    if (l) l.textContent = meta ? regionLabel(REGIONS[idx]) : t('all');
   }
 
   function setPointer(angle, show) {
@@ -678,7 +778,7 @@
   function showContTip(tokenEl, region) {
     if (!contTip || !tokenEl) return;
     var meta = REGION_META[region] || {};
-    contTip.textContent = (meta.emoji || '🌍') + ' ' + region;
+    contTip.textContent = (meta.emoji || '🌍') + ' ' + regionLabel(region);
     contTip.setAttribute('data-show', 'false');
     var rect = tokenEl.getBoundingClientRect();
     var tw = contTip.offsetWidth, th = contTip.offsetHeight;
@@ -735,7 +835,7 @@
   function updatePill() {
     var meta = ringCurrent >= 0 ? REGION_META[REGIONS[ringCurrent]] : null;
     document.getElementById('fpEmoji').textContent = meta ? meta.emoji : '🌍';
-    document.getElementById('fpText').textContent = meta ? meta.short : 'Todos';
+    document.getElementById('fpText').textContent = meta ? regionLabel(REGIONS[ringCurrent]) : t('all');
   }
 
   function selectRegion(i) {
@@ -877,8 +977,8 @@
     state.busy = true;
     lastSign = dir >= 0 ? 1 : -1;
     launchBtn.disabled = true;
-    launchLabel.textContent = 'Girando…';
-    hintEl.textContent = 'La bola rueda…';
+    launchLabel.textContent = t('rolling');
+    hintEl.textContent = t('rollingHint');
     closePop(true);
     clearContinentPreview();
     clearWinner();
@@ -954,7 +1054,7 @@
     addHighlight(w); addMarker(w); showResult(w);
     state.busy = false;
     launchBtn.disabled = false;
-    launchLabel.textContent = 'Otra tirada';
+    launchLabel.textContent = t('rollAgain');
     hintEl.textContent = '';
     settleFingerOnCountry();
     hideHand(2400);
@@ -1002,14 +1102,15 @@
     var el = document.createElement('div');
     el.className = 'dice-marker';
     el.innerHTML = '<span class="dm-pulse"></span><span class="dm-dot"></span>' +
-                   '<span class="dm-name">'+esc(w.name)+'</span>';
+                   '<span class="dm-name">'+esc(countryName(w))+'</span>';
     state.marker = new maplibregl.Marker({ element:el, anchor:'bottom' }).setLngLat([w.lng,w.lat]).addTo(map);
   }
   function showResult(w) {
-    document.getElementById('rName').textContent = w.name;
-    var region = REGION_META[w.region] || { emoji:'🌍', short:w.region };
-    document.getElementById('rMeta').textContent =
-      region.emoji+' '+w.region + (w.nameEn && w.nameEn !== w.name ? ' · '+w.nameEn : '');
+    document.getElementById('rKicker').textContent = t('kicker');
+    document.getElementById('rName').textContent = countryName(w);
+    var meta = REGION_META[w.region] || { emoji:'🌍' };
+    var extra = (LANG === 'es' && w.nameEn && w.nameEn !== w.name) ? ' · '+w.nameEn : '';
+    document.getElementById('rMeta').textContent = meta.emoji+' '+regionLabel(w.region) + extra;
     resultEl.classList.add('is-on');
   }
 
@@ -1109,8 +1210,53 @@
     hideHand(0);
   });
 
+  function applyLanguage() {
+    applyStaticI18n();
+    if (langBtn) {
+      langBtn.textContent = LANG === 'es' ? 'EN' : 'ES';
+      var lb = LANG === 'es' ? 'Cambiar a inglés' : 'Switch to Spanish';
+      langBtn.title = lb;
+      langBtn.setAttribute('aria-label', lb);
+    }
+    ringItems.forEach(function (it) {
+      if (!it.region) return;
+      it.el.title = regionLabel(it.region);
+      it.el.setAttribute('aria-label', t('choose') + regionLabel(it.region));
+    });
+    updatePill();
+    if (ringHost && ringHost._ptr) updateRingCenter();
+    if (state.busy) {
+      launchLabel.textContent = t('rolling');
+      hintEl.textContent = t('rollingHint');
+    } else if (resultEl.classList.contains('is-on')) {
+      launchLabel.textContent = t('rollAgain');
+      hintEl.textContent = '';
+    } else {
+      launchLabel.textContent = t('roll');
+      hintEl.textContent = t('hint');
+    }
+    if (!loaderEl.classList.contains('is-off')) loaderText.textContent = t('preparingWorld');
+    if (state.winner && resultEl.classList.contains('is-on')) showResult(state.winner);
+    if (state.marker && state.winner) {
+      var mel = state.marker.getElement && state.marker.getElement();
+      var nm = mel && mel.querySelector('.dm-name');
+      if (nm) nm.textContent = countryName(state.winner);
+    }
+    hideContTip();
+  }
+
+  if (langBtn) langBtn.addEventListener('click', function () {
+    LANG = LANG === 'es' ? 'en' : 'es';
+    try {
+      localStorage.setItem('mana-lang', LANG);
+      localStorage.setItem('mana-landing-lang', LANG);
+    } catch (e) {}
+    applyLanguage();
+  });
+
   function boot() {
     if (typeof window.buildGlobeHandSvg !== 'function') return setTimeout(boot, 60);
+    applyLanguage();
     initMap();
   }
   boot();
