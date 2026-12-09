@@ -274,6 +274,7 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-options{display:flex;flex-wrap:wrap;gap:7px 16px;padding:12px 14px;border:1px solid var(--pdfx-line);
   border-radius:var(--pdfx-radius);background:var(--pdfx-control)}
 .pdfx-check-label{display:inline-flex;align-items:center;gap:5px}
+.pdfx-print-hint{margin-top:8px}
 .pdfx-check-label .pdfx-ico{width:13px;height:13px;color:var(--pdfx-faint);opacity:1}
 .mana-check:hover .pdfx-check-label .pdfx-ico{color:var(--pdfx-muted)}
 

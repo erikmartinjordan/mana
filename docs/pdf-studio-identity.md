@@ -368,3 +368,27 @@ node scripts/tools/check-repo-hygiene.js
 8. Si cambias la paleta, la escala, los formatos o el logo, actualiza este
    documento en el mismo commit: `tests/predeploy/pdf-identity-doc.spec.js`
    compara la hoja con las constantes reales y falla si divergen.
+
+## 11. Imprenta y metadatos
+
+El PDF se entrega listo para imprimir al 100 %, sin reescalar:
+
+- **Tamaño exacto**: A4 vertical/horizontal a 595,28 × 841,89 pt y el cartel a
+  1417,32 × 1984,25 pt (50 × 70 cm exactos). `pdfMetadata()` y `TEMPLATES` son
+  la fuente de verdad.
+- **Sin sangrado ni marcas de corte**: `MediaBox`, `TrimBox` y `BleedBox`
+  coinciden con la página completa. El arte no se recorta al imprimir; si en el
+  futuro se añade sangrado, deberá ampliarse el `MediaBox` y mantener el
+  `TrimBox` en el tamaño nominal.
+- **Diccionario `/Info`**: título, autor (`Maña Maps`), asunto (subtítulo +
+  plantilla y tamaño), palabras clave (título, leyenda, fuente, año, tamaño),
+  creador, productor y `CreationDate`/`ModDate`. La ruta vectorial usa
+  `doc.setProperties()` + `doc.setCreationDate()`; la raster escribe el `/Info`
+  a mano y codifica en UTF-16BE con BOM cualquier cadena no ASCII (títulos con
+  acentos).
+- **Perfil de color**: las dos rutas escriben RGB (`DeviceRGB`); no se incrusta
+  ICC. Para una tirada con perfil de imprenta hay que convertir el archivo en
+  el RIP o en Acrobat, no en el navegador.
+- **Aviso en el modal**: `#pdfx-print-hint` recuerda imprimir al 100 % y que el
+  archivo no lleva marcas. La regresión vive en
+  `tests/predeploy/pdf-metadata.spec.js`.
