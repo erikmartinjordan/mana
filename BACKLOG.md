@@ -420,10 +420,19 @@
   el perfil ICC incrustado: ambas rutas siguen en `DeviceRGB` y la conversión se
   hace en el RIP/Acrobat.
 
-- [ ] **Pruebas de fidelidad**. Tests automatizados que comparen dimensiones de
+- [x] **Pruebas de fidelidad**. Tests automatizados que comparen dimensiones de
   página, número de páginas, presencia de texto y que el mapa no esté vacío;
   prueba manual al 400–800 % en visor de PDF y en impresión. Criterio: no vuelve
-  a colarse una página rasterizada o borrosa sin detectarse.
+  a colarse una página rasterizada o borrosa sin detectarse. (09-12) —
+  `tests/predeploy/pdf-fidelity.spec.js` descarga un PDF real de cada plantilla y
+  `scripts/lib/pdf-fidelity.js` lee su estructura: tamaño exacto de página, una
+  sola página, texto decodificado del `/ToUnicode`, fuentes incrustadas, cuerpo
+  mínimo de 6 pt, operadores de trazado y los rellenos de las features; el caso
+  raster exige `full-page-raster`/`no-text`, y una guardia nueva compara los
+  tamaños del inspector con los `_templates` reales de `site/js/pdf-export.js`
+  para que no haya deriva. `scripts/tools/check-pdf-fidelity.js` valida un PDF
+  descargado y `docs/pdf-fidelity.md` recoge el checklist manual al 400–800 % e
+  impresión al 100 %.
 
 - [ ] **Selector de región más preciso**: zoom/pan con rueda y doble clic,
   controles +/−, reinicio y asas para redimensionar el rectángulo existente

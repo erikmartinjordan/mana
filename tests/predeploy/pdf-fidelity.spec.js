@@ -119,6 +119,30 @@ for (const template of TEMPLATE_IDS) {
   });
 }
 
+test('the inspector expects the same page sizes the studio really exports', async ({ page }) => {
+  // `scripts/lib/pdf-fidelity.js` repite a propósito los tamaños de
+  // `site/js/pdf-export.js` para que un cambio de plantilla obligue a revisar la
+  // expectativa. Esta guardia cierra el otro lado: si el estudio cambia de
+  // tamaño y el inspector no, la regresión falla en vez de validar la hoja
+  // equivocada.
+  await bootStudio(page);
+  const actual = await page.evaluate(() => window.ManaPdfExport._templates.map((template) => ({
+    id: template.id,
+    pw: template.pw,
+    ph: template.ph,
+    size: template.size,
+  })));
+  const expected = Object.keys(TEMPLATES).map((id) => ({
+    id,
+    pw: TEMPLATES[id].pw,
+    ph: TEMPLATES[id].ph,
+    size: TEMPLATES[id].size,
+  }));
+  const byId = (a, b) => a.id.localeCompare(b.id);
+
+  expect(actual.sort(byId)).toEqual(expected.sort(byId));
+});
+
 test('a full-page raster is flagged so a blurry page can never pass unnoticed', async ({ page }) => {
   await bootStudio(page, { raster: true });
   const { bytes } = await downloadPdf(page);
