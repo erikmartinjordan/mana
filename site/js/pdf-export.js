@@ -34,6 +34,24 @@
     { id: 'cartel', w: 1000, h: 1400, scale: 2.2, pw: 1417.32, ph: 1984.25, name: 'Cartel', nameEn: 'Poster', size: '50×70 cm' },
     { id: 'minimal', w: 794, h: 1123, scale: 2, pw: 595.28, ph: 841.89, name: 'Minimal', nameEn: 'Minimal', size: 'A4 · vertical' }
   ];
+  // Proporción del marco de mapa de cada plantilla (ancho / alto). Es la
+  // relación que debe tener el encuadre para que el mapa llene la hoja sin
+  // bandas vacías. El valor vivo se captura del propio `renderMap` al componer
+  // la vista previa (`state.mapFrameAspect`); esta tabla es solo el respaldo
+  // mientras esa composición aún no ha terminado.
+  var FRAME_ASPECT_FALLBACK = {
+    dossier: 706 / 647,
+    atlas: 1123 / 794,
+    ficha: 706 / 500,
+    cartel: 1000 / 760,
+    minimal: 794 / 560
+  };
+  // Margen interior (fracción del lado menor) que se reserva como «área
+  // segura»: las etiquetas y los datos no deben pisar el borde del marco.
+  var SAFE_AREA_INSET = 0.045;
+  // Tolerancia relativa para considerar que el encuadre ya coincide con la
+  // proporción del marco (evita avisos por diferencias de un píxel).
+  var FRAME_ASPECT_TOLERANCE = 0.02;
 
   // Modos de calidad de la exportación. «Vectorial» conserva el pipeline
   // jsPDF + svg2pdf y solo rasteriza lo que no es vectorizable (emoji); si el
@@ -111,6 +129,10 @@
     timers: [],
     pickerSnapshot: null,
     previewKey: null,
+    // Proporción (ancho/alto) del marco de mapa de la plantilla vigente; la
+    // fija `renderMap` al componer la vista previa y la usa la guía del
+    // selector de zona para avisar de bandas vacías.
+    mapFrameAspect: null,
     // Modo público: el estudio se abre desde /gallery/?slug= con los datos ya
     // publicados (geo, título, leyenda declarada y fuente) y sin depender del
     // estado del editor. En el editor se queda en `null`.
@@ -2579,12 +2601,17 @@
                     return '<span class="pdfx-picker-handle" data-handle="' + h + '"></span>';
                   }).join('') +
                 '</div>' +
+                '<div class="pdfx-picker-frame" id="pdfx-picker-frame" hidden aria-hidden="true">' +
+                  '<span class="pdfx-picker-safe"></span>' +
+                  '<span class="pdfx-picker-frame-label" id="pdfx-picker-frame-label"></span>' +
+                '</div>' +
                 '<div class="pdfx-picker-zoom" role="group" aria-label="' + esc(tr('Zoom del encuadre', 'Frame zoom')) + '">' +
                   '<button type="button" class="mana-icon-btn pdfx-zoom-btn" data-picker-zoom="out" aria-label="' + esc(tr('Alejar', 'Zoom out')) + '">' + icon('minus') + '</button>' +
                   '<button type="button" class="mana-icon-btn pdfx-zoom-btn" data-picker-zoom="reset" aria-label="' + esc(tr('Reiniciar zoom', 'Reset zoom')) + '" disabled>' + icon('reset') + '</button>' +
                   '<button type="button" class="mana-icon-btn pdfx-zoom-btn" data-picker-zoom="in" aria-label="' + esc(tr('Acercar', 'Zoom in')) + '">' + icon('plus') + '</button>' +
                 '</div>' +
               '</div>' +
+              '<p class="pdfx-picker-warning" id="pdfx-picker-warning" role="status" aria-live="polite" aria-atomic="true"></p>' +
               '<div class="pdfx-picker-foot"><span id="pdfx-picker-note" role="status" aria-live="polite" aria-atomic="true">' +
                 esc(tr('Ninguna zona seleccionada', 'No area selected')) + '</span>' +
                 '<button type="button" class="pdfx-link" data-picker-reset>' + esc(tr('Limpiar zona', 'Clear area')) + '</button></div>' +
@@ -2658,6 +2685,7 @@
       clearShareArtifact();
       state.picker = null;
       state.pickerSnapshot = null;
+      state.mapFrameAspect = null;
       state.region = null;
       state.mapViewBounds = null;
       state.cache = {};
@@ -3058,11 +3086,16 @@
     var g = pickerGeom();
     var pk = state.picker;
     if (!el || !g) return;
-    if (!pk || !validBounds(pk.sel) || !pk.p) { el.hidden = true; return; }
+    if (!pk || !validBounds(pk.sel) || !pk.p) {
+      el.hidden = true;
+      updatePickerGuide();
+      return;
+    }
     var p = pk.p, v = pk.view, sel = pk.sel;
     // Una zona fuera del encuadre actual no se pinta, pero sigue aplicada.
     if (sel.maxX < v.minX || sel.minX > v.maxX || sel.maxY < v.minY || sel.minY > v.maxY) {
       el.hidden = true;
+      updatePickerGuide();
       return;
     }
     var x1 = Math.max(0, Math.min(PICKER_W, p.tx(sel.minX)));
@@ -3086,6 +3119,66 @@
       h.style.left = ((a[0] - x1) * g.scale) + 'px';
       h.style.top = ((a[1] - y1) * g.scale) + 'px';
     });
+    updatePickerGuide();
+  }
+  // Proporción del marco de mapa de la plantilla vigente. Se toma del
+  // rectángulo real capturado al componer la hoja y, si aún no hay, del
+  // respaldo estático por plantilla.
+  function frameAspect() {
+    var a = state.mapFrameAspect;
+    if (isFinite(a) && a > 0) return a;
+    return FRAME_ASPECT_FALLBACK[state.template] || (1123 / 794);
+  }
+  // Dibuja el marco de la plantilla sobre el selector y avisa de si el recorte
+  // tiene la misma proporción. El marco se dimensiona para contener el encuadre
+  // actual (o el visor completo si aún no hay zona), que es exactamente el área
+  // que verá el PDF tras ajustar las proporciones.
+  function updatePickerGuide() {
+    var frameEl = document.getElementById('pdfx-picker-frame');
+    var warning = document.getElementById('pdfx-picker-warning');
+    var g = pickerGeom();
+    var pk = state.picker;
+    if (!frameEl) return;
+    if (!pickerOpen() || !g || !pk || !validBounds(pk.view)) {
+      frameEl.hidden = true;
+      if (warning) { warning.textContent = ''; warning.className = 'pdfx-picker-warning'; }
+      return;
+    }
+    var p = pk.p || pickerProjection();
+    if (!p) { frameEl.hidden = true; return; }
+    var tpl = templateById(state.template);
+    var aspect = frameAspect();
+    var sel = validBounds(pk.sel) ? pk.sel : pk.view;
+    var sx1 = p.tx(sel.minX), sx2 = p.tx(sel.maxX);
+    var sy1 = p.ty(sel.maxY), sy2 = p.ty(sel.minY);
+    var w = Math.abs(sx2 - sx1), h = Math.abs(sy2 - sy1);
+    if (!(w > 0) || !(h > 0)) { frameEl.hidden = true; return; }
+    var gw, gh;
+    if (w / h >= aspect) { gw = w; gh = w / aspect; }
+    else { gh = h; gw = h * aspect; }
+    var cx = (sx1 + sx2) / 2, cy = (sy1 + sy2) / 2;
+    var cssX = g.dx + (cx - gw / 2) * g.scale;
+    var cssY = g.dy + (cy - gh / 2) * g.scale;
+    var cssW = gw * g.scale;
+    var cssH = gh * g.scale;
+    frameEl.style.left = cssX + 'px';
+    frameEl.style.top = cssY + 'px';
+    frameEl.style.width = Math.max(0, cssW) + 'px';
+    frameEl.style.height = Math.max(0, cssH) + 'px';
+    frameEl.style.setProperty('--pdfx-safe-inset', (Math.min(cssW, cssH) * SAFE_AREA_INSET).toFixed(1) + 'px');
+    frameEl.hidden = false;
+    var label = document.getElementById('pdfx-picker-frame-label');
+    if (label) label.textContent = templateName(tpl) + ' · ' + tpl.size;
+    var ratio = (w / h) / aspect;
+    var matches = Math.abs(ratio - 1) <= FRAME_ASPECT_TOLERANCE;
+    if (warning) {
+      warning.classList.toggle('is-match', matches);
+      warning.classList.toggle('is-mismatch', !matches);
+      warning.textContent = matches
+        ? tr('El encuadre coincide con el marco ' + tpl.size + '.', 'The framing matches the ' + tpl.size + ' area.')
+        : tr('El encuadre se ajustará al marco ' + tpl.size + ' para llenar la hoja.', 'The framing will be fitted to the ' + tpl.size + ' frame to fill the page.');
+    }
+    if (debug.last) debugPatch({ frameAspect: aspect, frameMatch: matches, frameGuide: { w: Math.round(gw), h: Math.round(gh) } });
   }
   function schedulePickerPaint() {
     if (pickerRaf) return;
@@ -3430,7 +3523,10 @@
   function updateCropPreview() {
     var b = selectionBounds();
     if (!b) { renderPreview(); return; }
-    try { renderPreview(b); } catch (e) { renderPreview(); }
+    // La miniatura se compone con el encuadre ya ajustado al marco de la
+    // plantilla, igual que la guía y que el PDF final.
+    var fitted = normalizeAspectBounds(b, frameAspect()) || b;
+    try { renderPreview(fitted); } catch (e) { renderPreview(); }
   }
   // ── Selector de región ──
   // Al abrirlo se guarda una instantánea de plantilla, encuadre y opciones:
@@ -3572,7 +3668,15 @@
   function applyRegionPicker() {
     var b = selectionBounds();
     if (!b) return;
-    state.region = b;
+    // El encuadre adopta la proporción exacta del marco de la plantilla: así
+    // el mapa llena la hoja sin bandas vacías y coincide con la guía del
+    // selector. Se amplía el lado corto (nunca se recorta lo seleccionado).
+    var fitted = normalizeAspectBounds(b, frameAspect()) || b;
+    state.region = fitted;
+    if (debug.last) {
+      var spanX = fitted.maxX - fitted.minX, spanY = fitted.maxY - fitted.minY;
+      if (spanY > 0) debugPatch({ regionAspect: Math.round((spanX / spanY) * 1000) / 1000 });
+    }
     state.frame = 'region';
     state.pickerSnapshot = null;
     state.picker = null;
@@ -3605,6 +3709,15 @@
     if (debug.last && debug.last.firstPaintMs == null) {
       debug.last.firstPaintMs = Math.round((debugTime() - debug.last.startedAt) * 10) / 10;
     }
+    if (pickerOpen()) updatePickerGuide();
+  }
+
+  // `renderMap` llama aquí con el rectángulo real que ocupa el mapa en la hoja:
+  // su proporción fija la guía del selector y el ajuste del encuadre.
+  function captureMapFrame(p, rect) {
+    if (!rect || !(rect.w > 0) || !(rect.h > 0)) return;
+    var aspect = rect.w / rect.h;
+    if (isFinite(aspect) && aspect > 0) state.mapFrameAspect = aspect;
   }
 
   function renderPreview(cropBounds) {
@@ -3626,7 +3739,10 @@
       includeLegend: state.includeLegend,
       includeLabels: state.includeLabels,
       includeTable: state.includeTable,
-      viewBounds: crop || frameBounds()
+      viewBounds: crop || frameBounds(),
+      // La composición entrega el rectángulo real del mapa en la hoja: su
+      // proporción es la que debe tener el encuadre para no dejar bandas.
+      onLayout: captureMapFrame
     };
     var svg = state.cache[key];
     if (svg) {
@@ -3666,7 +3782,8 @@
       includeLegend: opts.includeLegend,
       includeLabels: false,
       includeTable: opts.includeTable,
-      viewBounds: opts.viewBounds
+      viewBounds: opts.viewBounds,
+      onLayout: captureMapFrame
     });
     paintPreview(fastSvg, tpl, null);
     debugPatch({ mode: 'progressive', cost: cost, previewCost: fast.cost, fastBytes: fastSvg.length });
@@ -4154,6 +4271,7 @@
     state.region = null;
     state.picker = null;
     state.pickerSnapshot = null;
+    state.mapFrameAspect = null;
     state.mapViewBounds = state.publicCtx ? publicViewBounds(state.publicCtx) : getMapViewBounds();
     var initial = buildContext(null);
     if (!initial.feats.length) {

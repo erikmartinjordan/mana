@@ -236,6 +236,20 @@ en una tira horizontal de tarjetas de 78 px. A 560 px se reducen paddings
 (22→16 px), el logo a 24 px y los botones del pie pasan a ancho completo. La
 hoja no cambia: su retícula es de impresión.
 
+### 5.3 Guía de aspecto del selector de zona
+
+El selector de región muestra una **guía del marco** sobre la miniatura del
+mapa: un rectángulo discontinuo con la proporción real que ocupa el mapa en la
+plantilla (`FRAME_ASPECT_FALLBACK` como respaldo y, en vivo, el rectángulo que
+captura `renderMap` en `state.mapFrameAspect`) y un **área segura** interior
+(`SAFE_AREA_INSET`, ~4,5 % del lado menor) reservada para etiquetas y datos. El
+rótulo indica el formato de página (`A4 · vertical`, `A4 · horizontal`,
+`50×70 cm`). Si el recorte dibujado no comparte esa proporción, el aviso
+`#pdfx-picker-warning` explica que el encuadre se ajustará al marco; al aplicar,
+el lado corto se amplía (`normalizeAspectBounds`) para que el PDF llene la hoja
+sin bandas vacías y coincida con la guía. La tolerancia es
+`FRAME_ASPECT_TOLERANCE` (2 %).
+
 ## 6. Tono de los textos
 
 - Español base y traducción inglesa con `tr('es','en')`; ningún texto visible

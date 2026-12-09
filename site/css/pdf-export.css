@@ -326,6 +326,20 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-picker-canvas svg{width:100%;height:100%;display:block}
 .pdfx-picker-sel{position:absolute;border:1.5px solid var(--pdfx-gold);border-radius:2px;pointer-events:auto;
   cursor:move;box-shadow:0 0 0 9999px var(--pdfx-sel-mask)}
+/* Guía del marco de la plantilla: proporción real del mapa en la hoja (trazo
+   discontinuo) y área segura interior reservada para etiquetas y datos. */
+.pdfx-picker-frame{position:absolute;z-index:3;pointer-events:none;border:1.5px dashed var(--pdfx-gold);
+  border-radius:2px;box-shadow:0 0 0 1px var(--pdfx-sel-shadow)}
+.pdfx-picker-frame[hidden]{display:none!important}
+.pdfx-picker-safe{position:absolute;inset:var(--pdfx-safe-inset,8px);border:1px dashed var(--pdfx-warning);
+  border-radius:1px;opacity:.7}
+.pdfx-picker-frame-label{position:absolute;top:-9px;left:-1px;font-size:9px;font-weight:800;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--pdfx-muted);
+  background:var(--pdfx-caption-bg);border:1px solid var(--pdfx-line);padding:2px 7px;
+  border-radius:var(--pdfx-pill);white-space:nowrap}
+.pdfx-picker-warning{font-size:11px;line-height:1.35;color:var(--pdfx-faint);margin:0;min-height:15px}
+.pdfx-picker-warning.is-match{color:var(--pdfx-gold)}
+.pdfx-picker-warning.is-mismatch{color:var(--pdfx-warning)}
 .pdfx-picker-handle{position:absolute;width:11px;height:11px;margin:-6px 0 0 -6px;border-radius:50%;
   background:var(--pdfx-gold);box-shadow:0 0 0 2px var(--pdfx-sel-shadow);pointer-events:auto}
 .pdfx-picker-handle[data-handle="nw"],.pdfx-picker-handle[data-handle="se"]{cursor:nwse-resize}
