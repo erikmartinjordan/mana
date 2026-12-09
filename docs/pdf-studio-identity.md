@@ -392,3 +392,15 @@ El PDF se entrega listo para imprimir al 100 %, sin reescalar:
 - **Aviso en el modal**: `#pdfx-print-hint` recuerda imprimir al 100 % y que el
   archivo no lleva marcas. La regresión vive en
   `tests/predeploy/pdf-metadata.spec.js`.
+
+## 12. Fidelidad comprobable
+
+La promesa de nitidez se verifica en
+[`tests/predeploy/pdf-fidelity.spec.js`](../tests/predeploy/pdf-fidelity.spec.js):
+tamaño exacto por plantilla, una página, texto decodificable con fuentes
+incrustadas, cuerpo mínimo legible y mapa con tinta vectorial. El respaldo
+raster queda marcado como no fiel para que no se cuele una hoja borrosa.
+`scripts/lib/pdf-fidelity.js` lee el PDF sin dependencias y
+`scripts/tools/check-pdf-fidelity.js` lo aplica a un archivo descargado; el
+checklist manual al 400–800 % y en impresión está en
+[`pdf-fidelity.md`](pdf-fidelity.md).

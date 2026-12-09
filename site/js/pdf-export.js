@@ -2199,7 +2199,11 @@
     // correcto, pero el ruido de coma flotante ensucia el PDF y engorda cada
     // operador. Dos decimales (0,01 pt) mantienen la geometría y el texto
     // dentro de una tolerancia invisible y dejan el MediaBox limpio.
-    var doc = new window.jspdf.jsPDF({ unit: 'pt', format: [tpl.pw, tpl.ph], floatPrecision: 2 });
+    // `format` es un array [ancho, alto]; jsPDF lo normaliza con la orientación
+    // por defecto (portrait), así que hay que declararla o el Atlas (A4
+    // horizontal) sale rotado a vertical. El resto de plantillas son verticales.
+    var orientation = tpl.pw > tpl.ph ? 'landscape' : 'portrait';
+    var doc = new window.jspdf.jsPDF({ unit: 'pt', format: [tpl.pw, tpl.ph], orientation: orientation, floatPrecision: 2 });
     var emojiScale = (mode && mode.id === 'high') ? 300 / 72 : 4;
     var prepared = inlineEmojiImages(svg, emojiScale);
     await registerPdfFonts(doc, prepared);
