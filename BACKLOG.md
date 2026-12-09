@@ -434,7 +434,7 @@
   descargado y `docs/pdf-fidelity.md` recoge el checklist manual al 400–800 % e
   impresión al 100 %.
 
-- [ ] **Selector de región más preciso**: zoom/pan con rueda y doble clic,
+- [x] **Selector de región más preciso**: zoom/pan con rueda y doble clic, (09-12)
   controles +/−, reinicio y asas para redimensionar el rectángulo existente
   (hoy solo se puede dibujar uno nuevo). Criterio: seleccionar una isla o una
   provincia pequeña sin tener que ampliar el mapa del editor.
