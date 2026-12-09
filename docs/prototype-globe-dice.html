@@ -246,13 +246,13 @@
   .fallback{max-width:420px;text-align:center;line-height:1.5;color:#fca5a5;padding:24px}
 
   @media (max-width:760px){
-    .site-navbar__inner{height:60px;padding:0 16px}
-    .brand-logo{width:30px;height:30px}
-    .brand-word{font-size:16px}
-    .site-navbar__link--desktop{display:none}
-    .site-navbar__actions{gap:14px}
-    .site-navbar__cta{height:34px;padding:0 14px;font-size:12px}
-    .lang-btn{height:30px;padding:0 9px;font-size:10.5px}
+    .site-navbar__inner{height:auto;min-height:56px;padding:10px 16px 8px;flex-wrap:wrap;row-gap:6px}
+    .brand-logo{width:28px;height:28px}
+    .brand-word{font-size:15px}
+    .site-navbar__actions{width:100%;justify-content:space-between;gap:6px;padding-top:2px}
+    .site-navbar__link{font-size:11.5px;padding:8px 0}
+    .site-navbar__cta{height:30px;padding:0 11px;font-size:11.5px}
+    .lang-btn{height:28px;padding:0 8px;font-size:10px}
     .dock{bottom:20px;width:calc(100% - 24px)}
     .result .r-name{font-size:21px}
     .filter-pill{height:48px;padding:0 13px;font-size:12px}
@@ -291,14 +291,6 @@
       <a class="site-navbar__link site-navbar__link--desktop" href="../site/news/" data-i18n="navNews">News</a>
       <a class="site-navbar__link site-navbar__link--desktop" href="../site/changelog/" data-i18n="navChangelog">Changelog</a>
       <a class="site-navbar__link site-navbar__link--desktop" href="../site/pricing/" data-i18n="navPricing">Precios</a>
-      <details class="site-navbar__more">
-        <summary class="site-navbar__link site-navbar__menu" data-i18n="navMenu">Menú</summary>
-        <div class="site-navbar__panel">
-          <a href="../site/news/" data-i18n="navNews">News</a>
-          <a href="../site/changelog/" data-i18n="navChangelog">Changelog</a>
-          <a href="../site/pricing/" data-i18n="navPricing">Precios</a>
-        </div>
-      </details>
       <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language">EN</button>
       <a class="site-navbar__link site-navbar__cta" href="../site/map/index.html" data-i18n="navApp">Abrir app</a>
     </nav>
