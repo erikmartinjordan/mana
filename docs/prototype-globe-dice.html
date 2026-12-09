@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Prototipo · El dado del mundo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css"/>
+<style>
+  :root{
+    --ground:#080909;
+    --bright:#f0edf4;
+    --ink:#d9d5e1;
+    --copy:#9c9aa2;
+    --quiet:#737179;
+    --panel:#111212;
+    --panel-2:#191a19;
+    --line:rgba(255,255,255,.08);
+    --line-soft:rgba(255,255,255,.045);
+    --accent:#e8b86d;
+    --accent-soft:rgba(232,184,109,.14);
+    --ease:cubic-bezier(.2,.75,.15,1);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+    background:var(--ground);color:var(--copy);overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── Navbar (estilo portada) ───────────────────────────────── */
+  .site-navbar{position:fixed;top:0;left:0;right:0;z-index:40;color:var(--ink);}
+  .site-navbar::before{content:"";position:absolute;left:0;right:0;top:0;height:152px;pointer-events:none;
+    background:linear-gradient(to bottom,var(--ground) 0%,var(--ground) 48%,rgba(8,9,9,.9) 68%,rgba(8,9,9,0) 100%);}
+  .site-navbar__inner{position:relative;max-width:1120px;margin:0 auto;height:72px;padding:0 28px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;}
+  .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);
+    transition:filter .4s var(--ease);}
+  .brand:hover{filter:drop-shadow(0 0 10px rgba(217,213,225,.35));}
+  .brand-logo{position:relative;width:36px;height:36px;flex:none;}
+  .brand-logo svg{width:100%;height:100%;display:block;}
+  .brand-copy{white-space:nowrap}
+  .brand-word{font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--bright);}
+  .brand-sub{font-size:11px;font-weight:600;color:var(--quiet);margin-left:3px;vertical-align:super;}
+  .site-navbar__actions{display:flex;align-items:center;gap:22px;}
+  .site-navbar__link{position:relative;color:var(--copy);font-size:13px;font-weight:500;
+    text-decoration:none;padding:10px 0;transition:color .25s;}
+  .site-navbar__link:hover{color:#fff;}
+  a.site-navbar__link--desktop::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:1px;
+    background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease);}
+  a.site-navbar__link--desktop:hover::after{transform:scaleX(1);}
+  .site-navbar__more{position:relative;}
+  .site-navbar__more summary{list-style:none;cursor:pointer;color:var(--copy);font-size:13px;font-weight:500;}
+  .site-navbar__more summary::-webkit-details-marker{display:none;}
+  .site-navbar__panel{position:absolute;top:calc(100% + 10px);left:0;min-width:150px;padding:7px;
+    border:1px solid var(--line);border-radius:18px;background:rgba(20,21,21,.96);
+    backdrop-filter:blur(14px);box-shadow:0 22px 48px rgba(0,0,0,.55);display:flex;flex-direction:column;}
+  .site-navbar__panel a{min-height:42px;display:flex;align-items:center;padding:0 12px;border-radius:11px;
+    color:var(--ink);font-size:13px;text-decoration:none;}
+  .site-navbar__panel a:hover{background:rgba(255,255,255,.06);}
+  .site-navbar__cta{height:40px;display:inline-flex;align-items:center;padding:0 20px;border-radius:99px;
+    background:#fff;color:#171719;font-size:13px;font-weight:600;text-decoration:none;
+    transition:background .2s,transform .2s var(--ease);}
+  .site-navbar__cta:hover{background:#e9e7ed;transform:translateY(-1px);}
+  .brand-logo.logo-intro-active{filter:drop-shadow(0 0 9px rgba(232,184,109,.5));}
+  .brand-logo .logo-intro-svg{position:absolute;inset:0;width:100%;height:100%;z-index:2;
+    pointer-events:none;overflow:visible;transform-origin:50% 50%;}
+
+  /* ── Escenario ─────────────────────────────────────────────── */
+  #stage{position:fixed;inset:0}
+  #map-wrap{position:absolute;inset:0;overflow:hidden}
+  #globe{position:absolute;inset:0}
+  #stage::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(232,184,109,.10) 0%, transparent 46%),
+      radial-gradient(circle at 50% 50%, rgba(217,213,225,.05) 0%, transparent 62%);}
+
+  /* ── Filtro: píldora + anillo anclado ─────────────────────── */
+  .ctrlbar{pointer-events:auto;position:relative;display:flex;align-items:center;gap:9px;padding:8px;
+    border-radius:99px;background:rgba(13,15,16,.8);border:1px solid var(--line);
+    backdrop-filter:blur(12px);box-shadow:0 18px 40px rgba(0,0,0,.45);}
+  .filter-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;height:52px;padding:0 17px;
+    border-radius:99px;border:1px solid var(--line);background:rgba(17,18,18,.92);color:var(--ink);
+    cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;white-space:nowrap;flex:none;
+    transition:border-color .2s,background .2s,box-shadow .2s;}
+  .filter-pill:hover{border-color:rgba(232,184,109,.45);background:#202120}
+  .filter-pill[aria-expanded="true"]{border-color:rgba(232,184,109,.6);box-shadow:0 0 0 4px rgba(232,184,109,.10)}
+  .filter-pill .fp-emoji{font-size:16px;line-height:1}
+  .filter-pill .fp-caret{color:var(--quiet);font-size:10px;transition:transform .25s var(--ease)}
+  .filter-pill[aria-expanded="true"] .fp-caret{transform:rotate(180deg)}
+
+  .filter-pop{position:absolute;left:0;bottom:calc(100% + 12px);z-index:5;
+    opacity:0;pointer-events:none;transform:translateY(8px) scale(.96);transform-origin:44px 100%;
+    transition:opacity .3s var(--ease),transform .4s var(--ease);}
+  .filter-pop.is-open{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+  .filter-pop-inner{position:relative;padding:14px;border-radius:22px;background:rgba(17,19,20,.97);
+    border:1px solid var(--line);box-shadow:0 26px 60px rgba(0,0,0,.65)}
+  .filter-tail{position:absolute;left:44px;bottom:-6px;width:14px;height:14px;transform:rotate(45deg);
+    background:rgba(17,19,20,.97);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+  .ring-host{position:relative}
+  .ring-tok{position:absolute;left:50%;top:50%;width:38px;height:38px;border-radius:50%;
+    border:1px solid var(--line);background:rgba(15,17,18,.95);cursor:pointer;font-size:18px;line-height:1;
+    display:grid;place-items:center;color:var(--ink);
+    transition:transform .5s var(--ease),background .2s,border-color .2s,box-shadow .2s;}
+  .ring-tok:hover{background:#202120;border-color:rgba(232,184,109,.6);
+    box-shadow:0 0 0 4px rgba(232,184,109,.12)}
+  .ring-tok.is-on{background:linear-gradient(145deg,#f3d29c,var(--accent));border-color:transparent;
+    box-shadow:0 0 0 4px rgba(232,184,109,.14),0 8px 22px rgba(232,184,109,.35)}
+  .ring-orbit{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    border:1px dashed rgba(217,213,225,.16);border-radius:50%}
+  .ring-pointer{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;
+    border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--accent);
+    transform:translate(-50%,-50%) rotate(0deg) translateY(-84px);
+    filter:drop-shadow(0 2px 6px rgba(232,184,109,.6));
+    transition:transform .5s var(--ease),opacity .2s ease}
+  .ring-pointer.is-on{opacity:1}
+  .mana-tip.continent-tip{position:fixed;left:0;top:0;z-index:12000;
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:6px 10px;border-radius:9px;white-space:nowrap;pointer-events:none;
+    background:var(--panel-2);color:var(--bright);border:.5px solid var(--line);
+    font-family:inherit;font-size:12px;font-weight:600;line-height:1;letter-spacing:0;
+    box-shadow:0 0 0 1px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.10);
+    opacity:0;transform:scale(.98);transform-origin:50% 100%;
+    transition:opacity 50ms ease-out,transform 50ms ease-out,left .16s var(--ease),top .16s var(--ease)}
+  .mana-tip.continent-tip[data-placement="below"]{transform-origin:50% 0}
+  .mana-tip.continent-tip[data-show="true"]{opacity:1;transform:scale(1);
+    transition:opacity 150ms ease-out 80ms,transform 150ms ease-out 80ms,left .16s var(--ease),top .16s var(--ease)}
+  @media (prefers-reduced-motion:reduce){.mana-tip.continent-tip{transition:none}}
+  .ring-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;
+    border-radius:50%;cursor:pointer;border:1px solid var(--line);color:var(--bright);
+    background:radial-gradient(circle at 40% 30%,#1e201f,#0d0e0e);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    box-shadow:0 12px 30px rgba(0,0,0,.5);transition:border-color .2s,box-shadow .2s}
+  .ring-center:hover{border-color:rgba(232,184,109,.5);box-shadow:0 0 0 4px rgba(232,184,109,.10),0 12px 30px rgba(0,0,0,.5)}
+  .ring-center .rc-e{font-size:19px;line-height:1}
+  .ring-center .rc-l{font-size:9px;font-weight:800;color:var(--accent);max-width:56px;text-align:center;line-height:1.05}
+
+  /* ── Dock inferior ─────────────────────────────────────────── */
+  .dock{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:30;
+    width:min(520px,calc(100% - 32px));display:flex;flex-direction:column;align-items:center;gap:12px;
+    pointer-events:none;}
+  .result{pointer-events:auto;width:100%;background:rgba(17,18,18,.92);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:18px;padding:16px 18px 16px 20px;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);opacity:0;transform:translateY(14px) scale(.98);
+    transition:opacity .4s ease,transform .45s var(--ease);display:flex;align-items:center;gap:15px;}
+  .result.is-on{opacity:1;transform:none}
+  .result .r-body{flex:1;min-width:0}
+  .result .r-kicker{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;}
+  .result .r-kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);}
+  .result .r-name{font-size:24px;font-weight:500;line-height:1.15;letter-spacing:-.6px;color:var(--bright);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .result .r-meta{font-size:13px;color:var(--copy);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .result .r-close{pointer-events:auto;align-self:flex-start;flex:none;width:28px;height:28px;border-radius:9px;
+    border:1px solid var(--line);background:transparent;color:var(--quiet);cursor:pointer;font-size:14px;}
+  .result .r-close:hover{background:rgba(255,255,255,.06);color:#fff;}
+
+  .launch{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;border:1px solid transparent;
+    cursor:pointer;font-family:inherit;font-size:15px;font-weight:700;letter-spacing:.01em;color:#1b1206;
+    background:linear-gradient(145deg,#f3d29c,var(--accent) 58%,#d9a24f);padding:0 28px;height:52px;border-radius:99px;
+    box-shadow:0 14px 32px rgba(232,184,109,.26),inset 0 1px 0 rgba(255,255,255,.45);
+    transition:transform .2s var(--ease),box-shadow .2s,filter .2s;}
+  .launch:hover{transform:translateY(-1px);filter:brightness(1.05);
+    box-shadow:0 18px 40px rgba(232,184,109,.42),inset 0 1px 0 rgba(255,255,255,.55);}
+  .launch:active{transform:scale(.98)}
+  .launch:disabled{filter:grayscale(.25) brightness(.82);color:rgba(27,18,6,.55);cursor:default;transform:none;box-shadow:none;}
+  .launch .dice{font-size:18px;line-height:1}
+  .hint{pointer-events:none;font-size:12px;color:var(--quiet);height:16px;}
+
+  /* ── Mano (misma base que la app) ──────────────────────────── */
+  #globe-hand{position:absolute;left:0;top:0;display:none;z-index:11;pointer-events:none;
+    transform:translateY(46%);opacity:0;}
+  #globe-hand.gh-live{display:block;animation:gh-rise-in .42s cubic-bezier(.22,1.05,.32,1) forwards;}
+  #globe-hand.gh-leave{display:block;animation:gh-fall-out .5s ease-in forwards;}
+  #globe-hand.gh-flicking .gh-rot{animation:gh-flick 1.5s ease-in-out;}
+  #globe-hand.gh-flicking .gh-finger{animation:gh-push 1.5s ease-in-out;}
+  #globe-hand.gh-flicking .gh-thumb{animation:gh-thumb 1.5s ease-in-out;}
+  #globe-hand.gh-flicking .gh-contact{animation:gh-contact 1.5s ease-in-out;}
+  #globe-hand .gh-rot{transform-origin:62.6% 12%;width:100%;height:100%;}
+  #globe-hand .gh-finger,#globe-hand .gh-thumb,#globe-hand .gh-contact{transform-box:fill-box;}
+  #globe-hand .gh-finger{transform-origin:50% 100%;}
+  #globe-hand .gh-thumb{transform-origin:88% 58%;}
+  #globe-hand .gh-contact{transform-origin:50% 50%;}
+  #globe-hand svg{height:100%;width:100%;display:block;}
+  #globe-hand canvas{height:100%;width:100%;display:block;}
+  @keyframes gh-rise-in{0%{transform:translateY(46%);opacity:0;}100%{transform:translateY(0);opacity:1;}}
+  @keyframes gh-fall-out{0%{transform:translateY(0);opacity:1;}100%{transform:translateY(46%);opacity:0;}}
+  @keyframes gh-flick{
+    0%{transform:rotate(calc(var(--flick,1) * 0deg)) translateY(0);}
+    18%{transform:rotate(calc(var(--flick,1) * -7deg)) translateY(2px);}
+    40%{transform:rotate(calc(var(--flick,1) * 6deg)) translateY(-5px) scale(1.006);}
+    62%{transform:rotate(calc(var(--flick,1) * -2deg)) translateY(-1px);}
+    82%{transform:rotate(calc(var(--flick,1) * 1deg)) translateY(0);}
+    100%{transform:rotate(calc(var(--flick,1) * 0deg)) translateY(0);}
+  }
+  @keyframes gh-push{
+    0%,100%{transform:translateY(0) scale(1,1);}
+    22%{transform:translateY(4px) scale(1.006,.99);}
+    42%{transform:translateY(-5px) scale(.995,1.014);}
+    62%{transform:translateY(-1px) scale(1,1.004);}
+  }
+  @keyframes gh-thumb{
+    0%,100%{transform:rotate(0deg);}
+    26%{transform:rotate(calc(var(--flick,1) * -3deg));}
+    48%{transform:rotate(calc(var(--flick,1) * 2.2deg));}
+    68%{transform:rotate(calc(var(--flick,1) * -1deg));}
+  }
+  @keyframes gh-contact{
+    0%,100%{opacity:.18;transform:scale(1,1);}
+    42%{opacity:.42;transform:scale(1.1,.78);}
+    68%{opacity:.26;transform:scale(1.03,.9);}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #globe-hand.gh-live{animation:none;display:block;transform:translateY(0);opacity:1;}
+    #globe-hand.gh-flicking .gh-rot,#globe-hand.gh-flicking .gh-finger,
+    #globe-hand.gh-flicking .gh-thumb,#globe-hand.gh-flicking .gh-contact{animation:none;}
+  }
+
+  /* ── Marcador ──────────────────────────────────────────────── */
+  .dice-marker{position:relative;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+  .dice-marker .dm-pulse{position:absolute;left:50%;top:0;width:16px;height:16px;margin-left:-8px;border-radius:50%;
+    border:2px solid var(--accent);animation:dm-pulse 1.8s ease-out infinite;}
+  .dice-marker .dm-dot{width:13px;height:13px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 4px var(--accent-soft),0 0 22px rgba(232,184,109,.9);}
+  .dice-marker .dm-name{margin-top:8px;font-size:12px;font-weight:700;color:var(--bright);white-space:nowrap;
+    background:rgba(8,9,9,.82);border:1px solid var(--line);padding:4px 9px;border-radius:99px;backdrop-filter:blur(6px);}
+  @keyframes dm-pulse{0%{transform:scale(.4);opacity:.9}70%{transform:scale(2.4);opacity:0}100%{opacity:0}}
+
+  /* ── Carga ─────────────────────────────────────────────────── */
+  #loader{position:absolute;inset:0;z-index:50;display:grid;place-items:center;
+    background:radial-gradient(120% 90% at 50% 0%,#111312 0%,var(--ground) 60%);transition:opacity .5s ease;}
+  #loader.is-off{opacity:0;pointer-events:none}
+  .loader-inner{display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--copy);font-size:13px}
+  .orbit{width:52px;height:52px;border-radius:50%;border:2px solid rgba(232,184,109,.18);
+    border-top-color:var(--accent);animation:orbit 1s linear infinite}
+  @keyframes orbit{to{transform:rotate(360deg)}}
+  .fallback{max-width:420px;text-align:center;line-height:1.5;color:#fca5a5;padding:24px}
+
+  @media (max-width:760px){
+    .site-navbar__inner{height:60px;padding:0 16px}
+    .brand-logo{width:30px;height:30px}
+    .brand-word{font-size:16px}
+    .site-navbar__link--desktop{display:none}
+    .site-navbar__actions{gap:14px}
+    .site-navbar__cta{height:34px;padding:0 14px;font-size:12px}
+    .dock{bottom:20px;width:calc(100% - 24px)}
+    .result .r-name{font-size:21px}
+    .filter-pill{height:48px;padding:0 13px;font-size:12px}
+    .launch{padding:0 18px;height:48px;font-size:14px}
+    .filter-pop{left:50%;transform:translateX(-50%) translateY(8px) scale(.96);transform-origin:50% 100%}
+    .filter-pop.is-open{transform:translateX(-50%) translateY(0) scale(1)}
+    .filter-tail{left:50%;margin-left:-7px}
+    .ring-tok{width:36px;height:36px;font-size:17px}
+    .ring-center{width:60px;height:60px}
+  }
+  @media (max-width:380px){
+    .brand-word{font-size:15px}
+    .brand-sub{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-navbar site-navbar--overlay">
+  <div class="site-navbar__inner">
+    <a class="brand" href="#" aria-label="Maña Maps" onclick="return false">
+      <span class="brand-logo" id="brandLogo">
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path fill="#30363B" stroke="rgba(1,1,1,0.5)" stroke-width="1"
+            d="M42.3,-74.7C55.1,-65.8,66.1,-55.2,74.7,-42.4C83.2,-29.7,89.3,-14.8,89.7,0.2C90,15.2,84.6,30.5,74.3,40.2C64,49.8,48.7,54,35.6,62.1C22.4,70.2,11.2,82.3,-0.8,83.6C-12.7,84.9,-25.4,75.4,-36.1,65.9C-46.9,56.4,-55.6,46.8,-61.3,35.8C-66.9,24.8,-69.5,12.4,-72,-1.4C-74.5,-15.3,-76.9,-30.5,-70.9,-41C-64.9,-51.4,-50.6,-57.1,-37.4,-65.8C-24.2,-74.5,-12.1,-86.1,1.3,-88.4C14.7,-90.7,29.5,-83.6,42.3,-74.7Z"
+            transform="translate(100 100)"/>
+          <g transform="translate(62.7889 133.0811) scale(0.04069010 -0.04069010)">
+            <path fill="#fff" d="M1675 0H1303V987L1032 350H777L506 987V0H154V1489H585L915 754L1244 1489H1675Z"/>
+            <path fill="#fff" transform="translate(1530 -40)" d="M-186 2061Q-196 1894 -269.0 1816.5Q-342 1739 -472 1739Q-520 1739 -563.0 1758.5Q-606 1778 -637 1797Q-667 1816 -703.5 1835.5Q-740 1855 -765 1855Q-815 1855 -833.0 1823.5Q-851 1792 -855 1733H-1065Q-1059 1879 -983.0 1966.5Q-907 2054 -780 2054Q-732 2054 -691.0 2037.0Q-650 2020 -612 1998Q-582 1981 -546.0 1962.0Q-510 1943 -487 1943Q-439 1943 -418.5 1975.0Q-398 2007 -396 2061Z"/>
+          </g>
+        </svg>
+      </span>
+      <span class="brand-copy"><span class="brand-word">Maña</span><span class="brand-sub">Maps</span></span>
+    </a>
+    <nav class="site-navbar__actions" aria-label="Navegación principal">
+      <a class="site-navbar__link site-navbar__link--desktop" href="../site/news/">News</a>
+      <a class="site-navbar__link site-navbar__link--desktop" href="../site/changelog/">Changelog</a>
+      <a class="site-navbar__link site-navbar__link--desktop" href="../site/pricing/">Precios</a>
+      <details class="site-navbar__more">
+        <summary class="site-navbar__link site-navbar__menu">Menú</summary>
+        <div class="site-navbar__panel">
+          <a href="../site/news/">News</a>
+          <a href="../site/changelog/">Changelog</a>
+          <a href="../site/pricing/">Precios</a>
+        </div>
+      </details>
+      <a class="site-navbar__link site-navbar__cta" href="../site/map/index.html">Abrir app</a>
+    </nav>
+  </div>
+</header>
+
+<div id="stage">
+  <div id="map-wrap">
+    <div id="globe"></div>
+    <div id="globe-hand" aria-hidden="true"></div>
+  </div>
+
+  <div class="dock">
+    <div class="result" id="result" aria-live="polite">
+      <div class="r-body">
+        <div class="r-kicker" id="rKicker">Ha salido</div>
+        <div class="r-name" id="rName">—</div>
+        <div class="r-meta" id="rMeta"></div>
+      </div>
+      <button class="r-close" id="rClose" aria-label="Cerrar resultado">✕</button>
+    </div>
+    <div class="ctrlbar">
+      <button class="filter-pill" id="filterPill" type="button" aria-expanded="false" aria-controls="filterPop">
+        <span class="fp-emoji" id="fpEmoji">🌍</span><span class="fp-text" id="fpText">Todos</span><span class="fp-caret">▾</span>
+      </button>
+      <button class="launch" id="launchBtn" disabled>
+        <span class="dice">🎲</span><span id="launchLabel">Lanzar el dado</span>
+      </button>
+      <div class="filter-pop" id="filterPop" role="group" aria-label="Filtrar por continente">
+        <div class="filter-pop-inner">
+          <div class="ring-host" id="ringHost"></div>
+          <div class="filter-tail"></div>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="hint">Arrastra el globo o elige continente en el filtro</div>
+  </div>
+
+  <div id="loader">
+    <div class="loader-inner">
+      <div class="orbit"></div>
+      <span id="loaderText">Preparando el mundo…</span>
+    </div>
+  </div>
+</div>
+
+<div class="mana-tip continent-tip" id="contTip" role="tooltip" aria-hidden="true" data-show="false"></div>
+
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script src="../site/js/globe-hand-3d.js"></script>
+<script src="../site/js/globe-hand.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var VB = 900;
+  var SVG_TIP = { x: 563 / VB, y: 108 / VB };
+  var SPIN_DURATION = 2200;
+  var SPIN_LNG = 0.55;
+  var SPIN_LAT = 0.12;
+  var DELTA_DEG = 14;
+  var FINAL_ZOOM = 1.55;
+  var contactRatio = 0.24;
+
+  var map = null;
+  var handEl = document.getElementById('globe-hand');
+  var rotEl = null;
+  var handMode = 'svg';
+  var handBuilt = false;
+  var handSize = 380;
+  var handSizeApplied = 0;
+  var flickTimer = null;
+  var hideTimer = null;
+  var leaveTimer = null;
+  var lastSign = 1;
+  var FORCE_COUNTRY = null;
+  try { FORCE_COUNTRY = new URLSearchParams(location.search).get('country'); } catch (e) {}
+
+  var countries = [];
+  var activeRegion = null;
+  var countriesLoaded = false;
+  var handWarmed = false;
+  var readyShown = false;
+  var state = { busy: false, winner: null, marker: null, dragging: false, samples: [] };
+
+  var launchBtn = document.getElementById('launchBtn');
+  var launchLabel = document.getElementById('launchLabel');
+  var hintEl = document.getElementById('hint');
+  var resultEl = document.getElementById('result');
+  var loaderEl = document.getElementById('loader');
+  var loaderText = document.getElementById('loaderText');
+
+  // 5 continentes: América agrupa Norte y Sur; «Océano» se reparte por país.
+  var REGIONS = ['África', 'América', 'Asia', 'Europa', 'Oceanía'];
+  var REGION_META = {
+    'África':  { emoji:'🦁', color:'#d97757', short:'África' },
+    'América': { emoji:'🌎', color:'#4c9be8', short:'América' },
+    'Asia':    { emoji:'🏯', color:'#e8b86d', short:'Asia' },
+    'Europa':  { emoji:'🏰', color:'#a78bfa', short:'Europa' },
+    'Oceanía': { emoji:'🦘', color:'#22b8cf', short:'Oceanía' }
+  };
+  var FIVE = {
+    'África':'África', 'América del Norte':'América', 'América del Sur':'América',
+    'Asia':'Asia', 'Europa':'Europa', 'Oceanía':'Oceanía'
+  };
+  var OCEAN_REGION = {
+    'Seychelles':'África', 'Mauricio':'África', 'Maldivas':'Asia',
+    'Tierras Australes y Antárticas Francesas':'Oceanía'
+  };
+
+  function now() { return performance.now(); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function round(v) { return Math.round(v); }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c];
+    });
+  }
+
+  // ── Globo ────────────────────────────────────────────────────
+  function initMap() {
+    if (typeof maplibregl === 'undefined') return fail('No se pudo cargar MapLibre.');
+    map = new maplibregl.Map({
+      container: 'globe',
+      style: '../site/basemaps/mana-graphite-dark.json',
+      center: [0, 18], zoom: 1.7, minZoom: 0.4, maxZoom: 8,
+      maxPitch: 85, attributionControl: false, dragRotate: false
+    });
+    window.globeMap = map;
+    window.activeBase = 'globe';
+    map.on('load', function () {
+      try { map.setProjection({ type: 'globe' }); } catch (e) {}
+      try {
+        map.setSky({
+          'sky-color':'#080909','horizon-color':'#141514','fog-color':'#080909',
+          'fog-ground-blend':0.5,'horizon-fog-blend':0.5,'sky-horizon-blend':0.5,'atmosphere-blend':0.5
+        });
+      } catch (e) {}
+      map.resize();
+      loadCountries();
+      warmHand();
+    });
+    map.on('error', function (e) {
+      var msg = (e && e.error && e.error.message) || '';
+      if (/webgl|context/i.test(msg)) fail('Este prototipo necesita WebGL activo en el navegador.');
+    });
+    map.on('dragstart', onDragStart);
+    map.on('move', onMapMove);
+    map.on('dragend', onDragEnd);
+    map.on('move', keepHandGlued);
+  }
+  function fail(msg) {
+    loaderText.innerHTML = '<div class="fallback">' + msg + '</div>';
+    loaderEl.classList.remove('is-off');
+  }
+
+  // ── Mano real (3D con fallback SVG) ──────────────────────────
+  function warmHand() {
+    if (!window.GlobeHand3D || typeof window.GlobeHand3D.preload !== 'function') {
+      handWarmed = true; maybeReady(); return;
+    }
+    loaderText.textContent = 'Preparando la mano…';
+    var timeout = new Promise(function (res) { setTimeout(res, 6000); });
+    Promise.race([window.GlobeHand3D.preload().catch(function () {}), timeout]).then(function () {
+      try { if (window.GlobeHand3D.isUsable()) window.GlobeHand3D.warm(); } catch (e) {}
+      handWarmed = true; maybeReady();
+    });
+  }
+  function buildHand() {
+    if (handBuilt && rotEl && rotEl.isConnected) {
+      if (handMode === '3d') { try { window.GlobeHand3D.build(rotEl); } catch (e) {} }
+      return;
+    }
+    handEl.innerHTML = '<div class="gh-rot"></div>';
+    rotEl = handEl.firstChild;
+    var ok = false;
+    if (window.GlobeHand3D && window.GlobeHand3D.isUsable && window.GlobeHand3D.isUsable()) {
+      try { ok = window.GlobeHand3D.build(rotEl); } catch (e) { ok = false; }
+    }
+    if (ok) handMode = '3d';
+    else { handMode = 'svg'; rotEl.innerHTML = window.buildGlobeHandSvg(); }
+    handBuilt = true;
+  }
+  function startHand3D(){ if (handMode==='3d' && window.GlobeHand3D){ try{ window.GlobeHand3D.start(); }catch(e){} } }
+  function stopHand3D(){ if (window.GlobeHand3D){ try{ window.GlobeHand3D.stop(); }catch(e){} } }
+  function tipFrac() {
+    if (handMode==='3d' && window.GlobeHand3D && window.GlobeHand3D.isUsable()) {
+      try { var t = window.GlobeHand3D.tip(); if (t) return t; } catch (e) {}
+    }
+    return SVG_TIP;
+  }
+
+  // ── Geometría ────────────────────────────────────────────────
+  function globeGeometry() {
+    if (!map) return null;
+    var minX=1e9,maxX=-1e9,maxY=-1e9,minY=1e9;
+    for (var lat=-84;lat<=84;lat+=12) for (var lng=-180;lng<=180;lng+=12) {
+      var p=map.project([lng,lat]);
+      if (!isFinite(p.x)||!isFinite(p.y)) continue;
+      if (p.x<minX)minX=p.x; if (p.x>maxX)maxX=p.x;
+      if (p.y>maxY)maxY=p.y; if (p.y<minY)minY=p.y;
+    }
+    if (!isFinite(minX)||maxX<=minX) return null;
+    return { cx:(minX+maxX)/2, cy:(minY+maxY)/2, r:(maxX-minX)/2, bottom:maxY };
+  }
+  function updateHandSize(r) {
+    handSize = round(clamp(r*2.0, 300, 460));
+    if (handSize !== handSizeApplied) {
+      handEl.style.width = handSize+'px'; handEl.style.height = handSize+'px';
+      handSizeApplied = handSize;
+    }
+  }
+  function positionHandPixel(cx, cy) {
+    if (!rotEl) return;
+    var tip = tipFrac();
+    handEl.style.left = round(cx - tip.x*handSize)+'px';
+    handEl.style.top = round(cy - tip.y*handSize)+'px';
+    rotEl.style.transformOrigin = (tip.x*100)+'% '+(tip.y*100)+'%';
+  }
+  function positionContact() {
+    var m = globeGeometry();
+    if (!m) { var wrap=document.getElementById('map-wrap'); updateHandSize(160);
+      positionHandPixel(wrap.clientWidth/2, wrap.clientHeight*0.72); return m; }
+    updateHandSize(m.r);
+    positionHandPixel(m.cx, m.cy + m.r*contactRatio);
+    return m;
+  }
+  function keepHandGlued(){ if (handEl && handEl.classList.contains('gh-live')) positionContact(); }
+
+  // ── Datos ────────────────────────────────────────────────────
+  function loadCountries() {
+    fetch('../data/maps/gdp-per-capita-world.geojson')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function (geo) {
+        countries = geo.features.map(toCountry).filter(Boolean);
+        if (!countries.length) throw new Error('Sin países');
+        countriesLoaded = true;
+        buildRing();
+        buildRegionCollection();
+        initRegionPreview();
+        updatePill();
+        maybeReady();
+      })
+      .catch(function (err) { fail('No se pudieron cargar los países: '+err.message); });
+  }
+  function maybeReady() {
+    if (!countriesLoaded || !handWarmed) return;
+    if (readyShown) return;
+    readyShown = true;
+    loaderEl.classList.add('is-off');
+    launchBtn.disabled = false;
+    resultEl.classList.remove('is-on');
+    hintEl.textContent = 'Arrastra el globo o elige continente en el filtro';
+    setTimeout(logoIntro, 420);
+  }
+  function regionFor(raw, name) { return FIVE[raw] || OCEAN_REGION[name] || 'Oceanía'; }
+  function toCountry(feature) {
+    var p = feature.properties || {};
+    var name = p._manaName || p['País'] || p.name;
+    if (!name || !feature.geometry) return null;
+    var c = geometryCentroid(feature.geometry);
+    if (!c) return null;
+    var raw = p.Continente || p.Superficie || '';
+    return {
+      name: name, nameEn: p.name || '', continent: raw,
+      region: regionFor(raw, name),
+      lng: c[0], lat: clamp(c[1], -88, 88), geometry: feature.geometry
+    };
+  }
+  function geometryCentroid(geom) {
+    var polys = geom.type==='Polygon' ? [geom.coordinates]
+              : geom.type==='MultiPolygon' ? geom.coordinates : null;
+    if (!polys) return null;
+    var best=null,bestArea=-1;
+    for (var i=0;i<polys.length;i++){
+      var ring=polys[i][0]; if (!ring||ring.length<3) continue;
+      var a=Math.abs(ringArea(ring)); if (a>bestArea){bestArea=a;best=ring;}
+    }
+    if (!best) return null;
+    var c=ringCentroid(best);
+    if (!c||!isFinite(c[0])||!isFinite(c[1])) return null;
+    return c;
+  }
+  function ringArea(ring){ var a=0; for (var i=0;i<ring.length-1;i++) a+=ring[i][0]*ring[i+1][1]-ring[i+1][0]*ring[i][1]; return a/2; }
+  function ringCentroid(ring){
+    var a=0,cx=0,cy=0;
+    for (var i=0;i<ring.length-1;i++){
+      var x0=ring[i][0],y0=ring[i][1],x1=ring[i+1][0],y1=ring[i+1][1];
+      var f=x0*y1-x1*y0; a+=f; cx+=(x0+x1)*f; cy+=(y0+y1)*f;
+    }
+    a*=0.5;
+    if (Math.abs(a)<1e-9){ var sx=0,sy=0; for (var j=0;j<ring.length;j++){sx+=ring[j][0];sy+=ring[j][1];} return [sx/ring.length,sy/ring.length]; }
+    return [cx/(6*a), cy/(6*a)];
+  }
+
+  // ── Filtro: píldora + anillo anclado (5 continentes) ─────────
+  var ringItems = [];
+  var ringRot = 0;
+  var ringCurrent = -1;
+  var hoveredIndex = -1;
+  var ringHost = document.getElementById('ringHost');
+  var popEl = document.getElementById('filterPop');
+  var pillEl = document.getElementById('filterPill');
+  var regionCollection = null;
+  var previewLayersReady = false;
+  var suppressHover = false;
+  var suppressTimer = null;
+  function suppressHoverFor(ms) {
+    suppressHover = true;
+    if (suppressTimer) clearTimeout(suppressTimer);
+    suppressTimer = setTimeout(function () { suppressHover = false; suppressTimer = null; }, ms || 900);
+  }
+
+  function buildRing() {
+    if (!ringHost || ringItems.length) return;
+    var radius = 60;
+    ringHost.style.width = (radius*2 + 54) + 'px';
+    ringHost.style.height = (radius*2 + 54) + 'px';
+    ringHost._radius = radius;
+
+    var orbit = document.createElement('div');
+    orbit.className = 'ring-orbit';
+    orbit.style.width = (radius*2)+'px';
+    orbit.style.height = (radius*2)+'px';
+    ringHost.appendChild(orbit);
+
+    REGIONS.forEach(function (region, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ring-tok';
+      b.textContent = REGION_META[region].emoji;
+      b.title = region;
+      b.setAttribute('aria-label', 'Elegir '+region);
+      b.addEventListener('click', function () { selectRegion(i); });
+      b.addEventListener('mouseenter', function () { hoverRegion(region, this); });
+      b.addEventListener('mouseleave', function () { hoverRegion(null); });
+      b.addEventListener('focus', function () { hoverRegion(region, this); });
+      b.addEventListener('blur', function () { hoverRegion(null); });
+      ringHost.appendChild(b);
+      ringItems.push({ el:b, base:i*(360/REGIONS.length) });
+    });
+
+    var ptr = document.createElement('div'); ptr.className = 'ring-pointer'; ringHost.appendChild(ptr);
+    ringHost._ptr = ptr;
+    var center = document.createElement('button');
+    center.type = 'button'; center.className = 'ring-center';
+    center.innerHTML = '<span class="rc-e">🎲</span><span class="rc-l">Todos</span>';
+    center.addEventListener('click', clearRegion);
+    ringHost.appendChild(center);
+
+    renderRing(false);
+  }
+
+  function renderRing(animate) {
+    ringItems.forEach(function (it, idx) {
+      var a = it.base + ringRot;
+      it.el.style.transition = animate ? '' : 'none';
+      it.el.style.transform = 'translate(-50%,-50%) rotate('+a+'deg) translateY(-'+ringHost._radius+'px) rotate('+(-a)+'deg)';
+      it.el.classList.toggle('is-on', idx === ringCurrent);
+    });
+    updateRingCenter();
+  }
+
+  function updateRingCenter() {
+    if (!ringHost) return;
+    var idx = ringCurrent;
+    var meta = idx >= 0 ? REGION_META[REGIONS[idx]] : null;
+    var e = ringHost.querySelector('.rc-e');
+    var l = ringHost.querySelector('.rc-l');
+    if (e) e.textContent = meta ? meta.emoji : '🎲';
+    if (l) l.textContent = meta ? meta.short : 'Todos';
+  }
+
+  function setPointer(angle, show) {
+    var p = ringHost && ringHost._ptr;
+    if (!p) return;
+    angle = ((angle % 360) + 540) % 360 - 180;
+    p.style.transform = 'translate(-50%,-50%) rotate('+angle+'deg) translateY(-84px)';
+    p.classList.toggle('is-on', !!show);
+  }
+
+  var contTip = document.getElementById('contTip');
+  function showContTip(tokenEl, region) {
+    if (!contTip || !tokenEl) return;
+    var meta = REGION_META[region] || {};
+    contTip.textContent = (meta.emoji || '🌍') + ' ' + region;
+    contTip.setAttribute('data-show', 'false');
+    var rect = tokenEl.getBoundingClientRect();
+    var tw = contTip.offsetWidth, th = contTip.offsetHeight;
+    var left = rect.left + rect.width/2 - tw/2;
+    left = Math.max(8, Math.min(window.innerWidth - tw - 8, left));
+    var top = rect.top - th - 8;
+    var placement = 'above';
+    if (top < 8) { top = rect.bottom + 8; placement = 'below'; }
+    contTip.style.left = Math.round(left)+'px';
+    contTip.style.top = Math.round(top)+'px';
+    contTip.setAttribute('data-placement', placement);
+    void contTip.offsetWidth;
+    contTip.setAttribute('data-show', 'true');
+    contTip.setAttribute('aria-hidden', 'false');
+  }
+  function hideContTip() {
+    if (!contTip) return;
+    contTip.setAttribute('data-show', 'false');
+    contTip.setAttribute('aria-hidden', 'true');
+  }
+
+  function hoverRegion(region, tokenEl) {
+    if (suppressHover) return;
+    hoveredIndex = region ? REGIONS.indexOf(region) : -1;
+    if (!region) {
+      hideContTip();
+      clearContinentPreview();
+      var selAngle = ringCurrent >= 0 ? ringItems[ringCurrent].base + ringRot : 0;
+      setPointer(selAngle, ringCurrent >= 0);
+      return;
+    }
+    showContTip(tokenEl, region);
+    setPointer(ringItems[hoveredIndex].base + ringRot, true);
+    previewContinent(region);
+    if (map && !state.busy) {
+      var c = regionCenter(region);
+      if (c) map.easeTo({ center:[c[0], clamp(c[1], -58, 66)], duration:620, essential:false });
+    }
+  }
+
+  function regionCenter(region) {
+    var sx = 0, sy = 0, sumLat = 0, n = 0;
+    for (var i = 0; i < countries.length; i++) {
+      if (countries[i].region !== region) continue;
+      var a = countries[i].lng * Math.PI / 180;
+      sx += Math.cos(a); sy += Math.sin(a);
+      sumLat += countries[i].lat; n++;
+    }
+    if (!n) return null;
+    var lng = Math.atan2(sy, sx) * 180 / Math.PI;
+    return [lng, sumLat / n];
+  }
+
+  function updatePill() {
+    var meta = ringCurrent >= 0 ? REGION_META[REGIONS[ringCurrent]] : null;
+    document.getElementById('fpEmoji').textContent = meta ? meta.emoji : '🌍';
+    document.getElementById('fpText').textContent = meta ? meta.short : 'Todos';
+  }
+
+  function selectRegion(i) {
+    suppressHoverFor(950);
+    ringCurrent = i;
+    activeRegion = REGIONS[i];
+    hoveredIndex = -1;
+    var target = -ringItems[i].base;
+    while (target - ringRot > 180) target -= 360;
+    while (target - ringRot < -180) target += 360;
+    ringRot = target;
+    renderRing(true);
+    updatePill();
+    clearContinentPreview();
+    hideContTip();
+    setPointer(ringItems[i].base + ringRot, true);
+    if (map && !state.busy) {
+      var c = regionCenter(REGIONS[i]);
+      if (c) map.easeTo({ center:[c[0], clamp(c[1], -58, 66)], duration:820, essential:false });
+    }
+    setTimeout(function(){ closePop(true); }, 240);
+  }
+
+  function clearRegion() {
+    suppressHoverFor(950);
+    ringCurrent = -1;
+    activeRegion = null;
+    hoveredIndex = -1;
+    ringRot = 0;
+    renderRing(true);
+    updatePill();
+    clearContinentPreview();
+    hideContTip();
+    setPointer(0, false);
+    closePop(true);
+    var c = popSavedCenter;
+    if (c && map && !state.busy) map.easeTo({ center:[c.lng, c.lat], duration:520, essential:false });
+    popSavedCenter = null;
+  }
+
+  var popSavedCenter = null;
+  function openPop() {
+    if (!ringItems.length) return;
+    suppressHover = false;
+    if (map) popSavedCenter = map.getCenter();
+    clearWinner();
+    hideContTip();
+    popEl.classList.add('is-open');
+    pillEl.setAttribute('aria-expanded', 'true');
+    if (ringItems.length) {
+      var a = ringCurrent >= 0 ? ringItems[ringCurrent].base + ringRot : 0;
+      setPointer(a, ringCurrent >= 0);
+    }
+  }
+  function closePop(skipRestore) {
+    var wasOpen = popEl.classList.contains('is-open');
+    popEl.classList.remove('is-open');
+    pillEl.setAttribute('aria-expanded', 'false');
+    hoveredIndex = -1;
+    updateRingCenter();
+    clearContinentPreview();
+    hideContTip();
+    if (ringItems.length) {
+      var pa = ringCurrent >= 0 ? ringItems[ringCurrent].base + ringRot : 0;
+      setPointer(pa, ringCurrent >= 0);
+    }
+    if (wasOpen && !skipRestore && !activeRegion && popSavedCenter && map && !state.busy) {
+      map.easeTo({ center:[popSavedCenter.lng, popSavedCenter.lat], duration:520, essential:false });
+    }
+    popSavedCenter = null;
+  }
+  function togglePop() {
+    if (popEl.classList.contains('is-open')) closePop(); else openPop();
+  }
+  pillEl.addEventListener('click', function (e) { e.stopPropagation(); togglePop(); });
+  document.addEventListener('click', function (e) {
+    if (!popEl.classList.contains('is-open')) return;
+    if (popEl.contains(e.target) || pillEl.contains(e.target)) return;
+    closePop();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closePop();
+  });
+
+  // Resalta el continente elegido sobre el globo al pasar por el anillo.
+  function buildRegionCollection() {
+    regionCollection = { type:'FeatureCollection', features: countries.map(function (c) {
+      return { type:'Feature', properties:{ region:c.region }, geometry:c.geometry };
+    }) };
+  }
+  function initRegionPreview() {
+    if (!map || previewLayersReady || !regionCollection) return;
+    try {
+      map.addSource('region-preview', { type:'geojson', data: regionCollection });
+      map.addLayer({
+        id:'region-preview-fill', type:'fill', source:'region-preview',
+        filter:['==',['get','region'],'__none__'],
+        paint:{ 'fill-color':'#e8b86d', 'fill-opacity':0.30 }
+      });
+      map.addLayer({
+        id:'region-preview-line', type:'line', source:'region-preview',
+        filter:['==',['get','region'],'__none__'],
+        paint:{ 'line-color':'#ffe2b0', 'line-width':1.1, 'line-opacity':0.8 }
+      });
+      previewLayersReady = true;
+    } catch (e) {}
+  }
+  function previewContinent(region) {
+    if (!previewLayersReady) initRegionPreview();
+    if (!previewLayersReady) return;
+    try {
+      var f = ['==',['get','region'], region];
+      map.setFilter('region-preview-fill', f);
+      map.setFilter('region-preview-line', f);
+    } catch (e) {}
+  }
+  function clearContinentPreview() {
+    if (!previewLayersReady) return;
+    try {
+      var f = ['==',['get','region'],'__none__'];
+      map.setFilter('region-preview-fill', f);
+      map.setFilter('region-preview-line', f);
+    } catch (e) {}
+  }
+
+  // ── Lanzamiento ──────────────────────────────────────────────
+  function pickWinner() {
+    if (FORCE_COUNTRY) {
+      var q = FORCE_COUNTRY.toLowerCase();
+      var f = countries.filter(function (c) { return c.name.toLowerCase()===q || c.nameEn.toLowerCase()===q; });
+      if (f.length) return f[0];
+    }
+    var pool = activeRegion ? countries.filter(function (c) { return c.region===activeRegion; }) : countries;
+    if (!pool.length) pool = countries;
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  function launch(dir) {
+    if (state.busy || !countriesLoaded) return;
+    state.busy = true;
+    lastSign = dir >= 0 ? 1 : -1;
+    launchBtn.disabled = true;
+    launchLabel.textContent = 'Girando…';
+    hintEl.textContent = 'La bola rueda…';
+    closePop(true);
+    clearContinentPreview();
+    clearWinner();
+    state.winner = pickWinner();
+    state.targetLat = state.winner.lat > 54 ? state.winner.lat : state.winner.lat + DELTA_DEG;
+    contactRatio = clamp(Math.sin((state.targetLat - state.winner.lat)*Math.PI/180), 0.10, 0.55);
+
+    buildHand();
+    handEl.style.setProperty('--flick', lastSign > 0 ? '1' : '-1');
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (leaveTimer) { clearTimeout(leaveTimer); leaveTimer = null; }
+
+    map.stop();
+    var wrap = document.getElementById('map-wrap');
+    map.easeTo({
+      zoom: 1.05,
+      padding: { top:0, bottom: round(wrap.clientHeight*0.26), left:0, right:0 },
+      duration: 260, essential: false
+    });
+    setTimeout(function () {
+      handEl.classList.remove('gh-live','gh-flicking','gh-leave');
+      void handEl.offsetWidth;
+      handEl.classList.add('gh-live');
+      startHand3D();
+      positionContact();
+      flick();
+      startRoll(lastSign);
+    }, 300);
+  }
+  function flick() {
+    handEl.classList.remove('gh-flicking');
+    void handEl.offsetWidth;
+    handEl.classList.add('gh-flicking');
+    if (flickTimer) clearTimeout(flickTimer);
+    flickTimer = setTimeout(function(){ handEl.classList.remove('gh-flicking'); }, 1600);
+  }
+  function startRoll(sign) {
+    var t0 = now(), last = t0;
+    var vlng = sign*(SPIN_LNG + Math.random()*0.12);
+    var vlat = (Math.random()<0.5?-1:1)*(SPIN_LAT + Math.random()*0.05);
+    function step() {
+      var t = now(); var dt = Math.min(50, t-last); last = t;
+      var p = Math.min(1, (t-t0)/SPIN_DURATION);
+      var ease = 1 - Math.pow(p, 3);
+      if (dt > 0) {
+        var c = map.getCenter();
+        var lat = c.lat + vlat*ease*dt;
+        if (lat > 66) { lat = 66; vlat = -Math.abs(vlat); }
+        else if (lat < -66) { lat = -66; vlat = Math.abs(vlat); }
+        c.lat = lat;
+        c.lng += vlng*ease*dt;
+        map.setCenter(c);
+      }
+      positionContact();
+      if (p < 1) requestAnimationFrame(step); else land(sign);
+    }
+    requestAnimationFrame(step);
+  }
+  function land(sign) {
+    var w = state.winner; if (!w) return;
+    var targetLat = state.targetLat;
+    var cur = map.getCenter().lng;
+    var diff = w.lng - cur;
+    if (sign >= 0) diff = ((diff % 360) + 360) % 360;
+    else diff = -(((-diff % 360) + 360) % 360);
+    var targetLng = cur + diff;
+    map.once('moveend', reveal);
+    map.easeTo({ center:[targetLng, targetLat], zoom:FINAL_ZOOM,
+      padding:{ top:0, bottom:0, left:0, right:0 }, duration:1300, essential:true });
+  }
+  function reveal() {
+    var w = state.winner; if (!w) return;
+    addHighlight(w); addMarker(w); showResult(w);
+    state.busy = false;
+    launchBtn.disabled = false;
+    launchLabel.textContent = 'Otra tirada';
+    hintEl.textContent = '';
+    settleFingerOnCountry();
+    hideHand(2400);
+  }
+  function hideHand(delay) {
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (leaveTimer) { clearTimeout(leaveTimer); leaveTimer = null; }
+    hideTimer = setTimeout(function () {
+      handEl.classList.remove('gh-live','gh-flicking');
+      void handEl.offsetWidth;
+      handEl.classList.add('gh-leave');
+      leaveTimer = setTimeout(function () {
+        handEl.classList.remove('gh-leave');
+        stopHand3D();
+        leaveTimer = null;
+      }, 560);
+      hideTimer = null;
+    }, delay || 0);
+  }
+  function settleFingerOnCountry() {
+    var w = state.winner; if (!w) return;
+    var m = globeGeometry(); if (m) updateHandSize(m.r);
+    var p = map.project([w.lng, w.lat]);
+    positionHandPixel(p.x, p.y);
+  }
+
+  // ── Resaltado y ficha ────────────────────────────────────────
+  function clearWinner() {
+    try {
+      if (map.getLayer('winner-fill')) map.removeLayer('winner-fill');
+      if (map.getLayer('winner-line')) map.removeLayer('winner-line');
+      if (map.getSource('winner')) map.removeSource('winner');
+    } catch (e) {}
+    if (state.marker) { state.marker.remove(); state.marker = null; }
+    resultEl.classList.remove('is-on');
+  }
+  function addHighlight(w) {
+    map.addSource('winner', { type:'geojson', data:{ type:'Feature', properties:{}, geometry:w.geometry } });
+    map.addLayer({ id:'winner-fill', type:'fill', source:'winner',
+      paint:{ 'fill-color':'#e8b86d', 'fill-opacity':0.55 } });
+    map.addLayer({ id:'winner-line', type:'line', source:'winner',
+      paint:{ 'line-color':'#ffe2b0', 'line-width':2.4, 'line-opacity':0.95 } });
+  }
+  function addMarker(w) {
+    var el = document.createElement('div');
+    el.className = 'dice-marker';
+    el.innerHTML = '<span class="dm-pulse"></span><span class="dm-dot"></span>' +
+                   '<span class="dm-name">'+esc(w.name)+'</span>';
+    state.marker = new maplibregl.Marker({ element:el, anchor:'bottom' }).setLngLat([w.lng,w.lat]).addTo(map);
+  }
+  function showResult(w) {
+    document.getElementById('rName').textContent = w.name;
+    var region = REGION_META[w.region] || { emoji:'🌍', short:w.region };
+    document.getElementById('rMeta').textContent =
+      region.emoji+' '+w.region + (w.nameEn && w.nameEn !== w.name ? ' · '+w.nameEn : '');
+    resultEl.classList.add('is-on');
+  }
+
+  // ── Arrastre rápido ──────────────────────────────────────────
+  function onDragStart() {
+    if (state.busy) return;
+    state.dragging = true;
+    state.samples = [{ lng:map.getCenter().lng, t:now() }];
+  }
+  function onMapMove() {
+    if (!state.dragging) return;
+    state.samples.push({ lng:map.getCenter().lng, t:now() });
+    if (state.samples.length > 24) state.samples.shift();
+  }
+  function onDragEnd() {
+    state.dragging = false;
+    var s = state.samples;
+    if (s.length < 2) { state.samples = []; return; }
+    var a = s[0], b = s[s.length-1];
+    var dl = b.lng - a.lng;
+    var speed = Math.abs(dl) / Math.max(1, b.t - a.t);
+    state.samples = [];
+    if (speed > 0.03) launch(dl >= 0 ? 1 : -1);
+  }
+
+  // ── Logo: efecto de iluminación de bordes (portada) ─────────
+  function logoIntro() {
+    var logo = document.getElementById('brandLogo');
+    if (!logo) return;
+    var original = logo.querySelector('svg');
+    if (!original) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var clone = original.cloneNode(true);
+    clone.classList.add('logo-intro-svg');
+    clone.setAttribute('aria-hidden','true');
+    logo.classList.add('logo-intro-active');
+    logo.appendChild(clone);
+    original.style.opacity = '0';
+
+    var blob = clone.querySelector('path');
+    var mPaths = clone.querySelectorAll('g path');
+    var mPath = mPaths[0], tildePath = mPaths[1];
+    if (!blob || !mPath || !tildePath) {
+      clone.remove(); original.style.opacity = ''; logo.classList.remove('logo-intro-active'); return;
+    }
+    function drawStroke(path, color, width, duration, delay) {
+      var len = path.getTotalLength();
+      path.style.fillOpacity = '0';
+      path.style.stroke = color; path.style.strokeWidth = width;
+      path.style.strokeLinecap = 'round'; path.style.strokeLinejoin = 'round';
+      path.style.strokeDasharray = len+' '+len; path.style.strokeDashoffset = len;
+      if (!path.animate) return;
+      path.animate([{ strokeDashoffset:len },{ strokeDashoffset:0 }],
+        { duration:duration, delay:delay, easing:'ease-in-out', fill:'forwards' });
+    }
+    if (!reduce) {
+      drawStroke(blob, '#e8b86d', 4, 900, 0);
+      drawStroke(mPath, '#f0edf4', 100, 600, 900);
+      drawStroke(tildePath, '#f0edf4', 100, 450, 1350);
+      if (clone.animate) clone.animate([{ transform:'scale(.84)', opacity:.55 },{ transform:'scale(1)', opacity:1 }],
+        { duration:620, easing:'cubic-bezier(.2,.75,.15,1)', fill:'both' });
+      var ns = 'http://www.w3.org/2000/svg';
+      var handles = [[16,100],[100,14],[184,100],[100,186]];
+      handles.forEach(function (pt, i) {
+        var r = document.createElementNS(ns, 'rect');
+        r.setAttribute('x', pt[0]-8); r.setAttribute('y', pt[1]-8);
+        r.setAttribute('width', 16); r.setAttribute('height', 16); r.setAttribute('rx', 3);
+        r.setAttribute('fill', '#0b0c0c');
+        r.setAttribute('stroke', '#e8b86d'); r.setAttribute('stroke-width', 3);
+        r.style.opacity = '0';
+        clone.appendChild(r);
+        if (r.animate) r.animate([
+          { opacity:0, transform:'scale(.5)' },
+          { opacity:1, transform:'scale(1)', offset:.35 },
+          { opacity:1, offset:.78 },
+          { opacity:0, transform:'scale(.8)' }
+        ], { duration:1450, delay:160+i*120, easing:'ease-out', fill:'forwards' });
+      });
+      blob.animate([{ fillOpacity:0 },{ fillOpacity:1 }], { duration:320, delay:980, fill:'forwards' });
+      mPath.animate([{ fillOpacity:0 },{ fillOpacity:1 }], { duration:320, delay:1550, fill:'forwards' });
+      tildePath.animate([{ fillOpacity:0 },{ fillOpacity:1 }], { duration:300, delay:1640, fill:'forwards' });
+      setTimeout(function () {
+        logo.classList.remove('logo-intro-active');
+        if (clone.animate) clone.animate([{ opacity:1 },{ opacity:0 }], { duration:360, fill:'forwards', easing:'ease-out' });
+        original.animate([{ opacity:0 },{ opacity:1 }], { duration:360, fill:'forwards', easing:'ease-out' });
+        setTimeout(function () { clone.remove(); original.style.opacity = ''; }, 380);
+      }, 2200);
+    } else {
+      clone.remove(); original.style.opacity = ''; logo.classList.remove('logo-intro-active');
+    }
+  }
+
+  // ── Arranque ─────────────────────────────────────────────────
+  launchBtn.addEventListener('click', function () { launch(1); });
+  document.getElementById('rClose').addEventListener('click', function () {
+    resultEl.classList.remove('is-on');
+    hideHand(0);
+  });
+
+  function boot() {
+    if (typeof window.buildGlobeHandSvg !== 'function') return setTimeout(boot, 60);
+    initMap();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Prototipo · Presentación del filtro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ground:#080909; --bright:#f0edf4; --ink:#d9d5e1; --copy:#9c9aa2; --quiet:#737179;
+    --panel:#111212; --panel-2:#191a19; --line:rgba(255,255,255,.08);
+    --accent:#e8b86d; --accent-soft:rgba(232,184,109,.14);
+    --ease:cubic-bezier(.2,.75,.15,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+    background:radial-gradient(120% 80% at 50% 0%,#14171a 0%,var(--ground) 60%);
+    color:var(--copy);padding:26px 20px 60px;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1180px;margin:0 auto}
+  a{color:inherit}
+
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-logo{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:11px;
+    background:linear-gradient(150deg,#f7f3ec,#e6ddcf);border:1px solid rgba(255,255,255,.22);
+    box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  .brand-logo svg{width:31px;height:31px;display:block}
+  .brand-word{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--bright)}
+  .brand-sub{font-size:11px;font-weight:600;color:var(--quiet);margin-left:4px;vertical-align:super}
+  .brand-tag{font-size:12.5px;color:var(--copy);margin-top:2px}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .tag{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#0b0c0c;
+    background:var(--accent);padding:6px 10px;border-radius:99px}
+  .back{font-size:12.5px;font-weight:700;text-decoration:none;color:var(--copy);
+    border:1px solid var(--line);padding:8px 12px;border-radius:99px;background:rgba(17,18,18,.6)}
+  .back:hover{color:#fff;border-color:rgba(255,255,255,.22)}
+
+  .intro{max-width:760px;margin:0 0 22px;font-size:13.5px;line-height:1.6;color:var(--copy)}
+  .intro b{color:var(--bright)}
+  .intro .gold{color:var(--accent);font-weight:700}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px}
+  .card{background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);
+    border-radius:20px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);display:flex;flex-direction:column}
+  .card-head{padding:16px 17px 10px}
+  .kicker{font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  .card h2{margin:3px 0 6px;font-size:17px;font-weight:800;letter-spacing:-.01em;color:var(--bright)}
+  .card p{margin:0;font-size:12.5px;line-height:1.55;color:var(--copy)}
+  .ux-note{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .ux-note span{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:99px;
+    border:1px solid var(--line);color:var(--quiet)}
+  .ux-note .good{color:#8fd3b0;border-color:rgba(70,179,138,.35)}
+  .ux-note .bad{color:#e0a98b;border-color:rgba(217,119,87,.35)}
+
+  .stage{position:relative;flex:1;min-height:340px;margin:4px 12px 12px;border-radius:16px;
+    background:radial-gradient(120% 100% at 50% 20%,#0f1a29,#0a121d);
+    border:1px solid rgba(255,255,255,.06);overflow:hidden;isolation:isolate}
+  .stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 50% 42%,rgba(232,184,109,.10),transparent 52%)}
+
+  .mock-globe{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+    width:186px;height:186px;border-radius:50%;z-index:0;
+    background:radial-gradient(circle at 38% 32%,#1b2c40,#0c1724 62%,#08111b 100%);
+    box-shadow:inset -18px -22px 50px rgba(0,0,0,.6),inset 12px 14px 40px rgba(120,170,255,.10),
+      0 0 70px rgba(232,184,109,.10),0 0 0 1px rgba(217,213,225,.12);overflow:hidden}
+  .mock-globe::before{content:"";position:absolute;inset:0;border-radius:50%;
+    background:
+      radial-gradient(circle at 62% 40%,rgba(232,184,109,.26),transparent 26%),
+      radial-gradient(circle at 36% 58%,rgba(120,170,255,.20),transparent 30%),
+      radial-gradient(circle at 50% 74%,rgba(70,179,138,.18),transparent 22%);
+    filter:blur(2px)}
+  .mock-globe::after{content:"";position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 70% 24%,rgba(255,255,255,.16),transparent 30%),
+      radial-gradient(circle at 50% 50%,transparent 62%,rgba(0,0,0,.45) 100%)}
+  .mock-globe.small{width:142px;height:142px;top:27%}
+  .globe-orbit{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+    width:262px;height:262px;border:1px solid rgba(217,213,225,.07);border-radius:50%;z-index:0}
+
+  /* Ring */
+  .ring-host{position:relative;z-index:2}
+  .ring-tok{position:absolute;left:50%;top:50%;width:36px;height:36px;border-radius:50%;
+    border:1px solid var(--line);background:rgba(15,17,18,.95);cursor:pointer;font-size:17px;line-height:1;
+    display:grid;place-items:center;color:var(--ink);
+    transition:transform .5s var(--ease),background .2s,border-color .2s,box-shadow .2s;}
+  .ring-tok:hover{background:#202120;border-color:rgba(232,184,109,.5)}
+  .ring-tok.is-on{background:linear-gradient(145deg,#f3d29c,var(--accent));border-color:transparent;
+    box-shadow:0 0 0 4px rgba(232,184,109,.14),0 8px 22px rgba(232,184,109,.35)}
+  .ring-orbit{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    border:1px dashed rgba(217,213,225,.16);border-radius:50%}
+  .ring-pointer{position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:0;height:0;
+    border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--accent);
+    filter:drop-shadow(0 2px 6px rgba(232,184,109,.6))}
+  .ring-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62px;height:62px;
+    border-radius:50%;cursor:pointer;border:1px solid var(--line);color:var(--bright);
+    background:radial-gradient(circle at 40% 30%,#1e201f,#0d0e0e);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  .ring-center:hover{border-color:rgba(232,184,109,.5)}
+  .ring-center .rc-e{font-size:19px;line-height:1}
+  .ring-center .rc-l{font-size:9px;font-weight:800;color:var(--accent);max-width:54px;text-align:center;line-height:1.05}
+
+  /* Buttons */
+  .launch-mock{display:inline-flex;align-items:center;gap:9px;height:48px;padding:0 24px;border:none;white-space:nowrap;flex:none;
+    border-radius:99px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:700;color:#1b1206;
+    background:linear-gradient(145deg,#f3d29c,var(--accent) 58%,#d9a24f);
+    box-shadow:0 14px 30px rgba(232,184,109,.26),inset 0 1px 0 rgba(255,255,255,.45);
+    transition:transform .18s var(--ease),box-shadow .18s,filter .18s}
+  .launch-mock:hover{transform:translateY(-1px);filter:brightness(1.05);
+    box-shadow:0 18px 38px rgba(232,184,109,.4),inset 0 1px 0 rgba(255,255,255,.55)}
+  .launch-mock.shake{animation:shake .45s var(--ease)}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}75%{transform:rotate(-2deg)}}
+
+  .filter-pill,.filter-chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;flex:none;
+    border-radius:99px;border:1px solid var(--line);background:rgba(17,18,18,.9);color:var(--ink);
+    cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;
+    transition:border-color .2s,background .2s}
+  .filter-pill:hover,.filter-chip:hover{border-color:rgba(232,184,109,.45);background:#202120}
+  .filter-pill .fp-caret,.filter-chip .fp-caret{color:var(--quiet);font-size:10px}
+  .filter-pill .fp-emoji,.filter-chip .fp-emoji{font-size:15px}
+
+  /* Variant 1: unified control + anchored popover */
+  .ctrlbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;
+    display:flex;align-items:center;gap:10px;padding:8px;border-radius:99px;
+    background:rgba(13,15,16,.78);border:1px solid var(--line);backdrop-filter:blur(12px);
+    box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .popover{position:absolute;left:50%;bottom:88px;transform:translate(-50%,10px) scale(.94);
+    z-index:4;opacity:0;pointer-events:none;
+    transition:opacity .3s var(--ease),transform .4s var(--ease)}
+  .popover.is-open{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+  .popover-inner{position:relative;padding:16px;border-radius:22px;background:rgba(17,19,20,.97);
+    border:1px solid var(--line);box-shadow:0 26px 60px rgba(0,0,0,.6)}
+  .popover-tail{position:absolute;left:50%;bottom:-6px;width:14px;height:14px;transform:translateX(-50%) rotate(45deg);
+    background:rgba(17,19,20,.97);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+
+  /* Variant 2: orbital dock always visible */
+  .orbital-dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;
+    display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 16px 10px;border-radius:22px;
+    background:rgba(13,15,16,.78);border:1px solid var(--line);backdrop-filter:blur(12px);
+    box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .dock-label{font-size:11px;font-weight:700;color:var(--quiet)}
+
+  /* Variant 3: tokens orbit the globe */
+  .globe-holder{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+    width:270px;height:270px;z-index:1}
+  .globe-holder .mock-globe{top:50%}
+  .globe-holder .ring-host{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+  .chipbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;
+    display:flex;align-items:center;gap:10px;padding:8px;border-radius:99px;
+    background:rgba(13,15,16,.78);border:1px solid var(--line);backdrop-filter:blur(12px);
+    box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .state-chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:99px;
+    border:1px solid var(--line);background:rgba(17,18,18,.9);color:var(--ink);font-size:12.5px;font-weight:700}
+
+  /* Variant 4: progressive */
+  .prog-dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;
+    display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 18px;border-radius:24px;
+    background:rgba(13,15,16,.78);border:1px solid var(--line);backdrop-filter:blur(12px);
+    box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .ring-wrap{max-height:0;opacity:0;transform:scale(.9);overflow:hidden;
+    transition:max-height .45s var(--ease),opacity .35s var(--ease),transform .45s var(--ease)}
+  .ring-wrap.is-open{max-height:220px;opacity:1;transform:scale(1)}
+  .prog-chip-slot{display:flex;align-items:center;justify-content:center;min-height:0}
+  .prog-chip{display:none}
+  .prog-chip.is-shown{display:inline-flex}
+  .tip{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:4;
+    display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:99px;
+    background:rgba(232,184,109,.14);border:1px solid rgba(232,184,109,.45);color:#f3d29c;
+    font-size:11.5px;font-weight:700;white-space:nowrap;transition:opacity .3s}
+  .tip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 3px rgba(232,184,109,.18)}
+
+  .foot{margin-top:26px;text-align:center;font-size:12px;color:var(--quiet)}
+
+  @media (max-width:560px){
+    body{padding:18px 12px 40px}
+    .grid{grid-template-columns:1fr}
+    .stage{min-height:360px}
+    .top-actions .back{display:none}
+    .mock-globe{width:160px;height:160px}
+    .globe-orbit{width:230px;height:230px}
+    .globe-holder{width:240px;height:240px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path fill="#30363B" stroke="rgba(1,1,1,0.5)" stroke-width="1"
+            d="M42.3,-74.7C55.1,-65.8,66.1,-55.2,74.7,-42.4C83.2,-29.7,89.3,-14.8,89.7,0.2C90,15.2,84.6,30.5,74.3,40.2C64,49.8,48.7,54,35.6,62.1C22.4,70.2,11.2,82.3,-0.8,83.6C-12.7,84.9,-25.4,75.4,-36.1,65.9C-46.9,56.4,-55.6,46.8,-61.3,35.8C-66.9,24.8,-69.5,12.4,-72,-1.4C-74.5,-15.3,-76.9,-30.5,-70.9,-41C-64.9,-51.4,-50.6,-57.1,-37.4,-65.8C-24.2,-74.5,-12.1,-86.1,1.3,-88.4C14.7,-90.7,29.5,-83.6,42.3,-74.7Z"
+            transform="translate(100 100)"/>
+          <g transform="translate(62.7889 133.0811) scale(0.04069010 -0.04069010)">
+            <path fill="#fff" d="M1675 0H1303V987L1032 350H777L506 987V0H154V1489H585L915 754L1244 1489H1675Z"/>
+            <path fill="#fff" transform="translate(1530 -40)" d="M-186 2061Q-196 1894 -269.0 1816.5Q-342 1739 -472 1739Q-520 1739 -563.0 1758.5Q-606 1778 -637 1797Q-667 1816 -703.5 1835.5Q-740 1855 -765 1855Q-815 1855 -833.0 1823.5Q-851 1792 -855 1733H-1065Q-1059 1879 -983.0 1966.5Q-907 2054 -780 2054Q-732 2054 -691.0 2037.0Q-650 2020 -612 1998Q-582 1981 -546.0 1962.0Q-510 1943 -487 1943Q-439 1943 -418.5 1975.0Q-398 2007 -396 2061Z"/>
+          </g>
+        </svg>
+      </span>
+      <div>
+        <div class="brand-word">Maña<span class="brand-sub">Maps</span></div>
+        <div class="brand-tag">Presentación del filtro de continentes</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="tag">Prototipo</span>
+      <a class="back" href="prototype-globe-dice.html">← Volver al dado</a>
+    </div>
+  </header>
+
+  <p class="intro">El <span class="gold">diseño del anillo se queda</span>. Estas son cuatro formas de integrarlo para que no dependa del hover ni aparezca aislado en la página. Pruébalas: cada tarjeta es interactiva.</p>
+
+  <div class="grid">
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 1 · Recomendada</div>
+        <h2>Control unificado con filtro</h2>
+        <p>El filtro vive pegada al botón como una píldora de estado. Al pulsarla se abre el anillo anclado justo encima.</p>
+        <div class="ux-note"><span class="good">Descubrible</span><span class="good">Sin hover</span><span class="good">Estado visible</span></div>
+      </div>
+      <div class="stage" id="stage1">
+        <div class="mock-globe"></div>
+        <div class="popover" id="pop1">
+          <div class="popover-inner"><div class="ring-host" id="ringHost1"></div><div class="popover-tail"></div></div>
+        </div>
+        <div class="ctrlbar">
+          <button class="filter-pill" id="pill1" aria-expanded="false">
+            <span class="fp-emoji">🌍</span><span class="fp-text">Todos</span><span class="fp-caret">▾</span>
+          </button>
+          <button class="launch-mock">🎲 Lanzar el dado</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 2</div>
+        <h2>Dock orbital siempre visible</h2>
+        <p>El anillo forma parte del dock de control: no hay que descubrir nada, todo está a la vista y conectado al botón.</p>
+        <div class="ux-note"><span class="good">Todo visible</span><span class="good">Cero hover</span><span class="bad">Ocupa espacio</span></div>
+      </div>
+      <div class="stage" id="stage2">
+        <div class="mock-globe small"></div>
+        <div class="orbital-dock">
+          <div class="ring-host" id="ringHost2"></div>
+          <button class="launch-mock">🎲 Lanzar el dado</button>
+          <div class="dock-label" id="label2">Filtro: Todos</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 3</div>
+        <h2>Órbita del globo</h2>
+        <p>Los continentes orbitan el propio planeta. El filtro pasa a ser parte del mapa: eliges satélite y giras el globo.</p>
+        <div class="ux-note"><span class="good">Inmersivo</span><span class="good">Integrado en el mapa</span><span class="bad">Menos obvio</span></div>
+      </div>
+      <div class="stage" id="stage3">
+        <div class="globe-orbit"></div>
+        <div class="globe-holder">
+          <div class="mock-globe"></div>
+          <div class="ring-host" id="ringHost3"></div>
+        </div>
+        <div class="chipbar">
+          <span class="state-chip" id="chip3"><span class="fp-emoji">🌍</span>Todos</span>
+          <button class="launch-mock">🎲 Lanzar el dado</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 4</div>
+        <h2>Progresivo: se expande y colapsa</h2>
+        <p>La primera vez el anillo aparece abierto con una pista; tras elegir, se colapsa en un chip y puedes reabrirlo cuando quieras.</p>
+        <div class="ux-note"><span class="good">Enseña sin molestar</span><span class="good">Compacto al final</span><span class="bad">Un paso extra</span></div>
+      </div>
+      <div class="stage" id="stage4">
+        <div class="mock-globe"></div>
+        <div class="tip" id="tip4">Elige un continente para filtrar</div>
+        <div class="prog-dock">
+          <div class="ring-wrap is-open" id="wrap4"><div class="ring-host" id="ringHost4"></div></div>
+          <div class="prog-chip-slot">
+            <button class="filter-chip prog-chip" id="chip4"><span class="fp-emoji">🌍</span><span class="fp-text">Todos</span><span class="fp-caret">▾</span></button>
+          </div>
+          <button class="launch-mock">🎲 Lanzar el dado</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="foot">Maña Maps · prototipo interno · el anillo y los 5 continentes se mantienen</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var REGIONS = ['África','América','Asia','Europa','Oceanía'];
+  var META = {
+    'África':  { emoji:'🦁', short:'África' },
+    'América': { emoji:'🌎', short:'América' },
+    'Asia':    { emoji:'🏯', short:'Asia' },
+    'Europa':  { emoji:'🏰', short:'Europa' },
+    'Oceanía': { emoji:'🦘', short:'Oceanía' }
+  };
+
+  function makeRing(host, opts) {
+    opts = opts || {};
+    var r = opts.radius || 62;
+    var tokenSize = opts.tokenSize || 36;
+    var size = r * 2 + tokenSize + 16;
+    host.style.width = size + 'px';
+    host.style.height = size + 'px';
+    host.innerHTML = '';
+
+    if (opts.pointer !== false) {
+      var ptr = document.createElement('div'); ptr.className = 'ring-pointer'; host.appendChild(ptr);
+    }
+    var orbit = document.createElement('div');
+    orbit.className = 'ring-orbit';
+    orbit.style.width = (r * 2) + 'px';
+    orbit.style.height = (r * 2) + 'px';
+    host.appendChild(orbit);
+
+    var center = null;
+    if (opts.center !== false) {
+      center = document.createElement('button');
+      center.type = 'button';
+      center.className = 'ring-center';
+      center.innerHTML = '<span class="rc-e">🎲</span><span class="rc-l">Todos</span>';
+      host.appendChild(center);
+    }
+
+    var toks = [];
+    var rot = 0, cur = -1;
+
+    REGIONS.forEach(function (region, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'ring-tok'; b.title = region;
+      b.textContent = META[region].emoji;
+      b.addEventListener('click', function () { select(i); });
+      host.appendChild(b);
+      toks.push({ el: b, base: i * (360 / REGIONS.length) });
+    });
+
+    function render(animate) {
+      toks.forEach(function (t, i) {
+        var a = t.base + rot;
+        t.el.style.transition = animate ? '' : 'none';
+        t.el.style.transform = 'translate(-50%,-50%) rotate(' + a + 'deg) translateY(-' + r + 'px) rotate(' + (-a) + 'deg)';
+        t.el.classList.toggle('is-on', i === cur);
+      });
+      if (center) {
+        var m = cur >= 0 ? META[REGIONS[cur]] : null;
+        center.querySelector('.rc-e').textContent = m ? m.emoji : '🎲';
+        center.querySelector('.rc-l').textContent = m ? m.short : 'Todos';
+      }
+    }
+
+    function select(i) {
+      cur = i;
+      var target = -toks[i].base;
+      while (target - rot > 180) target -= 360;
+      while (target - rot < -180) target += 360;
+      rot = target;
+      render(true);
+      if (opts.onSelect) opts.onSelect(REGIONS[i], i);
+    }
+    function clear() {
+      cur = -1; rot = 0; render(true);
+      if (opts.onReset) opts.onReset();
+    }
+    if (center) center.addEventListener('click', clear);
+
+    render(false);
+    return { select: select, clear: clear };
+  }
+
+  function setPill(el, region) {
+    var ico = el.querySelector('.fp-emoji');
+    var txt = el.querySelector('.fp-text');
+    if (region) {
+      ico.textContent = META[region].emoji;
+      txt.textContent = META[region].short;
+      el.classList.add('is-set');
+    } else {
+      ico.textContent = '🌍'; txt.textContent = 'Todos'; el.classList.remove('is-set');
+    }
+  }
+
+  // Opción 1
+  var pill1 = document.getElementById('pill1');
+  var pop1 = document.getElementById('pop1');
+  makeRing(document.getElementById('ringHost1'), {
+    radius: 62, tokenSize: 36,
+    onSelect: function (region) {
+      setPill(pill1, region);
+      pill1.setAttribute('aria-expanded', 'false');
+      setTimeout(function () { pop1.classList.remove('is-open'); }, 240);
+    },
+    onReset: function () { setPill(pill1, null); }
+  });
+  function togglePop1(force) {
+    var open = force != null ? force : !pop1.classList.contains('is-open');
+    pop1.classList.toggle('is-open', open);
+    pill1.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  pill1.addEventListener('click', function (e) { e.stopPropagation(); togglePop1(); });
+  document.addEventListener('click', function (e) {
+    if (!pop1.contains(e.target) && !pill1.contains(e.target)) togglePop1(false);
+  });
+
+  // Opción 2
+  var label2 = document.getElementById('label2');
+  makeRing(document.getElementById('ringHost2'), {
+    radius: 48, tokenSize: 32,
+    onSelect: function (region) { label2.textContent = 'Filtro: ' + META[region].emoji + ' ' + region; },
+    onReset: function () { label2.textContent = 'Filtro: Todos'; }
+  });
+
+  // Opción 3
+  var chip3 = document.getElementById('chip3');
+  makeRing(document.getElementById('ringHost3'), {
+    radius: 104, tokenSize: 38, center: false, pointer: false,
+    onSelect: function (region) {
+      chip3.innerHTML = '<span class="fp-emoji">' + META[region].emoji + '</span>' + region;
+    }
+  });
+
+  // Opción 4
+  var wrap4 = document.getElementById('wrap4');
+  var chip4 = document.getElementById('chip4');
+  var tip4 = document.getElementById('tip4');
+  makeRing(document.getElementById('ringHost4'), {
+    radius: 56, tokenSize: 34,
+    onSelect: function (region) {
+      setPill(chip4, region);
+      wrap4.classList.remove('is-open');
+      chip4.classList.add('is-shown');
+      tip4.style.opacity = '0';
+      setTimeout(function () { tip4.style.display = 'none'; }, 300);
+    },
+    onReset: function () {
+      setPill(chip4, null);
+      wrap4.classList.remove('is-open');
+      chip4.classList.add('is-shown');
+      tip4.style.display = 'none';
+    }
+  });
+  chip4.addEventListener('click', function () {
+    wrap4.classList.add('is-open');
+    chip4.classList.remove('is-shown');
+  });
+
+  // Pequeño feedback al "lanzar"
+  Array.prototype.forEach.call(document.querySelectorAll('.launch-mock'), function (b) {
+    b.addEventListener('click', function () {
+      b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Prototipo · Conceptos de filtro</title>
+<style>
+  :root{
+    --bg:#0b1220; --ink:#e9edf5; --muted:#94a3b8; --dim:#64748b;
+    --gold:#e8b86d; --gold-2:#ffd89a;
+    --panel:#0f172a; --panel-2:#131f34; --brd:rgba(148,163,184,.18);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{font-family:"DM Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:radial-gradient(120% 80% at 50% 0%,#152238 0%,var(--bg) 55%);
+    color:var(--ink);padding:26px 20px 60px;}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto}
+
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand-blob{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;
+    background:linear-gradient(150deg,#f7f3ec,#e6ddcf);border:1px solid rgba(255,255,255,.25);
+    box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  .brand-blob svg{width:33px;height:33px;display:block}
+  .brand-word{font-size:19px;font-weight:800;letter-spacing:-.02em}
+  .brand-sub{font-size:11px;font-weight:600;color:var(--muted);vertical-align:super;margin-left:4px}
+  .brand-tag{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .tag{font-size:10.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    color:#0b1220;background:var(--gold);padding:6px 10px;border-radius:99px}
+  .back{font-size:12.5px;font-weight:700;text-decoration:none;color:var(--muted);
+    border:1px solid var(--brd);padding:8px 12px;border-radius:99px;background:rgba(15,23,42,.6)}
+  .back:hover{color:#fff;border-color:rgba(148,163,184,.4)}
+
+  .intro{max-width:760px;color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 22px}
+  .intro b{color:var(--ink)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+  .card{background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--brd);border-radius:20px;overflow:hidden;
+    box-shadow:0 18px 50px rgba(0,0,0,.35);display:flex;flex-direction:column}
+  .card-head{padding:16px 17px 10px}
+  .kicker{font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+  .card h2{margin:3px 0 5px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .card p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .demo{position:relative;flex:1;min-height:230px;margin:4px 12px 12px;border-radius:14px;
+    background:radial-gradient(120% 100% at 50% 0%,#0f1c30,#0a1320);
+    border:1px solid rgba(148,163,184,.12);overflow:hidden}
+  .sel{position:absolute;left:10px;bottom:10px;z-index:3;display:inline-flex;align-items:center;gap:7px;
+    font-size:11.5px;font-weight:700;color:var(--ink);background:rgba(9,15,27,.82);
+    border:1px solid var(--brd);padding:6px 11px;border-radius:99px;backdrop-filter:blur(8px)}
+  .sel .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+  .sel.is-empty{color:var(--muted)}
+  canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+  .demo canvas{cursor:crosshair}
+
+  /* Ring */
+  .ring-stage{position:relative;height:320px;margin:4px 12px 12px;border-radius:14px;
+    background:radial-gradient(120% 100% at 50% 0%,#0f1c30,#0a1320);
+    border:1px solid rgba(148,163,184,.12);overflow:hidden;display:grid;place-items:center}
+  .ring-orbit{position:absolute;width:230px;height:230px;border-radius:50%;
+    border:1px dashed rgba(148,163,184,.28)}
+  .ring-orbit::after{content:"";position:absolute;inset:34px;border-radius:50%;
+    border:1px dashed rgba(148,163,184,.12)}
+  .ring-pointer{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:4;
+    width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;
+    border-top:12px solid var(--gold);filter:drop-shadow(0 2px 6px rgba(232,184,109,.6))}
+  .ring-center{position:relative;z-index:2;width:96px;height:96px;border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    background:radial-gradient(circle at 40% 30%,#1f2f49,#0d1728);
+    border:1px solid rgba(148,163,184,.3);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .ring-center .rc-emoji{font-size:24px;line-height:1}
+  .ring-center .rc-label{font-size:10.5px;font-weight:800;color:var(--gold-2);max-width:84px;
+    text-align:center;line-height:1.05}
+  .ring-item{position:absolute;left:50%;top:50%;z-index:3;width:42px;height:42px;border-radius:50%;
+    border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.92);cursor:pointer;
+    font-size:18px;line-height:1;display:grid;place-items:center;color:var(--ink);
+    transition:transform .55s cubic-bezier(.22,1,.36,1),background .2s,border-color .2s,box-shadow .2s;}
+  .ring-item:hover{background:rgba(51,65,85,.95);border-color:rgba(232,184,109,.5)}
+  .ring-item.is-on{background:linear-gradient(145deg,var(--gold-2),var(--gold));border-color:transparent;
+    box-shadow:0 0 0 4px rgba(232,184,109,.16),0 8px 20px rgba(232,184,109,.35)}
+
+  /* Cube */
+  .cube-stage{position:relative;height:320px;margin:4px 12px 12px;border-radius:14px;
+    background:radial-gradient(120% 100% at 50% 0%,#0f1c30,#0a1320);
+    border:1px solid rgba(148,163,184,.12);overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    perspective:760px}
+  .cube{position:relative;width:112px;height:112px;transform-style:preserve-3d;
+    transform:rotateX(0deg) rotateY(0deg);transition:transform 1.5s cubic-bezier(.2,.78,.2,1)}
+  .cube-tilt{transform-style:preserve-3d;transform:rotateX(-12deg) rotateY(-18deg)}
+  .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    border-radius:12px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(18,30,48,.96);box-shadow:inset 0 0 28px rgba(0,0,0,.5);
+    font-size:11px;font-weight:800;text-align:center;padding:6px;backface-visibility:hidden}
+  .face .f-emoji{font-size:26px;line-height:1}
+  .face.is-on{border-color:rgba(232,184,109,.85);box-shadow:inset 0 0 28px rgba(232,184,109,.22),0 0 0 2px rgba(232,184,109,.35)}
+  .f0{transform:translateZ(56px)}
+  .f1{transform:rotateY(90deg) translateZ(56px)}
+  .f2{transform:rotateY(180deg) translateZ(56px)}
+  .f3{transform:rotateY(-90deg) translateZ(56px)}
+  .f4{transform:rotateX(90deg) translateZ(56px)}
+  .f5{transform:rotateX(-90deg) translateZ(56px)}
+  .roll-btn{border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:800;color:#1b1206;
+    background:linear-gradient(145deg,var(--gold-2),var(--gold));padding:10px 20px;border-radius:99px;
+    box-shadow:0 10px 24px rgba(232,184,109,.32)}
+  .roll-btn:disabled{filter:grayscale(.4) brightness(.85);cursor:default}
+  .die-readout{position:absolute;left:10px;bottom:10px;z-index:3;font-size:11.5px;font-weight:700;
+    color:var(--muted);background:rgba(9,15,27,.82);border:1px solid var(--brd);
+    padding:6px 11px;border-radius:99px}
+
+  /* Criteria */
+  .crit{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px}
+  .crit-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .crit-label{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);width:100%}
+  .seg{display:inline-flex;background:rgba(15,23,42,.8);border:1px solid var(--brd);border-radius:99px;padding:3px;gap:3px}
+  .seg button{border:none;background:none;color:var(--muted);font-family:inherit;font-size:12px;font-weight:700;
+    padding:6px 12px;border-radius:99px;cursor:pointer}
+  .seg button.is-on{background:linear-gradient(145deg,var(--gold-2),var(--gold));color:#1b1206}
+  .toggle{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);
+    background:rgba(15,23,42,.7);border:1px solid var(--brd);border-radius:99px;padding:7px 12px;cursor:pointer}
+  .toggle input{appearance:none;width:32px;height:18px;border-radius:99px;background:rgba(148,163,184,.28);
+    position:relative;transition:background .2s;cursor:pointer;margin:0}
+  .toggle input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;transition:transform .2s}
+  .toggle input:checked{background:var(--gold)}
+  .toggle input:checked::after{transform:translateX(14px)}
+  .crit-btn{border:none;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;color:#1b1206;
+    background:linear-gradient(145deg,var(--gold-2),var(--gold));padding:10px 18px;border-radius:99px;align-self:flex-start;
+    box-shadow:0 8px 20px rgba(232,184,109,.28)}
+  .crit-out{font-size:13px;color:var(--muted);line-height:1.5;min-height:40px}
+  .crit-out b{color:var(--ink)}
+  .crit-out .pill{display:inline-flex;align-items:center;gap:7px;background:rgba(232,184,109,.12);
+    border:1px solid rgba(232,184,109,.4);color:var(--gold-2);padding:4px 10px;border-radius:99px;
+    font-size:12px;font-weight:800;margin-right:6px}
+
+  .foot{margin-top:26px;text-align:center;font-size:12px;color:var(--dim)}
+  @media (max-width:560px){
+    body{padding:18px 12px 40px}
+    .brand-word{font-size:17px}
+    .top-actions .back{display:none}
+    .grid{grid-template-columns:1fr}
+    .ring-stage,.cube-stage{height:300px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-blob" aria-hidden="true">
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path fill="#30363B" stroke="rgba(1,1,1,0.5)" stroke-width="1"
+            d="M42.3,-74.7C55.1,-65.8,66.1,-55.2,74.7,-42.4C83.2,-29.7,89.3,-14.8,89.7,0.2C90,15.2,84.6,30.5,74.3,40.2C64,49.8,48.7,54,35.6,62.1C22.4,70.2,11.2,82.3,-0.8,83.6C-12.7,84.9,-25.4,75.4,-36.1,65.9C-46.9,56.4,-55.6,46.8,-61.3,35.8C-66.9,24.8,-69.5,12.4,-72,-1.4C-74.5,-15.3,-76.9,-30.5,-70.9,-41C-64.9,-51.4,-50.6,-57.1,-37.4,-65.8C-24.2,-74.5,-12.1,-86.1,1.3,-88.4C14.7,-90.7,29.5,-83.6,42.3,-74.7Z"
+            transform="translate(100 100)"/>
+          <g transform="translate(62.7889 133.0811) scale(0.04069010 -0.04069010)">
+            <path fill="#fff" d="M1675 0H1303V987L1032 350H777L506 987V0H154V1489H585L915 754L1244 1489H1675Z"/>
+            <path fill="#fff" transform="translate(1530 -40)" d="M-186 2061Q-196 1894 -269.0 1816.5Q-342 1739 -472 1739Q-520 1739 -563.0 1758.5Q-606 1778 -637 1797Q-667 1816 -703.5 1835.5Q-740 1855 -765 1855Q-815 1855 -833.0 1823.5Q-851 1792 -855 1733H-1065Q-1059 1879 -983.0 1966.5Q-907 2054 -780 2054Q-732 2054 -691.0 2037.0Q-650 2020 -612 1998Q-582 1981 -546.0 1962.0Q-510 1943 -487 1943Q-439 1943 -418.5 1975.0Q-398 2007 -396 2061Z"/>
+          </g>
+        </svg>
+      </span>
+      <div>
+        <div class="brand-word">Maña<span class="brand-sub">Maps</span></div>
+        <div class="brand-tag">Conceptos de filtro para «El dado del mundo»</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="tag">Prototipo</span>
+      <a class="back" href="prototype-globe-dice.html">← Volver al dado</a>
+    </div>
+  </header>
+
+  <p class="intro">Cuatro formas de elegir continente (y una de combinar criterios). Haz clic o juega con cada tarjeta: <b>todas filtran la misma tirada</b>, así puedes comparar qué se siente mejor antes de integrarla en el dado.</p>
+
+  <div class="grid">
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 1</div>
+        <h2>Tocar el continente en el globo</h2>
+        <p>El propio globo es el selector: clic sobre un continente y se resalta esa región. Vuelve a tocar para quitar el filtro.</p>
+      </div>
+      <div class="demo" style="min-height:300px">
+        <canvas id="globeCanvas" aria-label="Globo interactivo"></canvas>
+        <div class="sel is-empty" id="globeSel"><span class="dot"></span>Filtro: todos</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 2</div>
+        <h2>Minimapa selector</h2>
+        <p>Un mapamundi plano y compacto: clic en la región que quieras jugar. Ideal como barra de filtros secundaria.</p>
+      </div>
+      <div class="demo" style="min-height:240px">
+        <canvas id="flatCanvas" aria-label="Minimapa interactivo"></canvas>
+        <div class="sel is-empty" id="flatSel"><span class="dot"></span>Filtro: todos</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 3</div>
+        <h2>Anillo orbital</h2>
+        <p>Un dial con los continentes alrededor del dado. Al tocar uno, el anillo gira y lo deja bajo el puntero dorado.</p>
+      </div>
+      <div class="ring-stage" id="ringStage">
+        <div class="ring-orbit"></div>
+        <div class="ring-pointer"></div>
+        <div class="ring-center"><span class="rc-emoji" id="ringEmoji">🎲</span><span class="rc-label" id="ringLabel">Todos</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 4</div>
+        <h2>Dado de continentes</h2>
+        <p>Un segundo dado de 6 caras (una por continente). Lo tiras y la cara que cae decide la región.</p>
+      </div>
+      <div class="cube-stage">
+        <div class="cube-tilt">
+          <div class="cube" id="cube">
+            <div class="face f0" data-c="África"><span class="f-emoji">🦁</span>África</div>
+            <div class="face f1" data-c="América del Norte"><span class="f-emoji">🗽</span>N. América</div>
+            <div class="face f2" data-c="América del Sur"><span class="f-emoji">🌴</span>S. América</div>
+            <div class="face f3" data-c="Asia"><span class="f-emoji">🏯</span>Asia</div>
+            <div class="face f4" data-c="Europa"><span class="f-emoji">🏰</span>Europa</div>
+            <div class="face f5" data-c="Oceanía"><span class="f-emoji">🦘</span>Oceanía</div>
+          </div>
+        </div>
+        <button class="roll-btn" id="rollDie">🎲 Tirar el dado</button>
+        <div class="die-readout" id="dieReadout">Filtro: África</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="kicker">Opción 5</div>
+        <h2>Más criterios creativos</h2>
+        <p>Combina continente con hemisferio, «sin repetir» y «continente sorpresa». Cada combinación reduce el bombo.</p>
+      </div>
+      <div class="crit">
+        <div class="crit-row">
+          <span class="crit-label">Hemisferio</span>
+          <div class="seg" id="hemiSeg">
+            <button data-h="all" class="is-on">Todos</button>
+            <button data-h="N">Norte</button>
+            <button data-h="S">Sur</button>
+          </div>
+        </div>
+        <div class="crit-row">
+          <span class="crit-label">Reglas</span>
+          <label class="toggle"><input type="checkbox" id="noRepeat"/><span>Sin repetir</span></label>
+          <label class="toggle"><input type="checkbox" id="surprise"/><span>Continente sorpresa</span></label>
+        </div>
+        <button class="crit-btn" id="critTry">Probar combinación</button>
+        <div class="crit-out" id="critOut">Elige criterios y pulsa «Probar».</div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="foot">Maña Maps · prototipo interno · datos: World Bank vía Our World in Data</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var META = {
+    'África':            { emoji:'🦁', color:'#d97757', short:'África' },
+    'América del Norte': { emoji:'🗽', color:'#4c9be8', short:'N. América' },
+    'América del Sur':   { emoji:'🌴', color:'#46b38a', short:'S. América' },
+    'Asia':              { emoji:'🏯', color:'#e8b86d', short:'Asia' },
+    'Europa':            { emoji:'🏰', color:'#a78bfa', short:'Europa' },
+    'Oceanía':           { emoji:'🦘', color:'#22b8cf', short:'Oceanía' },
+    'Océano':            { emoji:'🐋', color:'#64748b', short:'Océano' }
+  };
+  var ORDER = ['África','América del Norte','América del Sur','Asia','Europa','Oceanía','Océano'];
+  var DIE = ['África','América del Norte','América del Sur','Asia','Europa','Oceanía'];
+
+  var FEATURES = [];
+  var globeSel = null, flatSel = null, ringSel = null, dieSel = 'África';
+  var ringRot = 0, ringCurrent = -1;
+
+  var globeCanvas = document.getElementById('globeCanvas');
+  var flatCanvas = document.getElementById('flatCanvas');
+  var lastPick = null;
+
+  function rad(d){ return d*Math.PI/180; }
+  function deg(r){ return r*180/Math.PI; }
+  function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+  function hexA(hex,a){
+    var h = hex.replace('#','');
+    if (h.length===3) h = h.split('').map(function(c){return c+c;}).join('');
+    var n = parseInt(h,16);
+    return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+  }
+
+  // ── Datos ────────────────────────────────────────────────────
+  function outerRings(geom){
+    if (!geom) return [];
+    if (geom.type === 'Polygon') return geom.coordinates ? [geom.coordinates[0]] : [];
+    if (geom.type === 'MultiPolygon') return (geom.coordinates||[]).map(function(p){ return p[0]; });
+    return [];
+  }
+  function ringArea(ring){
+    var a=0;
+    for (var i=0;i<ring.length-1;i++) a += ring[i][0]*ring[i+1][1]-ring[i+1][0]*ring[i][1];
+    return a/2;
+  }
+  function ringCentroid(ring){
+    var a=0,cx=0,cy=0;
+    for (var i=0;i<ring.length-1;i++){
+      var x0=ring[i][0],y0=ring[i][1],x1=ring[i+1][0],y1=ring[i+1][1];
+      var f=x0*y1-x1*y0; a+=f; cx+=(x0+x1)*f; cy+=(y0+y1)*f;
+    }
+    a*=0.5;
+    if (Math.abs(a)<1e-9){
+      var sx=0,sy=0; for (var j=0;j<ring.length;j++){sx+=ring[j][0];sy+=ring[j][1];}
+      return [sx/ring.length, sy/ring.length];
+    }
+    return [cx/(6*a), cy/(6*a)];
+  }
+  function centroidOf(rings){
+    var best=null, bestA=-1;
+    for (var i=0;i<rings.length;i++){
+      var r=rings[i]; if (!r||r.length<3) continue;
+      var a=Math.abs(ringArea(r)); if (a>bestA){bestA=a;best=r;}
+    }
+    return best ? ringCentroid(best) : null;
+  }
+
+  function loadData(){
+    fetch('../data/maps/gdp-per-capita-world.geojson')
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(geo){
+        FEATURES = geo.features.map(function(f){
+          var p = f.properties || {};
+          var cont = p.Continente || p.Superficie || 'Océano';
+          var rings = outerRings(f.geometry);
+          var c = centroidOf(rings);
+          if (!c) return null;
+          return { cont:cont, name:p._manaName||p.name||'', rings:rings, centroid:c };
+        }).filter(Boolean);
+        initDemos();
+      })
+      .catch(function(err){ console.error('data', err); });
+  }
+
+  // ── Proyecciones ─────────────────────────────────────────────
+  function ortho(lon, lat, lat0, lon0){
+    var lam = rad(lon-lon0), phi = rad(lat), phi0 = rad(lat0);
+    var cosc = Math.sin(phi0)*Math.sin(phi) + Math.cos(phi0)*Math.cos(phi)*Math.cos(lam);
+    return {
+      cosc: cosc,
+      x: Math.cos(phi)*Math.sin(lam),
+      y: Math.cos(phi0)*Math.sin(phi) - Math.sin(phi0)*Math.cos(phi)*Math.cos(lam)
+    };
+  }
+  function inverseOrtho(px, py, cx, cy, R, lat0, lon0){
+    var X=(px-cx)/R, Y=-(py-cy)/R;
+    var rho=Math.hypot(X,Y);
+    if (rho>1) return null;
+    var c=Math.asin(Math.min(1,rho));
+    var sinC=Math.sin(c), cosC=Math.cos(c);
+    var sinLat0=Math.sin(rad(lat0)), cosLat0=Math.cos(rad(lat0));
+    var lat, lon;
+    if (rho<1e-6){ lat=rad(lat0); lon=rad(lon0); }
+    else {
+      lat=Math.asin(cosC*sinLat0 + (Y*sinC*cosLat0)/rho);
+      lon=rad(lon0) + Math.atan2(X*sinC, rho*cosLat0*cosC - Y*sinLat0*sinC);
+    }
+    lon=((deg(lon)+540)%360)-180;
+    return [lon, deg(lat)];
+  }
+
+  function pointInRing(lon, lat, ring){
+    var inside=false;
+    for (var i=0,j=ring.length-1;i<ring.length;j=i++){
+      var xi=ring[i][0], yi=ring[i][1], xj=ring[j][0], yj=ring[j][1];
+      if (((yi>lat)!==(yj>lat)) && (lon < (xj-xi)*(lat-yi)/(yj-yi)+xi)) inside=!inside;
+    }
+    return inside;
+  }
+  function continentAt(lon, lat){
+    for (var i=0;i<FEATURES.length;i++){
+      var f=FEATURES[i];
+      for (var r=0;r<f.rings.length;r++){
+        if (f.rings[r].length>2 && pointInRing(lon,lat,f.rings[r])) return f.cont;
+      }
+    }
+    return null;
+  }
+
+  // ── Lienzos ──────────────────────────────────────────────────
+  function setupCanvas(canvas){
+    var dpr = Math.min(window.devicePixelRatio||1, 2);
+    var w = Math.max(40, Math.round(canvas.clientWidth));
+    var h = Math.max(40, Math.round(canvas.clientHeight));
+    if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)){
+      canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    return { ctx:ctx, W:w, H:h };
+  }
+
+  function drawFlat(){
+    var s = setupCanvas(flatCanvas), ctx=s.ctx, W=s.W, H=s.H;
+    var bg=ctx.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#0e1b2d'); bg.addColorStop(1,'#0a1320');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+    ctx.strokeStyle='rgba(148,163,184,.08)'; ctx.lineWidth=1;
+    for (var gx=0;gx<=W;gx+=W/12){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
+    for (var gy=0;gy<=H;gy+=H/6){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+
+    for (var i=0;i<FEATURES.length;i++){
+      var f=FEATURES[i];
+      var isSel = flatSel && f.cont===flatSel;
+      var a = flatSel ? (isSel?0.86:0.10) : 0.5;
+      ctx.fillStyle = hexA((META[f.cont]||{}).color||'#64748b', a);
+      ctx.strokeStyle = isSel ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.09)';
+      ctx.lineWidth = isSel ? 1 : 0.5;
+      for (var r=0;r<f.rings.length;r++){
+        var ring=f.rings[r]; if (ring.length<3) continue;
+        ctx.beginPath();
+        for (var k=0;k<ring.length;k++){
+          var x=(ring[k][0]+180)/360*W;
+          var y=(90-ring[k][1])/180*H;
+          if (k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+  }
+
+  function drawGlobe(){
+    var s = setupCanvas(globeCanvas), ctx=s.ctx, W=s.W, H=s.H;
+    ctx.clearRect(0,0,W,H);
+    var cx=W/2, cy=H/2, R=Math.min(W,H)*0.42;
+
+    var glow=ctx.createRadialGradient(cx,cy,R*0.75,cx,cy,R*1.25);
+    glow.addColorStop(0,'rgba(110,165,255,.20)');
+    glow.addColorStop(0.6,'rgba(110,165,255,.06)');
+    glow.addColorStop(1,'rgba(110,165,255,0)');
+    ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(cx,cy,R*1.25,0,Math.PI*2); ctx.fill();
+
+    var ocean=ctx.createRadialGradient(cx-R*0.35,cy-R*0.4,R*0.05,cx,cy,R);
+    ocean.addColorStop(0,'#16385a'); ocean.addColorStop(0.65,'#0d2136'); ocean.addColorStop(1,'#07131f');
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fillStyle=ocean; ctx.fill();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.clip();
+
+    var lat0=15, lon0=10;
+    for (var i=0;i<FEATURES.length;i++){
+      var f=FEATURES[i];
+      var isSel = globeSel && f.cont===globeSel;
+      var a = globeSel ? (isSel?0.92:0.10) : 0.52;
+      ctx.fillStyle = hexA((META[f.cont]||{}).color||'#64748b', a);
+      ctx.strokeStyle = isSel ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.08)';
+      ctx.lineWidth = isSel ? 1 : 0.45;
+      for (var r=0;r<f.rings.length;r++){
+        var ring=f.rings[r]; if (ring.length<3) continue;
+        var started=false;
+        for (var k=0;k<ring.length;k++){
+          var pr=ortho(ring[k][0], ring[k][1], lat0, lon0);
+          if (pr.cosc>0){
+            var x=cx+R*pr.x, y=cy-R*pr.y;
+            if (!started){ ctx.beginPath(); ctx.moveTo(x,y); started=true; }
+            else ctx.lineTo(x,y);
+          } else if (started){
+            ctx.closePath(); ctx.fill(); ctx.stroke(); started=false;
+          }
+        }
+        if (started){ ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      }
+    }
+    ctx.restore();
+
+    var rim=ctx.createRadialGradient(cx-R*0.3,cy-R*0.35,R*0.2,cx,cy,R);
+    rim.addColorStop(0,'rgba(255,255,255,0)');
+    rim.addColorStop(0.82,'rgba(255,255,255,0)');
+    rim.addColorStop(0.97,'rgba(160,200,255,.10)');
+    rim.addColorStop(1,'rgba(160,200,255,.28)');
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fillStyle=rim; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
+    ctx.strokeStyle='rgba(160,200,255,.35)'; ctx.lineWidth=1.5; ctx.stroke();
+  }
+
+  function updateSel(el, value){
+    var label;
+    if (value){
+      var m = META[value] || {};
+      label = (m.emoji ? m.emoji + ' ' : '') + (m.short || value);
+    } else {
+      label = 'todos';
+    }
+    el.classList.toggle('is-empty', !value);
+    el.innerHTML = '<span class="dot"></span>Filtro: ' + label;
+    var dot = el.querySelector('.dot');
+    if (dot) dot.style.background = value ? ((META[value]||{}).color||'#e8b86d') : '#e8b86d';
+  }
+
+  // ── Interacción lienzos ──────────────────────────────────────
+  function onGlobeClick(e){
+    var rect=globeCanvas.getBoundingClientRect();
+    var W=rect.width, H=rect.height;
+    var cx=W/2, cy=H/2, R=Math.min(W,H)*0.42;
+    var lonlat=inverseOrtho(e.clientX-rect.left, e.clientY-rect.top, cx, cy, R, 15, 10);
+    if (!lonlat) return;
+    var cont=continentAt(lonlat[0], lonlat[1]);
+    if (!cont) return;
+    globeSel = (globeSel===cont) ? null : cont;
+    updateSel(document.getElementById('globeSel'), globeSel);
+    drawGlobe();
+  }
+  function onFlatClick(e){
+    var rect=flatCanvas.getBoundingClientRect();
+    var W=rect.width, H=rect.height;
+    var lon=(e.clientX-rect.left)/W*360-180;
+    var lat=90-(e.clientY-rect.top)/H*180;
+    var cont=continentAt(lon, lat);
+    if (!cont) return;
+    flatSel = (flatSel===cont) ? null : cont;
+    updateSel(document.getElementById('flatSel'), flatSel);
+    drawFlat();
+  }
+  function onCanvasMove(e){
+    var rect=e.currentTarget.getBoundingClientRect();
+    var W=rect.width, H=rect.height;
+    var cont=null;
+    if (e.currentTarget===globeCanvas){
+      var cx=W/2, cy=H/2, R=Math.min(W,H)*0.42;
+      var ll=inverseOrtho(e.clientX-rect.left, e.clientY-rect.top, cx, cy, R, 15, 10);
+      if (ll) cont=continentAt(ll[0], ll[1]);
+    } else {
+      var lon=(e.clientX-rect.left)/W*360-180;
+      var lat=90-(e.clientY-rect.top)/H*180;
+      cont=continentAt(lon, lat);
+    }
+    e.currentTarget.style.cursor = cont ? 'pointer' : 'crosshair';
+  }
+
+  // ── Anillo ───────────────────────────────────────────────────
+  var RING = [
+    { c:'Todos', emoji:'🎲', label:'Todos' },
+    { c:'África', emoji:'🦁', label:'África' },
+    { c:'América del Norte', emoji:'🗽', label:'N. América' },
+    { c:'América del Sur', emoji:'🌴', label:'S. América' },
+    { c:'Asia', emoji:'🏯', label:'Asia' },
+    { c:'Europa', emoji:'🏰', label:'Europa' },
+    { c:'Oceanía', emoji:'🦘', label:'Oceanía' },
+    { c:'Océano', emoji:'🐋', label:'Océano' }
+  ];
+  var ringItems = [];
+  function buildRing(){
+    var stage=document.getElementById('ringStage');
+    var radius=105;
+    RING.forEach(function(item, i){
+      var b=document.createElement('button');
+      b.className='ring-item';
+      b.type='button';
+      b.title=item.label;
+      b.textContent=item.emoji;
+      b.dataset.i=i;
+      b.addEventListener('click', function(){ selectRing(i); });
+      stage.appendChild(b);
+      ringItems.push({ el:b, base:i*(360/RING.length) });
+    });
+    renderRing(true);
+  }
+  function renderRing(instant){
+    ringItems.forEach(function(it){
+      var a=it.base+ringRot;
+      it.el.style.transition = instant ? 'none' : '';
+      it.el.style.transform = 'translate(-50%,-50%) rotate('+a+'deg) translateY(-105px) rotate('+(-a)+'deg)';
+      it.el.classList.remove('is-on');
+    });
+    if (ringCurrent>=0) ringItems[ringCurrent].el.classList.add('is-on');
+    var cur = ringCurrent>=0 ? RING[ringCurrent] : RING[0];
+    document.getElementById('ringEmoji').textContent = cur.emoji;
+    document.getElementById('ringLabel').textContent = cur.label;
+    ringSel = ringCurrent>=0 && RING[ringCurrent].c!=='Todos' ? RING[ringCurrent].c : null;
+  }
+  function selectRing(i){
+    ringCurrent=i;
+    var target=-ringItems[i].base;
+    while (target-ringRot>180) target-=360;
+    while (target-ringRot<-180) target+=360;
+    ringRot=target;
+    renderRing(false);
+  }
+
+  // ── Dado ─────────────────────────────────────────────────────
+  var DIE_ROT = [
+    {x:0,y:0}, {x:0,y:-90}, {x:0,y:180}, {x:0,y:90}, {x:-90,y:0}, {x:90,y:0}
+  ];
+  var cube=document.getElementById('cube');
+  var rolling=false;
+  function rollDie(){
+    if (rolling) return;
+    rolling=true;
+    var btn=document.getElementById('rollDie');
+    btn.disabled=true;
+    var face=Math.floor(Math.random()*6);
+    var r=DIE_ROT[face];
+    var ax=r.x + 360*(1+Math.floor(Math.random()*2));
+    var ay=r.y + 360*(1+Math.floor(Math.random()*2));
+    cube.style.transform='rotateX('+ax+'deg) rotateY('+ay+'deg)';
+    setTimeout(function(){
+      dieSel=DIE[face];
+      cube.querySelectorAll('.face').forEach(function(f){ f.classList.remove('is-on'); });
+      var el=cube.querySelector('.f'+(face));
+      if (el) el.classList.add('is-on');
+      document.getElementById('dieReadout').innerHTML =
+        'Filtro: ' + (META[dieSel].emoji) + ' ' + dieSel;
+      rolling=false; btn.disabled=false;
+    }, 1550);
+  }
+
+  // ── Criterios ────────────────────────────────────────────────
+  var hemi='all';
+  function critPool(){
+    return FEATURES.filter(function(f){
+      if (hemi==='N' && f.centroid[1] < 0) return false;
+      if (hemi==='S' && f.centroid[1] >= 0) return false;
+      return true;
+    });
+  }
+  function critSelectedConts(){
+    var pool=critPool(); var set={};
+    pool.forEach(function(f){ set[f.cont]=true; });
+    return Object.keys(set);
+  }
+  function critSummary(){
+    var n=critPool().length;
+    var parts=[];
+    parts.push(hemi==='N'?'hemisferio norte':hemi==='S'?'hemisferio sur':'ambos hemisferios');
+    if (document.getElementById('noRepeat').checked) parts.push('sin repetir');
+    if (document.getElementById('surprise').checked) parts.push('continente sorpresa');
+    return n+' países · '+parts.join(' · ');
+  }
+  function critTry(){
+    var pool=critPool();
+    if (!pool.length){ document.getElementById('critOut').textContent='Sin países con esos criterios.'; return; }
+    var surprise=document.getElementById('surprise').checked;
+    var noRepeat=document.getElementById('noRepeat').checked;
+    var conts=critSelectedConts();
+    var usedCont=null;
+    if (surprise){
+      usedCont=conts[Math.floor(Math.random()*conts.length)];
+      pool=pool.filter(function(f){return f.cont===usedCont;});
+    }
+    if (noRepeat && lastPick){
+      var filtered=pool.filter(function(f){return f.name!==lastPick.name;});
+      if (filtered.length) pool=filtered;
+    }
+    var pick=pool[Math.floor(Math.random()*pool.length)];
+    lastPick=pick;
+    var m=META[pick.cont]||{emoji:'🌍'};
+    document.getElementById('critOut').innerHTML =
+      '<span class="pill">'+m.emoji+' '+pick.cont+'</span> Ha salido <b>'+pick.name+'</b>' +
+      (surprise?' <span style="color:var(--dim)">(continente al azar)</span>':'');
+  }
+
+  // ── Arranque ─────────────────────────────────────────────────
+  function initDemos(){
+    buildRing();
+    renderRing(true);
+    drawGlobe();
+    drawFlat();
+
+    globeCanvas.addEventListener('click', onGlobeClick);
+    flatCanvas.addEventListener('click', onFlatClick);
+    globeCanvas.addEventListener('mousemove', onCanvasMove);
+    flatCanvas.addEventListener('mousemove', onCanvasMove);
+
+    document.getElementById('rollDie').addEventListener('click', rollDie);
+
+    var seg=document.getElementById('hemiSeg');
+    seg.addEventListener('click', function(e){
+      var b=e.target.closest('button'); if(!b) return;
+      hemi=b.dataset.h;
+      seg.querySelectorAll('button').forEach(function(x){ x.classList.toggle('is-on', x===b); });
+      document.getElementById('critOut').textContent=critSummary();
+    });
+    document.getElementById('noRepeat').addEventListener('change', function(){
+      document.getElementById('critOut').textContent=critSummary();
+    });
+    document.getElementById('surprise').addEventListener('change', function(){
+      document.getElementById('critOut').textContent=critSummary();
+    });
+    document.getElementById('critTry').addEventListener('click', critTry);
+    document.getElementById('critOut').textContent=critSummary();
+
+    var ro=new ResizeObserver(function(){
+      drawGlobe(); drawFlat();
+    });
+    ro.observe(globeCanvas); ro.observe(flatCanvas);
+  }
+
+  // Helpers de test (prototipo)
+  window.__demo = {
+    ready: function(){ return FEATURES.length>0; },
+    state: function(){ return { globe:globeSel, flat:flatSel, ring:ringSel, die:dieSel, hemi:hemi }; },
+    globeScreen: function(lon,lat){
+      var r=globeCanvas.getBoundingClientRect(), W=r.width, H=r.height;
+      var R=Math.min(W,H)*0.42, pr=ortho(lon,lat,15,10);
+      return { x:r.left+W/2+R*pr.x, y:r.top+H/2-R*pr.y, front:pr.cosc>0 };
+    },
+    flatScreen: function(lon,lat){
+      var r=flatCanvas.getBoundingClientRect(), W=r.width, H=r.height;
+      return { x:r.left+(lon+180)/360*W, y:r.top+(90-lat)/180*H };
+    }
+  };
+
+  loadData();
+})();
+</script>
+</body>
+</html>
