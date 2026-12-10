@@ -444,7 +444,7 @@
   el recorte dejará márgenes o se recortará al aplicar la plantilla. Criterio:
   el encuadre seleccionado coincide visualmente con el PDF final.
 
-- [ ] **Encuadre por capa/grupo**: añadir un desplegable «Ajustar a…» con los
+- [x] **Encuadre por capa/grupo**: añadir un desplegable «Ajustar a…» con los (10-12)
   bounds de cada `_manaGroupName` visible, además de Todo / Vista actual /
   Región. Criterio: exportar solo los volcanes o solo un grupo sin dibujar el
   rectángulo a mano.
