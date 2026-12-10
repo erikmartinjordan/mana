@@ -1,5 +1,35 @@
 [
   {
+    "date": "2026-12-10",
+    "event": "La Reserva Federal subió el 9-12-2026 los tipos 25 puntos básicos, hasta el rango del 4,00-4,25 %, con un voto unánime de 12-0: segunda subida del año tras la de septiembre. El comunicado afirma que la actividad «está creciendo a un ritmo sólido» y que la inflación «sigue siendo elevada», y cierra con «El Comité garantizará estabilidad de precio». En la rueda de prensa Kevin Warsh calificó la inflación de «demasiado alta» pero dijo no creer que «la situación inflacionaria esté empeorando». El Summary of Economic Projections sitúa la mediana del tipo en el 4,1 % al cierre de 2026 y en el 4,6 % al cierre de 2027 (4,1 % en septiembre), con 17 de los 18 participantes por encima del rango actual en 2027; PCE del 3,7 % en 2026, 2,4 % en 2027 y 2,0 % en 2029; PIB del 2,9 % en 2026 (2,3 % en septiembre) y paro del 4,1 %. El PCE de octubre fue del 3,8 % (subyacente 3,3 %, BEA, 25-11-2026), luego el tipo real queda entre 0,2 y 0,45 puntos; con las medianas de 2027 (4,6 % y 2,4 %) el tipo real implícito subiría a unos 2,2 puntos. Wall Street cerró plano el 9-12: S&P 500 7.258,07 (+0,01 %), Nasdaq +0,16 %, Dow -0,01 %. Trump había escrito a los miembros del FOMC pidiendo bajadas (EL PAÍS). Cálculo propio sobre el GeoJSON del mapa de inflación (Banco Mundial WDI FP.CPI.TOTL.ZG, actualizado el 2026-10-08; descargado el 10-12-2026; 205 áreas, 187 con dato): 55 economías (29,4 %) superan el 4,25 %; 14 están en deflación; Francia 0,94 %, Italia 1,53 %, Alemania 2,17 %, España 2,67 %, Reino Unido 3,88 %, Japón 3,17 %, China 0,06 %, México 3,81 %, Brasil 5,02 %, Turquía 34,88 % (todos 2025); Venezuela 254,95 % (2016), Argentina 219,88 % (2024), Sudán 138,81 % (2022); el dato de EE. UU. del mapa es de 2024 (2,95 %) y no refleja el PCE actual.",
+    "type": "news",
+    "format": "noticia",
+    "topic": "bolsa",
+    "mapSlug": "inflation-world",
+    "sourceUrls": [
+      "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm",
+      "https://www.bolsamania.com/noticias/mercados/fed-sube-tipos-25-puntos-basicos-alzas-2027--24425244.html",
+      "https://www.bolsamania.com/noticias/mercados/wall-street-9-diciembre-2026-fed-nvidia-ia--24419890.html",
+      "https://elpais.com/economia/2026-12-09/la-reserva-federal-sube-los-tipos-un-cuarto-de-punto-pese-a-las-presiones-de-trump-para-rebajarlos.html",
+      "https://www.bolsamania.com/noticias/economia/inflacion-pce-eeuu-sube-38-octubre-subyacente-33-peor-esperado--24289236.html"
+    ],
+    "translations": {
+      "es": {
+        "slug": "fed-sube-tipos-4-25-2027",
+        "url": "/news/fed-sube-tipos-4-25-2027/",
+        "title": "La Fed sube los tipos al 4,25% y prevé dos alzas más en 2027",
+        "description": "La Reserva Federal eleva los tipos al 4,00-4,25% por unanimidad y proyecta el 4,6% para 2027. El mapa de inflación compara 187 economías y mide su alcance."
+      },
+      "en": {
+        "slug": "fed-lifts-rates-4-25-2027",
+        "url": "/en/news/fed-lifts-rates-4-25-2027/",
+        "title": "The Fed lifts rates to 4.25% and signals two more hikes in 2027",
+        "description": "The Fed raised rates to 4.00-4.25% on a unanimous vote and projects 4.6% for 2027. The inflation map compares 187 economies and shows where prices run hot."
+      }
+    }
+  },
+  {
     "date": "2026-12-09",
     "event": "La Oficina del Representante Comercial de EE. UU. (USTR) determinó el 25-11-2026 que las prácticas de catorce economías en materia de «exceso estructural de capacidad y producción» manufacturera son recurribles bajo la Sección 301 de la ley de comercio de 1974 y propuso aranceles máximos, netos de otros derechos vigentes: Vietnam 35% (20% si firma acuerdo), India 25% (17% con acuerdo), Singapur 20% (10% con acuerdo o negociación), China 20% (hasta 40% si el diálogo no avanza), Malasia, Tailandia, Indonesia, Camboya y Bangladés 18% (20-25% alternativo) y UE, Japón, Corea del Sur, Taiwán y Suiza 15% (20-25%). Comentarios hasta el 5-1-2027 y vistas públicas desde el 25-1-2027; la entrada en vigor, según el sector, no llegaría antes del primer trimestre de 2027. El 6-12-2026 Freightos advirtió de una nueva ronda de embarques adelantados antes del Año Nuevo Lunar (6-2-2027): en la primera semana de diciembre las tarifas del Transpacífico caían un 7-8% (unos 7.100 $/FEU a la costa oeste y 9.000 a la este) y Asia-Mediterráneo subía un 28% desde mediados de noviembre (unos 5.800 $/FEU). La suspensión de las tasas portuarias recíprocas EE. UU.-China (50 $/tonelada neta a buques vinculados a China, 18 $ a los construidos allí; un VLCC pagaría unos 5 millones por escala) vence el 9-1-2027 en EE. UU. y el 10-1-2027 en China, según BRS Tanker. Cálculo propio sobre el mapa de puertos (Lloyd's List «One Hundred Container Ports 2025» y World Shipping Council, TEUs 2024, 50 puertos, 601.487.000 TEU; datos descargados el 9-12-2026): las catorce economías suman 490.113.000 TEU, el 81,5% del total, en 35 de los 50 puertos; el resto del mundo 111.374.000 (18,5%). China aporta 15 puertos y 268.838.000 TEU (44,7%); Shanghái solo (51.506.000) supera a los cinco puertos de EE. UU. del top 50 (38.331.000, 6,4%), y Singapur (41.124.000) los supera en un 7,3%. Las catorce economías mueven 12,8 veces esos cinco puertos estadounidenses. Japón aporta Tokio (4.701.000, 0,8%) y Malasia dos puertos (26.898.000, 4,5%), más que Japón y Taiwán juntos; Vietnam reparte 23.392.000 TEU en tres puertos, casi como Busan solo (24.402.000). España: Valencia 5.476.000 (puesto 38) y Algeciras 4.713.000 (puesto 44), 10.189.000 TEU (1,7%). Bangladés, Camboya y Suiza no tienen puerto en el top 50, luego el 81,5% es un mínimo.",
     "type": "news",
