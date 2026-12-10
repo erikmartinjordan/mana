@@ -439,7 +439,7 @@
   (hoy solo se puede dibujar uno nuevo). Criterio: seleccionar una isla o una
   provincia pequeña sin tener que ampliar el mapa del editor.
 
-- [ ] **Guía de aspecto y área segura según la plantilla**. Mostrar en el
+- [x] **Guía de aspecto y área segura según la plantilla**. Mostrar en el (10-12)
   selector el marco de la página (A4 vertical/horizontal, póster) y avisar si
   el recorte dejará márgenes o se recortará al aplicar la plantilla. Criterio:
   el encuadre seleccionado coincide visualmente con el PDF final.
