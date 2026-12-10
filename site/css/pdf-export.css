@@ -269,6 +269,19 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
    de línea para que «Alta calidad (300 DPI)» no se recorte en el panel. */
 .pdfx-quality-seg .mana-seg-btn{white-space:normal;line-height:1.15;padding:7px 3px;font-size:10.5px}
 .pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px}
+/* Encuadre por capa/grupo: desplegable «Ajustar a…». Solo aparece cuando el
+   mapa tiene capas agrupadas (`_manaGroupName`). */
+.pdfx-groups{display:flex;flex-direction:column;gap:5px}
+.pdfx-groups[hidden]{display:none}
+.pdfx-groups-label{font-size:10.5px;font-weight:600;color:var(--pdfx-muted)}
+.pdfx-group-select{width:100%;appearance:none;-webkit-appearance:none;font:inherit;font-size:11.5px;
+  line-height:1.2;color:var(--pdfx-ink);background:var(--pdfx-control);border:1px solid var(--pdfx-control-line);
+  border-radius:calc(var(--pdfx-radius) - 2px);padding:7px 26px 7px 9px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--pdfx-faint) 50%),linear-gradient(135deg,var(--pdfx-faint) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.pdfx-group-select:hover{border-color:var(--pdfx-muted)}
+.pdfx-group-select:focus-visible{outline:2px solid var(--pdfx-focus);outline-offset:2px}
+.pdfx-group-select option{color:var(--pdfx-ink);background:var(--pdfx-page)}
 
 /* ── Opciones ── */
 .pdfx-options{display:flex;flex-wrap:wrap;gap:7px 16px;padding:12px 14px;border:1px solid var(--pdfx-line);

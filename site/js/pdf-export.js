@@ -114,6 +114,10 @@
     includeTable: true,
     frame: 'fit',
     region: null,
+    // Encuadre por capa/grupo: nombre de `_manaGroupName` elegido y sus bounds
+    // precalculados (en Mercator, como el resto de encuadres).
+    group: null,
+    groupBounds: null,
     mapViewBounds: null,
     cache: {},
     previewUrl: null,
@@ -2630,6 +2634,12 @@
                 '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-frame="region" aria-pressed="false">' + icon('crop') + esc(tr('Zona', 'Area')) + '</button>' +
               '</div>' +
               '<p class="pdfx-hint" id="pdfx-frame-hint" role="status" aria-live="polite" aria-atomic="true">' + esc(tr('Se usará todo el mapa.', 'The whole map will be used.')) + '</p>' +
+              '<div class="pdfx-groups" id="pdfx-groups" hidden>' +
+                '<label class="pdfx-groups-label" for="pdfx-group-select">' + esc(tr('Ajustar a…', 'Fit to…')) + '</label>' +
+                '<select class="pdfx-group-select" id="pdfx-group-select">' +
+                  '<option value="">' + esc(tr('Elige un grupo', 'Choose a group')) + '</option>' +
+                '</select>' +
+              '</div>' +
             '</div>' +
             '<div class="pdfx-quality">' +
               '<span class="pdfx-label" id="pdfx-quality-label">' + esc(tr('Calidad', 'Quality')) + '</span>' +
@@ -2687,6 +2697,8 @@
       state.pickerSnapshot = null;
       state.mapFrameAspect = null;
       state.region = null;
+      state.group = null;
+      state.groupBounds = null;
       state.mapViewBounds = null;
       state.cache = {};
       state.ctx = null;
@@ -2755,6 +2767,10 @@
     wrap.querySelectorAll('[data-frame]').forEach(function (btn) {
       btn.addEventListener('click', function () { chooseFrame(btn.getAttribute('data-frame')); });
     });
+    var groupSelect = wrap.querySelector('#pdfx-group-select');
+    if (groupSelect) {
+      groupSelect.addEventListener('change', function () { chooseGroup(groupSelect.value); });
+    }
     wrap.querySelectorAll('[data-quality]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (state.busy) return;
@@ -2812,6 +2828,7 @@
   }
 
   function frameBounds() {
+    if (state.frame === 'group') return validBounds(state.groupBounds) ? state.groupBounds : null;
     if (state.frame === 'region') return validBounds(state.region) ? state.region : null;
     if (state.frame === 'view') return validBounds(state.mapViewBounds) ? state.mapViewBounds : null;
     return null;
@@ -2889,6 +2906,10 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    // El desplegable «Ajustar a…» refleja el grupo activo; si el encuadre no es
+    // por grupo vuelve a su opción vacía.
+    var groupSel = document.getElementById('pdfx-group-select');
+    if (groupSel) groupSel.value = (state.frame === 'group' && state.group) ? state.group : '';
     // En el visor público no siempre hay mapa interactivo (vista previa
     // estática si MapLibre no carga): sin rectángulo visible no se ofrece
     // «Vista actual» en lugar de fallar al pulsarla.
@@ -2907,6 +2928,8 @@
       hint.textContent = validBounds(state.region)
         ? tr('Se usará la zona seleccionada.', 'The selected area will be used.')
         : tr('Selecciona una zona en el mapa.', 'Select an area on the map.');
+    } else if (state.frame === 'group' && state.group) {
+      hint.textContent = tr('Se usará solo el grupo «' + state.group + '».', 'Only the group “' + state.group + '” will be used.');
     } else hint.textContent = state.publicCtx
       ? tr('Se usará todo el mapa publicado.', 'The whole published map will be used.')
       : tr('Se usará todo el mapa.', 'The whole map will be used.');
@@ -2923,11 +2946,88 @@
     var hint = document.getElementById('pdfx-quality-hint');
     if (hint) hint.textContent = qualityHint(mode);
   }
+  // ── Encuadre por capa/grupo ──
+  // El desplegable «Ajustar a…» lista cada `_manaGroupName` visible (sanitizeGeo
+  // ya descartó las capas ocultas) y encuadra el mapa sobre sus bounds, sin
+  // dibujar la zona a mano.
+  function groupNameOf(f) {
+    var p = (f && f.properties) || {};
+    return p._manaGroupName == null ? '' : String(p._manaGroupName).trim();
+  }
+  function visibleGroupNames() {
+    var seen = {}, names = [];
+    ((state.ctx && state.ctx.allFeats) || []).forEach(function (f) {
+      var name = groupNameOf(f);
+      if (!name || seen[name]) return;
+      seen[name] = true;
+      names.push(name);
+    });
+    return names.sort(function (a, b) {
+      try { return a.localeCompare(b, lang() === 'en' ? 'en' : 'es'); } catch (e) { return a < b ? -1 : (a > b ? 1 : 0); }
+    });
+  }
+  function groupBounds(name) {
+    var subset = ((state.ctx && state.ctx.allFeats) || []).filter(function (f) {
+      return name != null && groupNameOf(f) === name;
+    });
+    if (!subset.length) return null;
+    return fitBounds(bounds({ type: 'FeatureCollection', features: subset }));
+  }
+  function renderGroupOptions() {
+    var box = document.getElementById('pdfx-groups');
+    var sel = document.getElementById('pdfx-group-select');
+    if (!box || !sel) return;
+    var names = visibleGroupNames();
+    if (!names.length) {
+      box.hidden = true;
+      sel.innerHTML = '';
+      state.group = null;
+      state.groupBounds = null;
+      return;
+    }
+    var placeholder = tr('Elige un grupo', 'Choose a group');
+    sel.innerHTML = '<option value="">' + esc(placeholder) + '</option>' + names.map(function (n) {
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join('');
+    if (state.frame === 'group' && state.group && names.indexOf(state.group) !== -1) {
+      sel.value = state.group;
+      if (!validBounds(state.groupBounds)) state.groupBounds = groupBounds(state.group);
+    } else {
+      sel.value = '';
+    }
+    box.hidden = false;
+  }
+  function chooseGroup(name) {
+    if (state.busy) return;
+    dismissRegionPicker();
+    var b = name ? groupBounds(name) : null;
+    var groupError = !!(name && !b);
+    if (groupError) {
+      state.frame = 'fit';
+      state.group = null;
+      state.groupBounds = null;
+      setStatus(tr('Ese grupo no tiene elementos que encuadrar; se usará todo el mapa.',
+        'That group has no items to frame; the whole map will be used.'), 'warning');
+    } else {
+      state.frame = b ? 'group' : 'fit';
+      state.group = b ? name : null;
+      state.groupBounds = b || null;
+    }
+    rebuildContextForFrame();
+    updateFrameUI();
+    if (!groupError) showDataStatus();
+    track('pdf_frame', { frame: state.frame, requested: 'group' });
+    renderPreview();
+    renderThumbs();
+  }
   function chooseFrame(frame) {
     if (state.busy) return;
     if (frame === 'region') { openRegionPicker(); return; }
     // Elegir otro encuadre estando en el selector equivale a descartarlo.
     dismissRegionPicker();
+    // Un encuadre por grupo deja de aplicar al elegir Todo o Vista actual.
+    state.group = null;
+    state.groupBounds = null;
     var viewError = false;
     if (frame === 'view') {
       var vb = currentMapViewBounds();
@@ -2954,6 +3054,8 @@
   // vuelve al encuadre completo y repinta todo el estudio.
   function useWholeMap() {
     state.frame = 'fit';
+    state.group = null;
+    state.groupBounds = null;
     rebuildContextForFrame();
     updateFrameUI();
     showDataStatus();
@@ -3543,6 +3645,11 @@
       region: validBounds(state.region) ? {
         minX: state.region.minX, maxX: state.region.maxX,
         minY: state.region.minY, maxY: state.region.maxY
+      } : null,
+      group: state.group,
+      groupBounds: validBounds(state.groupBounds) ? {
+        minX: state.groupBounds.minX, maxX: state.groupBounds.maxX,
+        minY: state.groupBounds.minY, maxY: state.groupBounds.maxY
       } : null
     };
   }
@@ -3611,6 +3718,11 @@
       minX: snap.region.minX, maxX: snap.region.maxX,
       minY: snap.region.minY, maxY: snap.region.maxY
     } : null;
+    state.group = snap.group || null;
+    state.groupBounds = snap.groupBounds ? {
+      minX: snap.groupBounds.minX, maxX: snap.groupBounds.maxX,
+      minY: snap.groupBounds.minY, maxY: snap.groupBounds.maxY
+    } : null;
     syncControls();
     rebuildContextForFrame();
     showDataStatus();
@@ -3637,6 +3749,8 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    var groupSel = document.getElementById('pdfx-group-select');
+    if (groupSel) groupSel.value = '';
     var hint = document.getElementById('pdfx-frame-hint');
     if (hint) hint.textContent = validBounds(state.region)
       ? tr('Se usará la zona seleccionada.', 'The selected area will be used.')
@@ -4269,6 +4383,8 @@
     hidePickerUI();
     state.frame = 'fit';
     state.region = null;
+    state.group = null;
+    state.groupBounds = null;
     state.picker = null;
     state.pickerSnapshot = null;
     state.mapFrameAspect = null;
@@ -4305,6 +4421,7 @@
     if (dlBtn) { dlBtn.disabled = false; dlBtn.classList.remove('is-busy'); }
     // Re-sincroniza tarjetas y casillas con el estado recién reiniciado.
     syncControls(wrap);
+    renderGroupOptions();
     updateFrameUI();
     showDataStatus();
     track('pdf_open', {

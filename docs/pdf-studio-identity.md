@@ -274,14 +274,15 @@ Un solo nombre por concepto, compartido con el editor y la galería:
 | Término | Qué nombra | Dónde aparece |
 | --- | --- | --- |
 | **Plantilla** | Composición y tamaño de la hoja (Dossier, Atlas, Ficha ejecutiva, Cartel, Minimal). | Rótulo `PLANTILLAS` y tarjetas. |
-| **Encuadre** | Control que decide la extensión del mapa: todo, la vista actual o una zona dibujada. | Rótulo `ENCUADRE`. |
+| **Encuadre** | Control que decide la extensión del mapa: todo, la vista actual, una zona dibujada o una capa/grupo. | Rótulo `ENCUADRE`. |
 | **Todo el mapa** | Encuadre completo de las features visibles. | Botón del segmentado y pistas. |
 | **Vista actual** | Rectángulo visible del editor o del visor público. | Botón del segmentado y pistas. |
 | **Zona** | Rectángulo que el usuario dibuja en el selector. Nunca se llama «región» ni «recorte». | Botón, selector, pista y pie. |
+| **Ajustar a…** | Desplegable que encuadra el mapa sobre los bounds de una capa/grupo (`_manaGroupName`) visible. | Bajo el segmentado de Encuadre. |
 | **Limpiar zona** | Acción que descarta el rectángulo dibujado sin salir del selector. | Enlace del pie del selector. |
 
-El inglés usa *template*, *frame*, *whole map*, *current view*, *area* y
-*clear area*. No se introduce un sinónimo nuevo para un término de la tabla.
+El inglés usa *template*, *frame*, *whole map*, *current view*, *area*, *fit to*
+y *clear area*. No se introduce un sinónimo nuevo para un término de la tabla.
 
 ### 6.2 Iconos y microinteracciones
 
