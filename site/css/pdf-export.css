@@ -200,12 +200,12 @@ html.pdfx-capturing,html.pdfx-capturing body{overflow:auto}
 }
 .pdfx-capture-bar[hidden]{display:none}
 .pdfx-capture-dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--pdfx-gold-soft);
-  box-shadow:0 0 0 4px rgba(232,184,109,.28);animation:pdfx-pulse 1.6s ease-in-out infinite}
+  box-shadow:0 0 0 4px var(--pdfx-capture-ring);animation:pdfx-pulse 1.6s ease-in-out infinite}
 @keyframes pdfx-pulse{50%{opacity:.45}}
 .pdfx-capture-note{font-size:11.5px;font-weight:600;line-height:1.3;min-width:0}
 .pdfx-capture-note.is-warning{color:var(--pdfx-warning)}
 .pdfx-capture-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
-.pdfx-capture-actions .pdfx-btn{white-space:nowrap}
+.pdfx-capture-actions .mana-btn{white-space:nowrap}
 .pdfx-capture-open{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px}
 .pdfx-capture-open[hidden]{display:none}
 .pdfx-capture-open .pdfx-ico{width:13px;height:13px;opacity:.68}
