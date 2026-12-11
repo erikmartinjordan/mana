@@ -1,5 +1,34 @@
 [
   {
+    "date": "2026-12-11",
+    "event": "OpenAI publicó el 9-12-2026 el informe técnico «Inference Water and Energy Use» (Chun, Donnelly, Mohammad y Gaubert): primeras cifras propias de agua, electricidad y emisiones por consulta a ChatGPT y Codex, sobre el 0,1 % de las consultas de julio de 2026 trazadas a servidores de tres proveedores de nube que cubren algo más de una cuarta parte de su capacidad de inferencia. Mediana: 0,33 Wh, 0,002 ml de agua en el centro de datos, 0,91 ml de agua para generar la electricidad (solo centros de EE. UU.) y 0,15 g CO₂e. Percentil 90: 2,7 Wh, 1,0 ml y 11 ml. Media: 2,9 Wh (8,8 veces la mediana y por encima del P90), 0,97 ml (485 veces la mediana) y 11 ml; sin atribuir agua a la hidroeléctrica, el agua de red baja a 0,55 ml de mediana y 5,7 de media. De marzo a julio la electricidad media por consulta cayó un 27 % (3,95 a 2,90 Wh) y el agua media en el centro de datos un 49 % (1,91 a 0,97 ml). Límites declarados: un solo mes, 0,1 % de la muestra, poco más de un cuarto de la capacidad, agua de red y emisiones solo de EE. UU., y quedan fuera entrenamiento (unos 2,43 Wh por consulta hasta la fecha), API, fabricación de chips y construcción. ClientEarth presentó el 3-12-2026 una denuncia ante la ONU por el impacto climático (Bloomberg). Cálculo propio sobre el GeoJSON del mapa de agua y saneamiento (Banco Mundial SH.H2O.BASW.ZS y SH.STA.BASS.ZS, WHO/Unicef JMP, datos de 2024; descargado el 11-12-2026; 205 áreas, 197 con dato; la capa combina ambos indicadores en una media simple): 16 territorios por debajo del 50 % combinado; solo 3 por debajo del 50 % en agua potable básica (RDC 35,7 %, RCA 36,5 %, Sudán del Sur 39,7 %); saneamiento más bajo en Etiopía 10,4 %, Eritrea 11,9 %, Chad 13,1 %; España 99,9 %, EE. UU. 99,8 % combinado, Irlanda 93,4 %.",
+    "type": "news",
+    "format": "explicador",
+    "topic": "ia",
+    "mapSlug": "water-sanitation-access-world",
+    "sourceUrls": [
+      "https://openai.com/index/how-much-water-and-electricity-does-ai-use",
+      "https://cdn.openai.com/pdf/inference-energy-and-water-use.pdf",
+      "https://www.wired.com/story/openai-power-users-water-and-energy-use/",
+      "https://www.datacenterdynamics.com/en/news/openai-average-chatgpt-query-consumes-29-watt-hours-of-electricity-and-091-milliliters-of-water/",
+      "https://www.xataka.com/energia/openai-ha-publicado-nuevo-estudio-midiendo-cuanta-energia-agua-consume-cada-consulta-a-chatgpt"
+    ],
+    "translations": {
+      "es": {
+        "slug": "consulta-chatgpt-agua-electricidad",
+        "url": "/news/consulta-chatgpt-agua-electricidad/",
+        "title": "Una consulta a ChatGPT: 0,33 Wh y una gota de agua",
+        "description": "OpenAI cifra por primera vez el agua y la electricidad de una consulta: 0,33 Wh y 0,002 ml en el centro de datos. El mapa sitúa el acceso básico al agua."
+      },
+      "en": {
+        "slug": "chatgpt-query-water-electricity",
+        "url": "/en/news/chatgpt-query-water-electricity/",
+        "title": "A ChatGPT query: 0.33 Wh and a drop of water",
+        "description": "OpenAI's first per-query figures: 0.33 Wh of electricity and 0.002 ml of water at the data centre. The map shows where basic access to water still lags."
+      }
+    }
+  },
+  {
     "date": "2026-12-10",
     "event": "La Reserva Federal subió el 9-12-2026 los tipos 25 puntos básicos, hasta el rango del 4,00-4,25 %, con un voto unánime de 12-0: segunda subida del año tras la de septiembre. El comunicado afirma que la actividad «está creciendo a un ritmo sólido» y que la inflación «sigue siendo elevada», y cierra con «El Comité garantizará estabilidad de precio». En la rueda de prensa Kevin Warsh calificó la inflación de «demasiado alta» pero dijo no creer que «la situación inflacionaria esté empeorando». El Summary of Economic Projections sitúa la mediana del tipo en el 4,1 % al cierre de 2026 y en el 4,6 % al cierre de 2027 (4,1 % en septiembre), con 17 de los 18 participantes por encima del rango actual en 2027; PCE del 3,7 % en 2026, 2,4 % en 2027 y 2,0 % en 2029; PIB del 2,9 % en 2026 (2,3 % en septiembre) y paro del 4,1 %. El PCE de octubre fue del 3,8 % (subyacente 3,3 %, BEA, 25-11-2026), luego el tipo real queda entre 0,2 y 0,45 puntos; con las medianas de 2027 (4,6 % y 2,4 %) el tipo real implícito subiría a unos 2,2 puntos. Wall Street cerró plano el 9-12: S&P 500 7.258,07 (+0,01 %), Nasdaq +0,16 %, Dow -0,01 %. Trump había escrito a los miembros del FOMC pidiendo bajadas (EL PAÍS). Cálculo propio sobre el GeoJSON del mapa de inflación (Banco Mundial WDI FP.CPI.TOTL.ZG, actualizado el 2026-10-08; descargado el 10-12-2026; 205 áreas, 187 con dato): 55 economías (29,4 %) superan el 4,25 %; 14 están en deflación; Francia 0,94 %, Italia 1,53 %, Alemania 2,17 %, España 2,67 %, Reino Unido 3,88 %, Japón 3,17 %, China 0,06 %, México 3,81 %, Brasil 5,02 %, Turquía 34,88 % (todos 2025); Venezuela 254,95 % (2016), Argentina 219,88 % (2024), Sudán 138,81 % (2022); el dato de EE. UU. del mapa es de 2024 (2,95 %) y no refleja el PCE actual.",
     "type": "news",
