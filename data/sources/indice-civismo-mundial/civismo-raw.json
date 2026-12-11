@@ -1,0 +1,1723 @@
+{
+  "_source": "Maña Maps — índice compuesto de civismo (0–100) a partir de V-Dem v16 (2025), Banco Mundial Worldwide Governance Indicators (2025), UNODC/World Bank (homicidios) y World Bank (PM2,5). Geometrías: Natural Earth 110m/50m.",
+  "_date": "2026-12-09",
+  "_method": "Media de 6 componentes normalizados 0–100; homicidios y PM2,5 con log1p e invertidos; mínimo 3 componentes.",
+  "index": {
+    "min": 27.7,
+    "max": 87.5
+  },
+  "countries": [
+    {
+      "iso3": "Finland",
+      "pais": "Finlandia",
+      "indice": 87.5,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Norway",
+      "pais": "Noruega",
+      "indice": 87.2,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Denmark",
+      "pais": "Dinamarca",
+      "indice": 86.2,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Switzerland",
+      "pais": "Suiza",
+      "indice": 85.7,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Sweden",
+      "pais": "Suecia",
+      "indice": 84.8,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Iceland",
+      "pais": "Islandia",
+      "indice": 84.3,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Luxembourg",
+      "pais": "Luxemburgo",
+      "indice": 83.9,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Australia",
+      "pais": "Australia",
+      "indice": 83.1,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Ireland",
+      "pais": "Irlanda",
+      "indice": 82.4,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Estonia",
+      "pais": "Estonia",
+      "indice": 81.1,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Germany",
+      "pais": "Alemania",
+      "indice": 80.8,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Canada",
+      "pais": "Canadá",
+      "indice": 80.6,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Netherlands",
+      "pais": "Países Bajos",
+      "indice": 80.6,
+      "nivel": "Muy alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Federated States of Micronesia",
+      "pais": "Estados Federados de Micronesia",
+      "indice": 80,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Liechtenstein",
+      "pais": "Liechtenstein",
+      "indice": 80,
+      "nivel": "Muy alto",
+      "componentes": "4 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Greenland",
+      "pais": "Groenlandia",
+      "indice": 79.8,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "New Zealand",
+      "pais": "Nueva Zelanda",
+      "indice": 79,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Japan",
+      "pais": "Japón",
+      "indice": 78.7,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Austria",
+      "pais": "Austria",
+      "indice": 78.5,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Belgium",
+      "pais": "Bélgica",
+      "indice": 78,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Brunei",
+      "pais": "Brunéi",
+      "indice": 78,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "United Kingdom",
+      "pais": "Reino Unido",
+      "indice": 77.4,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Aruba",
+      "pais": "Aruba",
+      "indice": 76.9,
+      "nivel": "Alto",
+      "componentes": "4 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Macao S.A.R",
+      "pais": "Macao",
+      "indice": 76.9,
+      "nivel": "Alto",
+      "componentes": "4 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Andorra",
+      "pais": "Andorra",
+      "indice": 76.9,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Slovenia",
+      "pais": "Eslovenia",
+      "indice": 75.5,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Singapore",
+      "pais": "Singapur",
+      "indice": 75.4,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Czechia",
+      "pais": "República Checa",
+      "indice": 74.4,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "France",
+      "pais": "Francia",
+      "indice": 74.3,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Lithuania",
+      "pais": "Lituania",
+      "indice": 74.2,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Monaco",
+      "pais": "Mónaco",
+      "indice": 74.2,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Spain",
+      "pais": "España",
+      "indice": 73.7,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Portugal",
+      "pais": "Portugal",
+      "indice": 73.6,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Hong Kong S.A.R.",
+      "pais": "Hong Kong",
+      "indice": 73.6,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Vanuatu",
+      "pais": "Vanuatu",
+      "indice": 73.5,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "South Korea",
+      "pais": "Corea del Sur",
+      "indice": 73.5,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Fiji",
+      "pais": "Fiyi",
+      "indice": 73.1,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Marshall Islands",
+      "pais": "Islas Marshall",
+      "indice": 73.1,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "San Marino",
+      "pais": "San Marino",
+      "indice": 73,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Tonga",
+      "pais": "Tonga",
+      "indice": 72.9,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Malta",
+      "pais": "Malta",
+      "indice": 72.9,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Latvia",
+      "pais": "Letonia",
+      "indice": 72.5,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Italy",
+      "pais": "Italia",
+      "indice": 72.2,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Samoa",
+      "pais": "Samoa",
+      "indice": 71.9,
+      "nivel": "Alto",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Barbados",
+      "pais": "Barbados",
+      "indice": 71.7,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Nauru",
+      "pais": "Nauru",
+      "indice": 71.5,
+      "nivel": "Alto",
+      "componentes": "4 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Uruguay",
+      "pais": "Uruguay",
+      "indice": 71.1,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Seychelles",
+      "pais": "Seychelles",
+      "indice": 70.8,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Cyprus",
+      "pais": "Chipre",
+      "indice": 70.4,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Poland",
+      "pais": "Polonia",
+      "indice": 70,
+      "nivel": "Alto",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "United States of America",
+      "pais": "Estados Unidos",
+      "indice": 69.9,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Mauritius",
+      "pais": "Mauricio",
+      "indice": 69.8,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Kiribati",
+      "pais": "Kiribati",
+      "indice": 69.7,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Bhutan",
+      "pais": "Bután",
+      "indice": 68.8,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Palau",
+      "pais": "Palaos",
+      "indice": 68.7,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Malaysia",
+      "pais": "Malasia",
+      "indice": 68.4,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Tuvalu",
+      "pais": "Tuvalu",
+      "indice": 67.6,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Croatia",
+      "pais": "Croacia",
+      "indice": 67.1,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Greece",
+      "pais": "Grecia",
+      "indice": 67,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Slovakia",
+      "pais": "Eslovaquia",
+      "indice": 66,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Montenegro",
+      "pais": "Montenegro",
+      "indice": 64.9,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Botswana",
+      "pais": "Botsuana",
+      "indice": 64.7,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Israel",
+      "pais": "Israel",
+      "indice": 64.5,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Antigua and Barbuda",
+      "pais": "Antigua y Barbuda",
+      "indice": 64.4,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Bulgaria",
+      "pais": "Bulgaria",
+      "indice": 64,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Solomon Islands",
+      "pais": "Islas Salomón",
+      "indice": 64,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Costa Rica",
+      "pais": "Costa Rica",
+      "indice": 63.9,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Maldives",
+      "pais": "Maldivas",
+      "indice": 63.6,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Chile",
+      "pais": "Chile",
+      "indice": 63.3,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Romania",
+      "pais": "Rumania",
+      "indice": 63.3,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Senegal",
+      "pais": "Senegal",
+      "indice": 62.9,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "New Caledonia",
+      "pais": "Nueva Caledonia",
+      "indice": 62.9,
+      "nivel": "Medio",
+      "componentes": "4 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Cabo Verde",
+      "pais": "Cabo Verde",
+      "indice": 62.7,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Ghana",
+      "pais": "Ghana",
+      "indice": 62.1,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Malawi",
+      "pais": "Malaui",
+      "indice": 62.1,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Grenada",
+      "pais": "Granada",
+      "indice": 61.8,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Hungary",
+      "pais": "Hungría",
+      "indice": 61.7,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "The Bahamas",
+      "pais": "Bahamas",
+      "indice": 61.6,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Moldova",
+      "pais": "Moldavia",
+      "indice": 60.6,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "São Tomé and Principe",
+      "pais": "Santo Tomé y Príncipe",
+      "indice": 60.4,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Puerto Rico",
+      "pais": "Puerto Rico",
+      "indice": 60.2,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "East Timor",
+      "pais": "Timor Oriental",
+      "indice": 60,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Dominican Republic",
+      "pais": "República Dominicana",
+      "indice": 59.8,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Suriname",
+      "pais": "Surinam",
+      "indice": 59.6,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Albania",
+      "pais": "Albania",
+      "indice": 59.6,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Jordan",
+      "pais": "Jordania",
+      "indice": 59.5,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Namibia",
+      "pais": "Namibia",
+      "indice": 59.1,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Indonesia",
+      "pais": "Indonesia",
+      "indice": 59,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Oman",
+      "pais": "Omán",
+      "indice": 58.9,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Vietnam",
+      "pais": "Vietnam",
+      "indice": 58.9,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "United Arab Emirates",
+      "pais": "Emiratos Árabes Unidos",
+      "indice": 58.6,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Sri Lanka",
+      "pais": "Sri Lanka",
+      "indice": 58.3,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Argentina",
+      "pais": "Argentina",
+      "indice": 58.2,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Zambia",
+      "pais": "Zambia",
+      "indice": 57.8,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Kuwait",
+      "pais": "Kuwait",
+      "indice": 57.8,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "North Macedonia",
+      "pais": "Macedonia del Norte",
+      "indice": 57.6,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Dominica",
+      "pais": "Dominica",
+      "indice": 57.2,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Liberia",
+      "pais": "Liberia",
+      "indice": 56.8,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Sierra Leone",
+      "pais": "Sierra Leona",
+      "indice": 56.7,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Saint Vincent and the Grenadines",
+      "pais": "San Vicente y las Granadinas",
+      "indice": 56.7,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Saint Lucia",
+      "pais": "Santa Lucía",
+      "indice": 56.7,
+      "nivel": "Medio",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Georgia",
+      "pais": "Georgia",
+      "indice": 56.4,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Armenia",
+      "pais": "Armenia",
+      "indice": 56.1,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Bosnia and Herzegovina",
+      "pais": "Bosnia y Herzegovina",
+      "indice": 56.1,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Qatar",
+      "pais": "Catar",
+      "indice": 55.9,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Morocco",
+      "pais": "Marruecos",
+      "indice": 55.9,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "United Republic of Tanzania",
+      "pais": "Tanzania",
+      "indice": 55.8,
+      "nivel": "Medio",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Republic of Serbia",
+      "pais": "Serbia",
+      "indice": 54.7,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Ukraine",
+      "pais": "Ucrania",
+      "indice": 54.6,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Saint Kitts and Nevis",
+      "pais": "San Cristóbal y Nieves",
+      "indice": 54.5,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Benin",
+      "pais": "Benín",
+      "indice": 54.4,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Trinidad and Tobago",
+      "pais": "Trinidad y Tobago",
+      "indice": 53.9,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Nepal",
+      "pais": "Nepal",
+      "indice": 53.7,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Rwanda",
+      "pais": "Ruanda",
+      "indice": 53.7,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Brazil",
+      "pais": "Brasil",
+      "indice": 53.2,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Mongolia",
+      "pais": "Mongolia",
+      "indice": 53,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Guyana",
+      "pais": "Guyana",
+      "indice": 52.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Gambia",
+      "pais": "Gambia",
+      "indice": 52.7,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Panama",
+      "pais": "Panamá",
+      "indice": 52.4,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Kazakhstan",
+      "pais": "Kazajistán",
+      "indice": 52.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Thailand",
+      "pais": "Tailandia",
+      "indice": 52.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Saudi Arabia",
+      "pais": "Arabia Saudita",
+      "indice": 52.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Bahrain",
+      "pais": "Baréin",
+      "indice": 52.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "China",
+      "pais": "China",
+      "indice": 52.1,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Ivory Coast",
+      "pais": "Costa de Marfil",
+      "indice": 52,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "India",
+      "pais": "India",
+      "indice": 51.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Guinea-Bissau",
+      "pais": "Guinea-Bisáu",
+      "indice": 51.2,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Philippines",
+      "pais": "Filipinas",
+      "indice": 51.2,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Jamaica",
+      "pais": "Jamaica",
+      "indice": 50.9,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Bolivia",
+      "pais": "Bolivia",
+      "indice": 50.6,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Tunisia",
+      "pais": "Túnez",
+      "indice": 50.4,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Kenya",
+      "pais": "Kenia",
+      "indice": 50.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Madagascar",
+      "pais": "Madagascar",
+      "indice": 50.3,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Algeria",
+      "pais": "Argelia",
+      "indice": 50.2,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Comoros",
+      "pais": "Comoras",
+      "indice": 50.1,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Lebanon",
+      "pais": "Líbano",
+      "indice": 49.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Mauritania",
+      "pais": "Mauritania",
+      "indice": 49.7,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Uzbekistan",
+      "pais": "Uzbekistán",
+      "indice": 49.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Papua New Guinea",
+      "pais": "Papúa Nueva Guinea",
+      "indice": 49.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Belize",
+      "pais": "Belice",
+      "indice": 49.2,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Gabon",
+      "pais": "Gabón",
+      "indice": 49.2,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Paraguay",
+      "pais": "Paraguay",
+      "indice": 49.2,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Burkina Faso",
+      "pais": "Burkina Faso",
+      "indice": 49.1,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Kyrgyzstan",
+      "pais": "Kirguistán",
+      "indice": 48.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Mozambique",
+      "pais": "Mozambique",
+      "indice": 48.4,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Zimbabwe",
+      "pais": "Zimbabue",
+      "indice": 48.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Peru",
+      "pais": "Perú",
+      "indice": 47.9,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Colombia",
+      "pais": "Colombia",
+      "indice": 47.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "South Africa",
+      "pais": "Sudáfrica",
+      "indice": 47.7,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Cambodia",
+      "pais": "Camboya",
+      "indice": 47.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Lesotho",
+      "pais": "Lesoto",
+      "indice": 47.1,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Angola",
+      "pais": "Angola",
+      "indice": 47,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Cuba",
+      "pais": "Cuba",
+      "indice": 46.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Belarus",
+      "pais": "Bielorrusia",
+      "indice": 46.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "El Salvador",
+      "pais": "El Salvador",
+      "indice": 45.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Bangladesh",
+      "pais": "Bangladés",
+      "indice": 45.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Palestine",
+      "pais": "Palestina",
+      "indice": 45.5,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Turkey",
+      "pais": "Turquía",
+      "indice": 45.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Uganda",
+      "pais": "Uganda",
+      "indice": 45.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Togo",
+      "pais": "Togo",
+      "indice": 45.2,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Azerbaijan",
+      "pais": "Azerbaiyán",
+      "indice": 44.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Guatemala",
+      "pais": "Guatemala",
+      "indice": 44.5,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Ethiopia",
+      "pais": "Etiopía",
+      "indice": 44.4,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Niger",
+      "pais": "Níger",
+      "indice": 44,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "eSwatini",
+      "pais": "Suazilandia",
+      "indice": 43.1,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Egypt",
+      "pais": "Egipto",
+      "indice": 43,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Laos",
+      "pais": "Laos",
+      "indice": 42.4,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Tajikistan",
+      "pais": "Tayikistán",
+      "indice": 42.3,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Ecuador",
+      "pais": "Ecuador",
+      "indice": 42.1,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Turkmenistan",
+      "pais": "Turkmenistán",
+      "indice": 41.7,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Guinea",
+      "pais": "Guinea",
+      "indice": 41.5,
+      "nivel": "Bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Honduras",
+      "pais": "Honduras",
+      "indice": 41,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Russia",
+      "pais": "Rusia",
+      "indice": 40.8,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Mexico",
+      "pais": "México",
+      "indice": 40.6,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Pakistan",
+      "pais": "Pakistán",
+      "indice": 40.2,
+      "nivel": "Bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Republic of the Congo",
+      "pais": "República del Congo",
+      "indice": 39.9,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Djibouti",
+      "pais": "Yibuti",
+      "indice": 39.6,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Nigeria",
+      "pais": "Nigeria",
+      "indice": 38.2,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Mali",
+      "pais": "Malí",
+      "indice": 37.9,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Libya",
+      "pais": "Libia",
+      "indice": 37.9,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Iraq",
+      "pais": "Irak",
+      "indice": 37.7,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Cameroon",
+      "pais": "Camerún",
+      "indice": 35.8,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Somalia",
+      "pais": "Somalia",
+      "indice": 35.7,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Nicaragua",
+      "pais": "Nicaragua",
+      "indice": 35.6,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Iran",
+      "pais": "Irán",
+      "indice": 35.5,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Burundi",
+      "pais": "Burundi",
+      "indice": 35.4,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Syria",
+      "pais": "Siria",
+      "indice": 35,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Venezuela",
+      "pais": "Venezuela",
+      "indice": 33.3,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Haiti",
+      "pais": "Haití",
+      "indice": 33.2,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "North Korea",
+      "pais": "Corea del Norte",
+      "indice": 32.6,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Myanmar",
+      "pais": "Birmania",
+      "indice": 32.1,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Democratic Republic of the Congo",
+      "pais": "República Democrática del Congo",
+      "indice": 31.6,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Chad",
+      "pais": "Chad",
+      "indice": 31.6,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Sudan",
+      "pais": "Sudán",
+      "indice": 30.8,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Central African Republic",
+      "pais": "República Centroafricana",
+      "indice": 30,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Equatorial Guinea",
+      "pais": "Guinea Ecuatorial",
+      "indice": 29.8,
+      "nivel": "Muy bajo",
+      "componentes": "5 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Afghanistan",
+      "pais": "Afganistán",
+      "indice": 29,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "South Sudan",
+      "pais": "Sudán del Sur",
+      "indice": 28.2,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Eritrea",
+      "pais": "Eritrea",
+      "indice": 27.9,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Yemen",
+      "pais": "Yemen",
+      "indice": 27.7,
+      "nivel": "Muy bajo",
+      "componentes": "6 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Western Sahara",
+      "pais": "Sahara Occidental",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    },
+    {
+      "iso3": "Falkland Islands",
+      "pais": "Islas Malvinas",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    },
+    {
+      "iso3": "French Southern and Antarctic Lands",
+      "pais": "Tierras Australes y Antárticas Francesas",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    },
+    {
+      "iso3": "Taiwan",
+      "pais": "República de China",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "1 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Northern Cyprus",
+      "pais": "República Turca del Norte de Chipre",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    },
+    {
+      "iso3": "Somaliland",
+      "pais": "Somalilandia",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    },
+    {
+      "iso3": "Kosovo",
+      "pais": "Kosovo",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "1 de 6",
+      "anio": "2025"
+    },
+    {
+      "iso3": "Vatican",
+      "pais": "Ciudad del Vaticano",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "1 de 6",
+      "anio": "1870"
+    },
+    {
+      "iso3": "Jersey",
+      "pais": "Jersey",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    },
+    {
+      "iso3": "Guernsey",
+      "pais": "Guernsey",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    },
+    {
+      "iso3": "Isle of Man",
+      "pais": "Isla de Man",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "1 de 6",
+      "anio": "2015"
+    },
+    {
+      "iso3": "Curaçao",
+      "pais": "Curazao",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "1 de 6",
+      "anio": "2007"
+    },
+    {
+      "iso3": "Aland",
+      "pais": "Åland",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    },
+    {
+      "iso3": "Sint Maarten",
+      "pais": "San Martín",
+      "indice": null,
+      "nivel": "Sin datos",
+      "componentes": "0 de 6",
+      "anio": "Sin datos"
+    }
+  ]
+}
