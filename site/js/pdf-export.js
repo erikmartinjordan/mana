@@ -132,6 +132,9 @@
     session: 0,
     timers: [],
     pickerSnapshot: null,
+    // Instantánea del encuadre mientras el estudio está minimizado para
+    // ajustar el mapa: cancelar devuelve exactamente el estado anterior.
+    capturing: null,
     previewKey: null,
     // Proporción (ancho/alto) del marco de mapa de la plantilla vigente; la
     // fija `renderMap` al componer la vista previa y la usa la guía del
@@ -2634,6 +2637,7 @@
                 '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-frame="region" aria-pressed="false">' + icon('crop') + esc(tr('Zona', 'Area')) + '</button>' +
               '</div>' +
               '<p class="pdfx-hint" id="pdfx-frame-hint" role="status" aria-live="polite" aria-atomic="true">' + esc(tr('Se usará todo el mapa.', 'The whole map will be used.')) + '</p>' +
+              '<button type="button" class="mana-btn mana-btn--ghost mana-btn--sm pdfx-btn pdfx-capture-open" data-frame-capture>' + icon('eye') + esc(tr('Capturar vista actual', 'Capture current view')) + '</button>' +
               '<div class="pdfx-groups" id="pdfx-groups" hidden>' +
                 '<label class="pdfx-groups-label" for="pdfx-group-select">' + esc(tr('Ajustar a…', 'Fit to…')) + '</label>' +
                 '<select class="pdfx-group-select" id="pdfx-group-select">' +
@@ -2674,7 +2678,17 @@
             '<button type="button" class="mana-btn mana-btn--primary pdfx-btn" id="pdfx-download">' + icon('download') + esc(tr('Descargar PDF', 'Download PDF')) + '</button>' +
           '</div>' +
         '</div>' +
-      '</div>';
+      '</div>' +
+      '<div class="pdfx-capture-bar" id="pdfx-capture-bar" hidden aria-live="polite">' +
+        '<span class="pdfx-capture-dot" aria-hidden="true"></span>' +
+        '<span class="pdfx-capture-note" id="pdfx-capture-note">' +
+          esc(tr('Mueve y amplía el mapa; después pulsa «Capturar vista».', 'Move and zoom the map, then press “Capture view”.')) + '</span>' +
+        '<span class="pdfx-capture-actions">' +
+          '<button type="button" class="mana-btn mana-btn--ghost mana-btn--sm pdfx-btn" data-capture-cancel>' + esc(tr('Cancelar', 'Cancel')) + '</button>' +
+          '<button type="button" class="mana-btn mana-btn--primary mana-btn--sm pdfx-btn" data-capture-apply>' + icon('eye') + esc(tr('Capturar vista', 'Capture view')) + '</button>' +
+        '</span>' +
+      '</div>' +
+    '</div>';
     document.body.appendChild(wrap);
 
     var list = wrap.querySelector('.pdfx-templates');
@@ -2689,6 +2703,9 @@
       // Nuevo token de sesión: invalida previews, miniaturas, PDF y share que
       // sigan en vuelo para que no escriban estado ni creen blob URLs.
       state.session += 1;
+      // Cerrar mientras se ajusta el mapa debe devolver el encuadre previo y
+      // quitar las clases de la captura antes de ocultar el overlay.
+      if (state.capturing) { restoreCaptureSnapshot(); exitCaptureView(false); }
       clearSessionTimers();
       hidePickerUI();
       releaseUrls();
@@ -2723,6 +2740,12 @@
     wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || wrap.hidden) return;
+      // Escape deshace primero la captura de vista (el estudio sigue abierto).
+      if (state.capturing) {
+        e.preventDefault();
+        cancelCaptureView();
+        return;
+      }
       // Escape cierra primero el selector de región (y restaura el estado
       // anterior); solo con el selector cerrado cierra el modal.
       var picker = document.getElementById('pdfx-picker');
@@ -2767,6 +2790,12 @@
     wrap.querySelectorAll('[data-frame]').forEach(function (btn) {
       btn.addEventListener('click', function () { chooseFrame(btn.getAttribute('data-frame')); });
     });
+    wrap.querySelector('[data-frame-capture]').addEventListener('click', enterCaptureView);
+    var bar = wrap.querySelector('#pdfx-capture-bar');
+    if (bar) {
+      bar.querySelector('[data-capture-apply]').addEventListener('click', applyCaptureView);
+      bar.querySelector('[data-capture-cancel]').addEventListener('click', cancelCaptureView);
+    }
     var groupSelect = wrap.querySelector('#pdfx-group-select');
     if (groupSelect) {
       groupSelect.addEventListener('change', function () { chooseGroup(groupSelect.value); });
@@ -2919,6 +2948,14 @@
       if (viewBtn) { viewBtn.hidden = !hasView; viewBtn.disabled = !hasView; }
       if (!hasView && state.frame === 'view') { state.frame = 'fit'; state.mapViewBounds = null; }
     }
+    // Sin mapa interactivo detrás no hay nada que capturar: se oculta el atajo
+    // en vez de ofrecer un botón que fallaría. En el editor siempre está.
+    var captureBtn = wrap.querySelector('[data-frame-capture]');
+    if (captureBtn) {
+      var canCapture = !state.publicCtx || !!currentMapViewBounds();
+      captureBtn.hidden = !canCapture;
+      captureBtn.disabled = !canCapture;
+    }
     var hint = document.getElementById('pdfx-frame-hint');
     if (!hint) return;
     if (state.frame === 'view') hint.textContent = state.publicCtx
@@ -3059,6 +3096,93 @@
     rebuildContextForFrame();
     updateFrameUI();
     showDataStatus();
+    renderPreview();
+    renderThumbs();
+  }
+
+  // ── Capturar la vista sin cerrar el estudio ──
+  // El modal tapa el mapa, así que «Vista actual» solo podía leer el encuadre
+  // que ya estaba puesto antes de abrirlo. «Capturar vista actual» minimiza el
+  // estudio: el mapa recupera los gestos y un segundo toque fija el encuadre con
+  // exactamente lo que se ve en ese momento. Cancelar restaura la instantánea.
+  function captureBar() { return document.getElementById('pdfx-capture-bar'); }
+  function setCaptureNote(message, warning) {
+    var note = document.getElementById('pdfx-capture-note');
+    if (!note) return;
+    note.textContent = message;
+    note.classList.toggle('is-warning', !!warning);
+  }
+  function enterCaptureView() {
+    if (state.busy || state.capturing) return;
+    var wrap = document.getElementById('pdfx-modal');
+    if (!wrap || wrap.hidden) return;
+    if (pickerOpen()) cancelRegionPicker();
+    state.capturing = {
+      frame: state.frame,
+      region: state.region,
+      group: state.group,
+      groupBounds: state.groupBounds,
+      mapViewBounds: state.mapViewBounds
+    };
+    setCaptureNote(tr('Mueve y amplía el mapa; después pulsa «Capturar vista».',
+      'Move and zoom the map, then press “Capture view”.'), false);
+    wrap.classList.add('is-capturing');
+    document.documentElement.classList.add('pdfx-capturing');
+    var bar = captureBar();
+    if (bar) {
+      bar.hidden = false;
+      var apply = bar.querySelector('[data-capture-apply]');
+      if (apply && typeof apply.focus === 'function') apply.focus();
+    }
+  }
+  function restoreCaptureSnapshot() {
+    var snap = state.capturing;
+    if (!snap) return;
+    state.frame = snap.frame;
+    state.region = snap.region;
+    state.group = snap.group;
+    state.groupBounds = snap.groupBounds;
+    state.mapViewBounds = snap.mapViewBounds;
+    state.capturing = null;
+  }
+  function exitCaptureView(focusBack) {
+    var wrap = document.getElementById('pdfx-modal');
+    if (wrap) wrap.classList.remove('is-capturing');
+    document.documentElement.classList.remove('pdfx-capturing');
+    var bar = captureBar();
+    if (bar) bar.hidden = true;
+    if (focusBack) {
+      var open = document.querySelector('[data-frame-capture]');
+      if (open && typeof open.focus === 'function') open.focus();
+    }
+  }
+  function cancelCaptureView() {
+    if (!state.capturing) return;
+    restoreCaptureSnapshot();
+    exitCaptureView(true);
+    updateFrameUI();
+  }
+  function applyCaptureView() {
+    if (!state.capturing) return;
+    var vb = currentMapViewBounds();
+    if (!vb) {
+      restoreCaptureSnapshot();
+      exitCaptureView(true);
+      updateFrameUI();
+      setStatus(tr('No se pudo leer la vista actual; se mantiene el encuadre anterior.',
+        'Could not read the current view; the previous frame is kept.'), 'warning');
+      return;
+    }
+    state.capturing = null;
+    exitCaptureView(true);
+    state.frame = 'view';
+    state.mapViewBounds = vb;
+    state.group = null;
+    state.groupBounds = null;
+    rebuildContextForFrame();
+    updateFrameUI();
+    showDataStatus();
+    track('pdf_frame', { frame: 'view', requested: 'capture' });
     renderPreview();
     renderThumbs();
   }
@@ -4373,6 +4497,8 @@
     // miniaturas y artefacto de share) se descarta antes de montar la vista.
     state.session += 1;
     state.previewKey = null;
+    // Una captura de vista de una sesión anterior nunca debe sobrevivir.
+    if (state.capturing) { state.capturing = null; exitCaptureView(false); }
     // Modo público (galería): los datos llegan ya publicados y sin editor.
     state.publicCtx = (opts && opts.public && opts.public.geo &&
       Array.isArray(opts.public.geo.features)) ? opts.public : null;

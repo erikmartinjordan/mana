@@ -1136,11 +1136,11 @@
         var css = document.createElement('link');
         css.id = 'pdfx-export-css';
         css.rel = 'stylesheet';
-        css.href = '/css/pdf-export.css?v=20261205';
+        css.href = '/css/pdf-export.css?v=20261211';
         document.head.appendChild(css);
       }
       var s = document.createElement('script');
-      s.src = '/js/pdf-export.js?v=20261129';
+      s.src = '/js/pdf-export.js?v=20261211';
       s.async = true;
       s.onload = function() {
         var ok = !!(window.ManaPdfExport && typeof window.ManaPdfExport.openPublic === 'function');

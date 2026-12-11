@@ -28,6 +28,7 @@
   --pdfx-gold:#b8873c;
   --pdfx-gold-soft:#e8b86d;
   --pdfx-gold-bg:#f3e6cb;
+  --pdfx-capture-ring:rgba(232,184,109,.28);
   --pdfx-overlay:rgba(26,22,16,.52);
   --pdfx-dialog-glow:rgba(255,255,255,.72);
   --pdfx-inset:rgba(255,255,255,.9);
@@ -127,6 +128,7 @@
   --pdfx-gold:#e8b86d;
   --pdfx-gold-soft:#e8b86d;
   --pdfx-gold-bg:rgba(232,184,109,.14);
+  --pdfx-capture-ring:rgba(232,184,109,.34);
   --pdfx-overlay:rgba(0,0,0,.62);
   --pdfx-dialog-glow:rgba(255,255,255,.04);
   --pdfx-inset:rgba(255,255,255,.06);
@@ -179,6 +181,39 @@
 }
 .pdfx-overlay[hidden]{display:none}
 html.pdfx-open,html.pdfx-open body{overflow:hidden}
+
+/* ── Capturar la vista sin cerrar el estudio ──
+   El overlay deja pasar los gestos al mapa y se vuelve transparente; solo la
+   barra de captura sigue siendo interactiva. La página recupera el scroll para
+   poder llegar al mapa en la galería. */
+html.pdfx-capturing,html.pdfx-capturing body{overflow:auto}
+.pdfx-overlay.is-capturing{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0}
+.pdfx-overlay.is-capturing .pdfx-dialog{display:none}
+.pdfx-overlay.is-capturing .pdfx-capture-bar{pointer-events:auto}
+.pdfx-capture-bar{
+  position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:2;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  max-width:calc(100% - 24px);padding:9px 12px 9px 16px;
+  background:var(--pdfx-paper);color:var(--pdfx-ink);
+  border:1px solid var(--pdfx-line-strong);border-radius:var(--pdfx-pill);
+  box-shadow:0 18px 44px -18px var(--pdfx-shadow),0 1px 0 var(--pdfx-inset) inset;
+}
+.pdfx-capture-bar[hidden]{display:none}
+.pdfx-capture-dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:var(--pdfx-gold-soft);
+  box-shadow:0 0 0 4px rgba(232,184,109,.28);animation:pdfx-pulse 1.6s ease-in-out infinite}
+@keyframes pdfx-pulse{50%{opacity:.45}}
+.pdfx-capture-note{font-size:11.5px;font-weight:600;line-height:1.3;min-width:0}
+.pdfx-capture-note.is-warning{color:var(--pdfx-warning)}
+.pdfx-capture-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.pdfx-capture-actions .pdfx-btn{white-space:nowrap}
+.pdfx-capture-open{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px}
+.pdfx-capture-open[hidden]{display:none}
+.pdfx-capture-open .pdfx-ico{width:13px;height:13px;opacity:.68}
+@media (max-width:640px){
+  .pdfx-capture-bar{top:10px;padding:8px 10px;gap:7px;border-radius:var(--pdfx-radius-lg)}
+  .pdfx-capture-note{font-size:11px;flex-basis:100%;order:-1;text-align:center}
+}
+
 
 .pdfx-dialog{
   position:relative;
