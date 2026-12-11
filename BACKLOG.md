@@ -449,7 +449,7 @@
   Región. Criterio: exportar solo los volcanes o solo un grupo sin dibujar el
   rectángulo a mano.
 
-- [ ] **Actualizar la vista sin cerrar el modal**: botón «Capturar vista actual»
+- [x] **Actualizar la vista sin cerrar el modal**: botón «Capturar vista actual» (11-12)
   que lea `map.getBounds()` en ese momento, o permitir minimizar el modal para
   ajustar el mapa y volver. Criterio: Vista actual no depende de haber hecho
   zoom antes de abrir el diálogo.
