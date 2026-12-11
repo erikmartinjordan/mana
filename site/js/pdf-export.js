@@ -24,8 +24,12 @@
   var WORLD_MAX = 85.051129;
 
   var ICON = 'M42.3,-74.7C55.1,-65.8,66.1,-55.2,74.7,-42.4C83.2,-29.7,89.3,-14.8,89.7,0.2C90,15.2,84.6,30.5,74.3,40.2C64,49.8,48.7,54,35.6,62.1C22.4,70.2,11.2,82.3,-0.8,83.6C-12.7,84.9,-25.4,75.4,-36.1,65.9C-46.9,56.4,-55.6,46.8,-61.3,35.8C-66.9,24.8,-69.5,12.4,-72,-1.4C-74.5,-15.3,-76.9,-30.5,-70.9,-41C-64.9,-51.4,-50.6,-57.1,-37.4,-65.8C-24.2,-74.5,-12.1,-86.1,1.3,-88.4C14.7,-90.7,29.5,-83.6,42.3,-74.7Z';
-  var MG1 = 'M1675 0H1303V987L1032 350H777L506 987V0H154V1489H585L915 754L1244 1489H1675Z';
-  var MG2 = 'M-186 2061Q-196 1894 -269.0 1816.5Q-342 1739 -472 1739Q-520 1739 -563.0 1758.5Q-606 1778 -637 1797Q-667 1816 -703.5 1835.5Q-740 1855 -765 1855Q-815 1855 -833.0 1823.5Q-851 1792 -855 1733H-1065Q-1059 1879 -983.0 1966.5Q-907 2054 -780 2054Q-732 2054 -691.0 2037.0Q-650 2020 -612 1998Q-582 1981 -546.0 1962.0Q-510 1943 -487 1943Q-439 1943 -418.5 1975.0Q-398 2007 -396 2061Z';
+  // «M̃» interior del icono con las coordenadas YA escaladas (×0.00732422):
+  // si el factor va en la matriz del transform, svg2pdf la redondea a 2
+  // decimales —en A4 el glifo salía casi el doble de grande y a escala
+  // Minimal (0.75) la matriz redondeaba a 0.00 y la «M̃» desaparecía.
+  var MG1S = 'M12.268 0.000H9.543V7.229L7.559 2.563H5.691L3.706 7.229V0.000H1.128V10.906H4.285L6.702 5.522L9.111 10.906H12.268Z';
+  var MG2S = 'M-1.362 15.095Q-1.436 13.872 -1.970 13.304Q-2.505 12.737 -3.457 12.737Q-3.809 12.737 -4.124 12.880Q-4.438 13.022 -4.666 13.162Q-4.885 13.301 -5.153 13.444Q-5.420 13.586 -5.603 13.586Q-5.969 13.586 -6.101 13.356Q-6.233 13.125 -6.262 12.693H-7.800Q-7.756 13.762 -7.200 14.403Q-6.643 15.044 -5.713 15.044Q-5.361 15.044 -5.061 14.919Q-4.761 14.795 -4.482 14.634Q-4.263 14.509 -3.999 14.370Q-3.735 14.231 -3.567 14.231Q-3.215 14.231 -3.065 14.465Q-2.915 14.700 -2.900 15.095Z';
 
   var TEMPLATES = [
     { id: 'dossier', w: 794, h: 1123, scale: 2, pw: 595.28, ph: 841.89, name: 'Dossier', nameEn: 'Dossier', size: 'A4 · vertical' },
@@ -112,6 +116,10 @@
     includeLegend: true,
     includeLabels: false,
     includeTable: true,
+    // Densidad de etiquetas: Automática limita a 80 para que un mapa mundial no
+    // se convierta en una sopa de textos; Todas no limita (el anti-solape sigue
+    // decidiendo) y Ninguna equivale a desactivar la casilla.
+    labelDensity: 'auto',
     frame: 'fit',
     region: null,
     // Encuadre por capa/grupo: nombre de `_manaGroupName` elegido y sus bounds
@@ -131,6 +139,9 @@
     // descarte en vez de tocar el DOM o dejar blob URLs vivas.
     session: 0,
     timers: [],
+    // Elemento que tenía el foco al abrir el estudio: al cerrar se le devuelve
+    // para que el teclado vuelva a donde estaba el usuario («Exportar»).
+    returnFocus: null,
     pickerSnapshot: null,
     // Instantánea del encuadre mientras el estudio está minimizado para
     // ajustar el mapa: cancelar devuelve exactamente el estado anterior.
@@ -227,23 +238,86 @@
     k = String(k || '').replace(/\s*\((num|n[uú]mero|number|valor)\)\s*$/i, '').replace(/_/g, ' ').trim();
     return k ? k.charAt(0).toUpperCase() + k.slice(1) : '';
   }
-  function wrapLines(text, maxWidth, size, maxLines) {
-    var perChar = size * 0.53;
-    var maxChars = Math.max(6, Math.floor(maxWidth / perChar));
+  // ── Medición real de texto ──
+  // El lienzo del navegador mide con la misma familia, tamaño y peso que el
+  // SVG, así que el corte de líneas y las colisiones de etiquetas usan anchuras
+  // reales en vez de una estimación por carácter. Sin canvas (o si aún no hay
+  // fuentes cargadas) se conserva la estimación histórica, que solo necesita
+  // ser conservadora.
+  var measureCtx = null;
+  var measureCache = Object.create(null);
+  function measureTextWidth(text, size, weight) {
+    text = String(text == null ? '' : text);
+    if (!text) return 0;
+    var w = Number(weight) || 400;
+    var key = w + '|' + size + '|' + text;
+    var cached = measureCache[key];
+    if (cached != null) return cached;
+    var width = 0;
+    try {
+      if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+      if (measureCtx) {
+        measureCtx.font = w + ' ' + size + 'px ' + FONT;
+        width = measureCtx.measureText(text).width;
+      }
+    } catch (e) { measureCtx = null; }
+    if (!width) width = text.length * size * 0.53;
+    if (Object.keys(measureCache).length > 6000) measureCache = Object.create(null);
+    measureCache[key] = width;
+    return width;
+  }
+  function wrapWords(text, maxWidth, size, weight) {
     var words = String(text || '').split(/\s+/).filter(Boolean);
     var lines = [], cur = '';
     words.forEach(function (w) {
       var t = cur ? cur + ' ' + w : w;
-      if (t.length > maxChars && cur) { lines.push(cur); cur = w; }
+      if (cur && measureTextWidth(t, size, weight) > maxWidth) { lines.push(cur); cur = w; }
       else cur = t;
     });
     if (cur) lines.push(cur);
+    return lines;
+  }
+  // Reparte el texto en `maxLines` líneas equilibradas: busca el ancho mínimo
+  // que sigue cabiendo en ese número de líneas. Un título largo usa así dos
+  // líneas llenas en vez de una llena y otra coja.
+  function balancedLines(text, maxWidth, size, weight, maxLines) {
+    var greedy = wrapWords(text, maxWidth, size, weight);
+    if (!maxLines || maxLines <= 1 || greedy.length !== maxLines) return greedy;
+    var lo = maxWidth / maxLines, hi = maxWidth;
+    for (var i = 0; i < 14; i++) {
+      var mid = (lo + hi) / 2;
+      if (wrapWords(text, mid, size, weight).length <= maxLines) hi = mid; else lo = mid;
+    }
+    return wrapWords(text, hi, size, weight);
+  }
+  function ellipsize(text, maxWidth, size, weight) {
+    text = String(text);
+    if (measureTextWidth(text, size, weight) <= maxWidth) return text;
+    var cut = text;
+    while (cut.length > 1 && measureTextWidth(cut + '…', size, weight) > maxWidth) cut = cut.slice(0, -1);
+    return cut.replace(/\s+$/, '') + '…';
+  }
+  function wrapLines(text, maxWidth, size, maxLines, weight) {
+    var lines = balancedLines(text, maxWidth, size, weight, maxLines);
     if (maxLines && lines.length > maxLines) {
       lines = lines.slice(0, maxLines);
-      lines[maxLines - 1] = truncate(lines[maxLines - 1], Math.max(6, maxChars));
-      if (lines[maxLines - 1].length >= maxChars) lines[maxLines - 1] = lines[maxLines - 1].slice(0, maxChars - 1) + '…';
+      // Nunca recortar en silencio: la última línea siempre termina en «…».
+      lines[maxLines - 1] = ellipsize(lines[maxLines - 1], maxWidth, size, weight);
     }
     return lines;
+  }
+  // Título que se adapta: usa el tamaño nominal y solo baja (hasta `minRatio`)
+  // si con `maxLines` líneas equilibradas no cabe. Devuelve tamaño y líneas para
+  // que la plantilla coloque cada línea con su interlineado real.
+  function fitTitle(text, maxWidth, idealSize, maxLines, weight, minRatio) {
+    var minSize = idealSize * (minRatio || 0.72);
+    var size = idealSize;
+    while (size > minSize + 0.01) {
+      var lines = balancedLines(text, maxWidth, size, weight, maxLines);
+      if (lines.length <= maxLines) return { size: size, lines: lines };
+      size = Math.max(minSize, size * 0.96);
+    }
+    return { size: minSize, lines: wrapLines(text, maxWidth, minSize, maxLines, weight) };
   }
   function slugify(s) {
     return String(s || 'mapa').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -256,25 +330,58 @@
     return Math.log(Math.tan(Math.PI / 4 + l * Math.PI / 360)) * DEG;
   }
   // Los GeoJSON importados pueden traer colores que no son válidos (`fill`
-  // vacío en el SVG los pinta en negro). Se valida cada candidato y se cae al
-  // color de marca; así un `_manaColor` roto no oculta un `color` correcto.
-  function sanitizeColor(value, fallback) {
-    if (typeof value !== 'string') return fallback;
+  // vacío en el SVG los pinta en negro) o válidos en CSS pero no en jsPDF
+  // (`hsl()`, `oklch()`, nombres, `rgba()`…). Se normaliza todo a `#rrggbb`
+  // con el lienzo del navegador -que entiende CSS completo- y se cae al color de
+  // marca cuando el valor no es un color.
+  var colorCtx = null;
+  function toHex(value) {
+    if (typeof value !== 'string') return null;
     var s = value.trim();
-    if (!s || s.length > 64 || /[<>"'&;{}]/.test(s)) return fallback;
+    if (!s || s.length > 64 || /[<>"'&;{}]/.test(s)) return null;
+    if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) {
+      return s.length === 4 ? '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3] : s.toLowerCase();
+    }
     try {
-      if (typeof CSS !== 'undefined' && CSS.supports) return CSS.supports('color', s) ? s : fallback;
-    } catch (e) { /* navegadores sin CSS.supports */ }
-    return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(s) ? s : fallback;
+      if (!colorCtx) colorCtx = document.createElement('canvas').getContext('2d');
+      if (!colorCtx) return null;
+      colorCtx.fillStyle = '#010203';
+      colorCtx.fillStyle = s;
+      var out = String(colorCtx.fillStyle || '');
+      if (out === '#010203' && s.toLowerCase() !== '#010203') return null;
+      var rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(out);
+      if (rgb) {
+        return '#' + [rgb[1], rgb[2], rgb[3]].map(function (v) {
+          return ('0' + Math.max(0, Math.min(255, parseInt(v, 10))).toString(16)).slice(-2);
+        }).join('');
+      }
+      if (/^#[0-9a-f]{6}$/i.test(out)) return out.toLowerCase();
+    } catch (e) { /* navegadores sin canvas: solo se aceptan hex */ }
+    return null;
+  }
+  function sanitizeColor(value, fallback) {
+    var hex = toHex(value);
+    return hex || fallback;
   }
   function featureColor(f) {
     var p = (f && f.properties) || {};
     return sanitizeColor(p._manaColor, null) || sanitizeColor(p.color, null) || ACC;
   }
+  // La hoja respeta lo que ya respeta la galería: `_manaFillOpacity` real (un
+  // mapa translúcido no se fuerza a 0.55) y `_manaBorderColor`/`_manaWeight`
+  // para el borde, con el blanco fino histórico como valores por defecto.
   function featureOpacity(f) {
-    var p = f.properties || {};
-    var v = p._manaFillOpacity;
-    return (typeof v === 'number' && isFinite(v)) ? Math.max(0.55, Math.min(1, v)) : 0.9;
+    var p = (f && f.properties) || {};
+    var v = Number(p._manaFillOpacity);
+    return isFinite(v) ? Math.max(0.05, Math.min(1, v)) : 0.9;
+  }
+  function featureStroke(f) {
+    var p = (f && f.properties) || {};
+    var w = Number(p._manaWeight);
+    return {
+      color: sanitizeColor(p._manaBorderColor, null) || '#ffffff',
+      width: isFinite(w) && w > 0 ? Math.max(0.2, Math.min(6, w)) : 0.8
+    };
   }
   function forEachRing(geom, cb) {
     if (!geom) return;
@@ -833,8 +940,9 @@
     var ids = Object.create(null), defs = '', body = '', seq = 0, reused = 0;
     var common = ' fill="none" stroke-linecap="round" stroke-linejoin="round"';
     pieces.forEach(function (e) {
-      var halo = common + ' stroke="#ffffff" stroke-opacity="0.85" stroke-width="4"';
-      var stroke = common + ' stroke="' + e.fill + '" stroke-width="2"';
+      var w = Number(e.width) || 2;
+      var halo = common + ' stroke="#ffffff" stroke-opacity="0.85" stroke-width="' + (w + 2) + '"';
+      var stroke = common + ' stroke="' + e.fill + '" stroke-width="' + w + '"';
       var id = ids[e.d];
       if (counts[e.d] > 1) {
         if (!id) {
@@ -898,12 +1006,24 @@
     };
     lastGeometryStats = stats;
 
+    // Solo se procesan las features que tocan el encuadre: el clipPath ocultaría
+    // el resto igualmente, pero proyectarlas cuesta memoria y tiempo (una zona
+    // pequeña de un mapa mundial no debería recorrer el mundo entero).
+    var features = geo.features || [];
+    if (validBounds(opts.viewBounds)) {
+      var vb = opts.viewBounds;
+      features = features.filter(function (f) {
+        var fb = featureBounds(f);
+        return fb && intersects(fb, vb);
+      });
+    }
+
     // Presupuesto de puntos por página para la ruta vectorial. Los emoji
     // siempre se conservan (son el marcador con significado); los puntos
     // anónimos se muestrean de forma uniforme si exceden el límite.
     var plainPointTotal = 0;
     if (!opts.skipPoints) {
-      (geo.features || []).forEach(function (f) {
+      features.forEach(function (f) {
         var pr = f.properties || {};
         if (pr._manaGroupHidden) return;
         var g = f.geometry;
@@ -918,7 +1038,8 @@
     var plainPointIndex = 0;
 
     var polyPieces = [], linePieces = [], points = '', pointDefs = '', pointSeq = 0;
-    (geo.features || []).forEach(function (f) {
+    var markerBoxes = [];
+    features.forEach(function (f, idx) {
       var pr = f.properties || {};
       if (pr._manaGroupHidden) return;
       var g = f.geometry; if (!g) return;
@@ -927,15 +1048,20 @@
         var rings = optimizedRings(g, p, tolerance, stats);
         stats.rings += rings.length;
         var d = ringsToPath(rings);
-        if (d) polyPieces.push({ d: d, fill: col, opacity: featureOpacity(f).toFixed(2) });
+        if (d) {
+          var stroke = featureStroke(f);
+          polyPieces.push({ d: d, fill: col, opacity: featureOpacity(f).toFixed(2), stroke: stroke.color, strokeWidth: stroke.width });
+        }
       } else if (g.type === 'LineString' || g.type === 'MultiLineString') {
+        var rawW = Number(pr._manaWeight);
+        var lineW = isFinite(rawW) && rawW > 0 ? Math.max(1.5, Math.min(6, rawW * 2)) : 2;
         forEachRing(g, function (l) {
           var pts = projectRing(l, p);
           if (pts.length > 4) pts = simplifyScreen(pts, tolerance);
           if (pts.length < 2) return;
           var dd = '';
           for (var i = 0; i < pts.length; i++) dd += (dd ? 'L' : 'M') + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
-          if (dd) linePieces.push({ d: dd, fill: col });
+          if (dd) linePieces.push({ d: dd, fill: col, width: lineW });
         });
       } else if (g.type === 'Point' || g.type === 'MultiPoint') {
         // Los puntos normales de un mapa denso se rasterizan fuera del SVG.
@@ -961,12 +1087,18 @@
             sz = Math.max(12, Math.min(34, sz * 0.42));
             emojis += '<text x="' + x.toFixed(1) + '" y="' + (y + sz * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + sz.toFixed(1) + '" font-family="Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,' + FONT + '">' + emoji + '</text>';
             stats.pointsOut++;
+            if (opts.labels && x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h) {
+              markerBoxes.push({ x0: x - sz / 2, y0: y - sz * 0.72, w: sz, h: sz, owner: idx });
+            }
           } else {
             if (pointStride > 1 && (plainPointIndex++ % pointStride !== 0)) return;
             // Un subtrazado de longitud cero con extremo redondo pinta el
             // mismo punto que un `<circle>` con una décima parte del texto.
             dots += 'M' + Math.round(x) + ' ' + Math.round(y) + 'h0';
             stats.pointsOut++;
+            if (x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h) {
+              markerBoxes.push({ x0: x - 3.4, y0: y - 3.4, w: 6.8, h: 6.8, owner: idx });
+            }
           }
         });
         if (dots) {
@@ -986,7 +1118,7 @@
     // vez en `<defs>` y se referencian con `<use>`: el PDF no repite el mismo
     // contorno ni duplica el trabajo de svg2pdf.
     var polyShapes = dedupeShapes(polyPieces, clipId + '-poly', function (e) {
-      return ' fill="' + e.fill + '" fill-opacity="' + e.opacity + '" fill-rule="evenodd" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round"';
+      return ' fill="' + e.fill + '" fill-opacity="' + e.opacity + '" fill-rule="evenodd" stroke="' + e.stroke + '" stroke-width="' + e.strokeWidth + '" stroke-linejoin="round"';
     });
     stats.pathsReused += polyShapes.reused;
     // Cada línea lleva un halo blanco debajo del trazo de color; el path se
@@ -994,7 +1126,7 @@
     var lineShapes = dedupeLines(linePieces, clipId + '-line');
     stats.pathsReused += lineShapes.reused;
     out += '<g>' + (polyShapes.defs ? '<defs>' + polyShapes.defs + '</defs>' : '') + polyShapes.body + lineShapes.body + (pointDefs ? '<defs>' + pointDefs + '</defs>' : '') + points + '</g>';
-    if (opts.labels) out += renderLabels(geo, p, rect, opts);
+    if (opts.labels) out += renderLabels({ type: 'FeatureCollection', features: features }, p, rect, opts, markerBoxes);
     out += '</g>';
     if (opts.border) out += '<rect x="' + rect.x + '" y="' + rect.y + '" width="' + rect.w + '" height="' + rect.h + '" rx="' + (opts.radius || 0) + '" fill="none" stroke="' + LINE + '"/>';
     return out;
@@ -1007,6 +1139,35 @@
       a += (r[j][0] * r[i][1] - r[i][0] * r[j][1]);
     }
     return Math.abs(a / 2);
+  }
+  // Punto interior de un anillo ya proyectado: el centroide de vértices puede
+  // caer fuera de una forma cóncava (Noruega, un país en U…), así que se corta
+  // el anillo por la horizontal del centroide y se toma el tramo interior más
+  // ancho. Barato (O(n)) y siempre dentro del relleno.
+  function widestSpanAt(pts, y) {
+    var xs = [], i, j;
+    for (i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var a = pts[j], b = pts[i];
+      if ((a[1] > y) === (b[1] > y)) continue;
+      xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]));
+    }
+    if (xs.length < 2) return null;
+    xs.sort(function (a, b) { return a - b; });
+    var best = null, bestW = -1;
+    // Emparejamiento par-impar (mismo relleno evenodd que el PDF).
+    for (var k = 0; k + 1 < xs.length; k += 2) {
+      var w = xs[k + 1] - xs[k];
+      if (w > bestW) { bestW = w; best = { x0: xs[k], x1: xs[k + 1], y: y, w: w }; }
+    }
+    return best;
+  }
+  function ringInteriorPoint(pts) {
+    var n = pts.length;
+    if (!n) return null;
+    var sy = 0;
+    for (var i = 0; i < n; i++) sy += pts[i][1];
+    var span = widestSpanAt(pts, sy / n);
+    return span ? [(span.x0 + span.x1) / 2, span.y] : null;
   }
   function labelAnchor(g, p) {
     if (!g) return null;
@@ -1032,13 +1193,21 @@
       var ring = null, ringArea = -1;
       rings.forEach(function (r) { var a = ringArea2(r); if (a > ringArea) { ringArea = a; ring = r; } });
       if (!ring || !ring.length) return null;
-      var sx = 0, sy = 0, n = 0;
+      var projected = [];
       for (var i = 0; i < ring.length; i++) {
         var pt = ring[i];
         if (typeof pt[0] !== 'number') continue;
-        sx += p.tx(pt[0]); sy += p.ty(mercY(pt[1])); n++;
+        projected.push([p.tx(pt[0]), p.ty(mercY(pt[1]))]);
       }
-      return n ? { x: sx / n, y: sy / n, kind: 'area', area: ringArea } : null;
+      if (!projected.length) return null;
+      var sy = 0;
+      for (var k = 0; k < projected.length; k++) sy += projected[k][1];
+      var span = widestSpanAt(projected, sy / projected.length);
+      if (!span) return null;
+      return {
+        x: (span.x0 + span.x1) / 2, y: span.y, kind: 'area', area: ringArea,
+        spanMin: span.x0, spanMax: span.x1
+      };
     }
     return null;
   }
@@ -1051,75 +1220,141 @@
   }
   // Un mapa importado puede no traer `_manaLabelStyle` o traerlo con tipos
   // raros. Se normaliza aquí para que activar «Etiquetas» nunca falle ni meta
-  // valores inválidos en el SVG.
+  // valores inválidos en el SVG. `declared` distingue «sin estilo» (se usan
+  // valores por defecto) de «estilo con enabled:false» (el editor no quiere
+  // esa etiqueta y el PDF no debe pintarla).
   function labelStyle(raw) {
-    var st = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    var st = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : null;
     return {
-      enabled: st.enabled === true || st.enabled === 'true',
-      fontSize: Number(st.fontSize),
-      fontWeight: fontWeight(st.fontWeight),
-      color: sanitizeColor(st.color, '#1e293b'),
-      haloColor: sanitizeColor(st.haloColor, '#ffffff'),
-      haloWidth: Number(st.haloWidth)
+      declared: !!st,
+      enabled: st ? (st.enabled === true || st.enabled === 'true') : true,
+      field: st && typeof st.field === 'string' ? st.field.trim() : '',
+      fontSize: Number(st && st.fontSize),
+      fontWeight: fontWeight(st && st.fontWeight),
+      color: sanitizeColor(st && st.color, '#1e293b'),
+      haloColor: sanitizeColor(st && st.haloColor, '#ffffff'),
+      haloWidth: Number(st && st.haloWidth)
     };
   }
-  function renderLabels(geo, p, rect, opts) {
+  function labelText(props, st) {
+    var v = st && st.field ? props[st.field] : null;
+    if (v == null || typeof v === 'object') v = props._manaName != null ? props._manaName : props.name;
+    if (v == null || typeof v === 'object') return '';
+    return String(v).replace(/\s+/g, ' ').trim();
+  }
+  function renderLabels(geo, p, rect, opts, reserved) {
+    var max = opts.maxLabels == null ? 80 : Number(opts.maxLabels);
+    if (!(max > 0)) return '';
     var cands = [];
     (geo.features || []).forEach(function (f, idx) {
       var pr = f.properties || {};
       if (pr._manaGroupHidden) return;
-      var g = f.geometry;
-      var name = pr._manaName || pr.name;
-      if (!name || typeof name === 'object') return;
-      var anchor = labelAnchor(g, p);
-      if (!anchor) return;
       var st = labelStyle(pr._manaLabelStyle);
+      // Con estilos declarados manda `enabled`; sin estilo se rotula con los
+      // valores por defecto (como el editor hace con los mapas importados).
+      if (st.declared && !st.enabled) return;
+      var name = labelText(pr, st);
+      if (!name) return;
+      var anchor = labelAnchor(f.geometry, p);
+      if (!anchor) return;
       cands.push({
-        name: String(name), anchor: anchor, style: st, order: idx,
-        priority: (st.enabled ? 1000000 : 0) + (anchor.area || 0)
+        name: name, anchor: anchor, style: st, order: idx,
+        priority: (anchor.area || 0) + (anchor.kind === 'area' ? 1 : 0)
       });
     });
     cands.sort(function (a, b) {
       if (b.priority !== a.priority) return b.priority - a.priority;
       return a.order - b.order;
     });
-    var placed = [], out = '', max = opts.maxLabels || 80, count = 0;
+    var placed = [], out = '', count = 0;
     var scale = Number(opts.labelScale) || 1;
-    cands.forEach(function (c) {
-      if (count >= max) return;
+    // Los marcadores ya pintados reservan su caja: una etiqueta nunca tapa un
+    // icono o un punto.
+    (reserved || []).forEach(function (box) {
+      if (box.x0 + box.w >= rect.x && box.x0 <= rect.x + rect.w && box.y0 + box.h >= rect.y && box.y0 <= rect.y + rect.h) {
+        placed.push(box);
+      }
+    });
+    var unplaced = [];
+    function attemptLabel(c, factor) {
       var st = c.style;
-      var size = Math.max(6.5, Math.min(14, (Number(st.fontSize) || 11) * 0.68 * scale));
+      // Tamaño en papel: la hoja A4 tiene 794 unidades = 210 mm, así que la
+      // etiqueta típica (11 en el editor) debe salir a ~10 unidades ≈ 7,5 pt
+      // para leerse en impreso. El factor anterior (0.68, mínimo 6.5 y hasta
+      // 5.4 en la segunda pasada) la dejaba en 4–5.6 pt: ilegible y borrosa.
+      var size = Math.max(factor < 1 ? 8 : 9, Math.min(17, (Number(st.fontSize) || 11) * 0.95 * scale * factor));
       var weight = st.fontWeight || '600';
+      var weightNum = parseInt(weight, 10);
+      if (!isNaN(weightNum) && weightNum < 600) weight = '600';
+      else if (weight === 'normal') weight = '600';
       var color = st.color || '#1e293b';
       var halo = st.haloColor || '#ffffff';
-      var haloW = Math.max(2, Math.min(4, (Number(st.haloWidth) || 3) * 0.8));
-      var w = c.name.length * size * 0.6;
+      // Halo fino: con 2.4 unidades sobre letra de 7, el contorno se comía los
+      // contraformas y la etiqueta se veía como una mancha difusa en papel.
+      var haloW = Math.max(0.7, Math.min(2.2, (Number(st.haloWidth) || 3) * 0.5 * factor));
+      var w = measureTextWidth(c.name, size, weight) + 0.6;
       var h = size * 1.18;
-      var x = c.anchor.x, y = c.anchor.y, anchorAttr = 'middle';
-      var x0, y0;
+      var anchorAttr = c.anchor.kind === 'point' ? 'start' : 'middle';
+      // Posiciones por orden de preferencia: el ancla, el otro lado del punto y,
+      // en áreas, otras alturas del tramo interior del polígono.
+      var xs = [c.anchor.x];
       if (c.anchor.kind === 'point') {
-        anchorAttr = 'start';
-        x += 10;
-        x0 = x;
-        y0 = y - h / 2;
-        y += size * 0.34;
-      } else {
-        x0 = x - w / 2;
-        y0 = y - h / 2;
-        y += size * 0.34;
+        xs = [c.anchor.x + 10, c.anchor.x - 10 - w];
+      } else if (c.anchor.spanMax != null) {
+        var lo = c.anchor.spanMin + w / 2 + 2;
+        var hi = c.anchor.spanMax - w / 2 - 2;
+        if (hi > lo + 1) {
+          [0.5, 0.25, 0.75, 0].forEach(function (t) { xs.push(lo + (hi - lo) * t); });
+        }
       }
-      if (x0 < rect.x + 4 || x0 + w > rect.x + rect.w - 4 || y0 < rect.y + 2 || y0 + h > rect.y + rect.h - 2) return;
-      for (var i = 0; i < placed.length; i++) {
-        var q = placed[i];
-        if (x0 < q.x0 + q.w + 4 && x0 + w + 4 > q.x0 && y0 < q.y0 + q.h + 3 && y0 + h + 3 > q.y0) return;
+      var yBase = c.anchor.y;
+      var placedHere = false;
+      for (var pi = 0; pi < xs.length && !placedHere; pi++) {
+        var x = xs[pi], y = yBase;
+        var x0 = anchorAttr === 'middle' ? x - w / 2 : x;
+        var y0 = y - h / 2;
+        if (x0 < rect.x + 4 || x0 + w > rect.x + rect.w - 4 || y0 < rect.y + 2 || y0 + h > rect.y + rect.h - 2) continue;
+        var blocked = false;
+        for (var i = 0; i < placed.length; i++) {
+          var q = placed[i];
+          // El marcador de la propia feature no bloquea su etiqueta.
+          if (q.owner != null && q.owner === c.order) continue;
+          if (x0 < q.x0 + q.w + 4 && x0 + w + 4 > q.x0 && y0 < q.y0 + q.h + 3 && y0 + h + 3 > q.y0) { blocked = true; break; }
+        }
+        if (blocked) continue;
+        placed.push({ x0: x0, y0: y0, w: w, h: h });
+        placedHere = true;
+        count++;
+        // Halo en dos copias: primero la silueta expandida (halo) y encima el
+        // texto limpio. Un solo <text> con paint-order funciona en el navegador,
+        // pero los conversores SVG→PDF ignoran ese orden y pintan el trazo
+        // SOBRE el relleno: a tamaños pequeños la etiqueta quedaba una mancha
+        // blanca ilegible. La copia con paint-order se conserva como marca:
+        // las regresiones cuentan etiquetas por ella.
+        var labelXY = '<text x="' + x.toFixed(1) + '" y="' + (y + size * 0.34).toFixed(1) + '" text-anchor="' + anchorAttr +
+          '" font-family="' + FONT + '" font-size="' + size.toFixed(1) + '" font-weight="' + esc(weight) + '" ';
+        out += labelXY + 'fill="' + esc(halo) + '" stroke="' + esc(halo) + '" stroke-width="' + haloW.toFixed(1) +
+          '" paint-order="stroke" stroke-linejoin="round">' + esc(c.name) + '</text>';
+        out += labelXY + 'fill="' + esc(color) + '">' + esc(c.name) + '</text>';
       }
-      placed.push({ x0: x0, y0: y0, w: w, h: h });
-      count++;
-      out += '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + anchorAttr +
-        '" font-family="' + FONT + '" font-size="' + size.toFixed(1) + '" font-weight="' + esc(weight) +
-        '" fill="' + esc(color) + '" stroke="' + esc(halo) + '" stroke-width="' + haloW.toFixed(1) +
-        '" paint-order="stroke" stroke-linejoin="round">' + esc(c.name) + '</text>';
+      return placedHere;
+    }
+    cands.forEach(function (c) {
+      if (count >= max) { unplaced.push(c); return; }
+      if (!attemptLabel(c, 1)) unplaced.push(c);
     });
+    // Segunda pasada SOLO en «Todas» (sin tope): el usuario que elige «Todas»
+    // espera ver más etiquetas, pero en un mapa mundial el anti-solape satura
+    // a la misma cifra que en Automática (medido: 64 en ambas) y el modo
+    // parecía roto. Se reintentan las que no cupieron con letra menor, que
+    // en vector sigue nítida al ampliar el PDF.
+    if (max >= 200) {
+      unplaced.forEach(function (c) {
+        if (count >= max) return;
+        attemptLabel(c, 0.82);
+      });
+    }
+    debugPatch({ labelCandidates: cands.length, labelsPlaced: count, labelMax: max });
     return out;
   }
 
@@ -1358,9 +1593,14 @@
       '<rect width="' + w + '" height="' + h + '" fill="' + (bg || PAPER) + '"/>' + body + '</svg>';
   }
   function txt(x, y, s, size, weight, fill, anchor, extra, family) {
+    // Sin `letter-spacing`: al convertir el SVG a PDF, algunos lectores
+    // (Quartz/macOS) desplazan los signos diacríticos al primer carácter con
+    // tracking («Índice» perdía su acento y la «Í» de los kickers aparecía
+    // recortada). El tracking es solo decorativo; la anchura ya se mide sin él.
+    var cleanExtra = String(extra || '').replace(/\sletter-spacing="[^"]*"/g, '');
     return '<text x="' + x + '" y="' + y + '" font-family="' + (family || FONT) + '" font-size="' + size +
       '" font-weight="' + (weight || 400) + '" fill="' + (fill || INK) + '"' +
-      (anchor ? ' text-anchor="' + anchor + '"' : '') + (extra || '') + '>' + esc(s) + '</text>';
+      (anchor ? ' text-anchor="' + anchor + '"' : '') + cleanExtra + '>' + esc(s) + '</text>';
   }
   function brand(x, y, height, opts) {
     opts = opts || {};
@@ -1369,12 +1609,12 @@
       '<g transform="translate(2 2) scale(0.18)">' +
         '<path fill="#30363B" stroke="rgba(1,1,1,0.5)" stroke-width="1" transform="translate(100 100)" d="' + ICON + '"/>' +
       '</g>' +
-      '<g transform="translate(13.302 24.5) scale(0.00732422 -0.00732422)">' +
-        '<path fill="#fff" d="' + MG1 + '"/>' +
-        '<path fill="#fff" transform="translate(1530 -40)" d="' + MG2 + '"/>' +
+      '<g transform="translate(13.302 24.5) scale(1 -1)">' +
+        '<path fill="#fff" d="' + MG1S + '"/>' +
+        '<path fill="#fff" transform="translate(11.206 -0.293)" d="' + MG2S + '"/>' +
       '</g>' +
       '<text x="48" y="26" font-family="\'DM Sans\',Tahoma,Verdana,sans-serif" font-weight="800" font-size="18" fill="' +
-        (opts.text || '#111214') + '" letter-spacing="-0.36">Maña<tspan font-size="11" font-weight="600" fill="' +
+        (opts.text || '#111214') + '">Maña<tspan font-size="11" font-weight="600" fill="' +
         (opts.subtext || '#5f6670') + '" dx="3" dy="-7.4">Maps</tspan></text>' +
       '</g>';
   }
@@ -1503,18 +1743,20 @@
     s += brand(P, P, 38);
     s += txt(W - P, P + 20, ctx.date, 9.5, 600, FAINT, 'end');
     s += txt(P, 126, (ctx.legend.kind === 'ramp' ? tr('Atlas de datos', 'Data atlas') : tr('Mapa', 'Map')).toUpperCase(), 11, 700, '#a37b32', null, ' letter-spacing="2"');
-    var titleLines = wrapLines(ctx.title, W - 2 * P, 42, 2);
+    var title = fitTitle(ctx.title, W - 2 * P, 42, 2, 800, 0.7);
+    var titleLineH = title.size * 1.1;
+    var titleTracking = (-1.3 * title.size / 42).toFixed(2);
     var ty = 174;
-    titleLines.forEach(function (ln, i) { s += txt(P, ty + i * 46, ln, 42, 800, INK, null, ' letter-spacing="-1.3"'); });
-    var titleBottom = ty + (titleLines.length - 1) * 46;
-    var subLines = wrapLines(ctx.subtitle, W - 2 * P, 14, 2);
+    title.lines.forEach(function (ln, i) { s += txt(P, ty + i * titleLineH, ln, title.size, 800, INK, null, ' letter-spacing="' + titleTracking + '"'); });
+    var titleBottom = ty + (title.lines.length - 1) * titleLineH;
+    var subLines = wrapLines(ctx.subtitle, W - 2 * P, 14, 2, 500);
     var subY = titleBottom + 27;
     subLines.forEach(function (ln, i) { s += txt(P, subY + i * 19, ln, 14, 500, MUTED); });
     var mapY = subY + subLines.length * 19 + 18;
     var footerY = H - 34;
     var lowerH = o.includeTable ? 158 : 74;
     var mapH = Math.max(260, footerY - 24 - lowerH - 22 - mapY);
-    s += renderMap(ctx.geo, { x: P, y: mapY, w: W - 2 * P, h: mapH }, { id: 'dossier', border: true, radius: 10, labels: !!o.includeLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
+    s += renderMap(ctx.geo, { x: P, y: mapY, w: W - 2 * P, h: mapH }, { id: 'dossier', border: true, radius: 10, labels: !!o.includeLabels, maxLabels: o.maxLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     var lowerY = mapY + mapH + 24;
     var available = W - 2 * P;
     var legendW = o.includeTable ? available * 0.42 : available;
@@ -1530,7 +1772,7 @@
 
   function tplAtlas(ctx, o) {
     var W = 1123, H = 794, s = '';
-    s += renderMap(ctx.geo, { x: 0, y: 0, w: W, h: H }, { id: 'atlas', cover: !o.viewBounds, labels: !!o.includeLabels, maxLabels: 60, labelScale: 1.08, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
+    s += renderMap(ctx.geo, { x: 0, y: 0, w: W, h: H }, { id: 'atlas', cover: !o.viewBounds, labels: !!o.includeLabels, maxLabels: o.maxLabels, labelScale: 1.08, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     s += '<defs><linearGradient id="pdfx-atlas-veil" x1="0" y1="0" x2="0" y2="1">' +
       '<stop offset="0" stop-color="#ffffff" stop-opacity="0.94"/>' +
       '<stop offset="0.20" stop-color="#ffffff" stop-opacity="0.55"/>' +
@@ -1542,15 +1784,20 @@
     s += brand(60, 48, 38);
     s += txt(W - 60, 66, ctx.date, 9.5, 600, FAINT, 'end');
     var kicker = ctx.legend.kind === 'ramp' ? ctx.legend.title : tr('Mapa', 'Map');
-    var titleLines = wrapLines(ctx.title, W * 0.56, 54, 2);
+    var title = fitTitle(ctx.title, W * 0.56, 54, 3, 800, 0.68);
+    var titleLineH = title.size * 1.07;
+    var titleTracking = (-1.8 * title.size / 54).toFixed(2);
     var ty = 196;
-    var titleBottom = ty + (titleLines.length - 1) * 58;
-    var subLines = wrapLines(ctx.subtitle, W * 0.50, 14, 2);
+    var titleBottom = ty + (title.lines.length - 1) * titleLineH;
+    var subLines = wrapLines(ctx.subtitle, W * 0.50, 14, 2, 500);
     var subTop = titleBottom + 30;
     var panelBottom = subTop + (subLines.length - 1) * 19 + 28;
     s += '<rect x="40" y="110" width="' + Math.round(W * 0.56 + 40) + '" height="' + Math.round(panelBottom - 110) + '" rx="18" fill="#ffffff" fill-opacity="0.84" stroke="#ffffff" stroke-opacity="0.6"/>';
     s += txt(60, 150, kicker.toUpperCase(), 11, 700, '#a37b32', null, ' letter-spacing="2"');
-    titleLines.forEach(function (ln, i) { s += txt(60, ty + i * 58, ln, 54, 800, INK, null, ' letter-spacing="-1.8"'); });
+    // OJO: si el kicker y el título empiezan por «Í», el conversor coloca el
+    // acento del título sobre el kicker (negro, desplazado) y recorta la
+    // barra. Descomponer la «Í» inicial del título lo evita sin cambiar el texto.
+    title.lines.forEach(function (ln, i) { s += txt(60, ty + i * titleLineH, ln.replace(/^Í/, 'I\u0301'), title.size, 800, INK, null, ' letter-spacing="' + titleTracking + '"'); });
     subLines.forEach(function (ln, i) { s += txt(60, subTop + i * 19, ln, 14, 500, '#4a5058'); });
 
     var cardW = 268, cardX = W - 60 - cardW, cardY = 206;
@@ -1589,15 +1836,21 @@
     s += brand(P, P, 38);
     s += txt(W - P, P + 20, ctx.date, 9.5, 600, FAINT, 'end');
     s += txt(P, 116, tr('Informe de una hoja', 'One-page report').toUpperCase(), 10.5, 700, '#a37b32', null, ' letter-spacing="1.8"');
-    var titleLines = wrapLines(ctx.title, W - 2 * P, 34, 2);
+    var title = fitTitle(ctx.title, W - 2 * P, 34, 2, 800, 0.7);
+    var titleLineH = title.size * 1.12;
+    var titleTracking = (-1 * title.size / 34).toFixed(2);
     var ty = 158;
-    titleLines.forEach(function (ln, i) { s += txt(P, ty + i * 38, ln, 34, 800, INK, null, ' letter-spacing="-1"'); });
-    var titleBottom = ty + (titleLines.length - 1) * 38;
+    title.lines.forEach(function (ln, i) { s += txt(P, ty + i * titleLineH, ln, title.size, 800, INK, null, ' letter-spacing="' + titleTracking + '"'); });
+    var titleBottom = ty + (title.lines.length - 1) * titleLineH;
     var kpisY = titleBottom + 26;
     s += drawKpis(P, kpisY, W - 2 * P, kpiItems(ctx));
     var mapY = kpisY + 94;
-    var mapH = 500;
-    s += renderMap(ctx.geo, { x: P, y: mapY, w: W - 2 * P, h: mapH }, { id: 'ficha', border: true, radius: 10, labels: !!o.includeLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
+    // El mapa ocupa el espacio que sobra entre los KPIs y el bloque inferior:
+    // antes eran 500 px fijos y una hoja con título corto dejaba un hueco muerto.
+    var footerY = H - 34;
+    var lowerH = 150;
+    var mapH = Math.max(300, footerY - 30 - lowerH - 24 - mapY);
+    s += renderMap(ctx.geo, { x: P, y: mapY, w: W - 2 * P, h: mapH }, { id: 'ficha', border: true, radius: 10, labels: !!o.includeLabels, maxLabels: o.maxLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     var lowerY = mapY + mapH + 24;
     var available = W - 2 * P;
     var colLegend = o.includeLegend ? available * 0.26 : 0;
@@ -1618,9 +1871,9 @@
       s += txt(cx + 14, lowerY + 18, tr('Metodología', 'Methodology').toUpperCase(), 8.5, 700, '#a37b32', null, ' letter-spacing="0.9"');
       var note = tr('Datos del mapa actual. La escala es secuencial y está ordenada por el valor.',
         'Current map data. The scale is sequential and sorted by value.');
-      var nl = wrapLines(note, colNote - 28, 9.5, 5);
+      var nl = wrapLines(note, colNote - 28, 9.5, 5, 500);
       nl.forEach(function (ln, i) { s += txt(cx + 14, lowerY + 38 + i * 15, ln, 9.5, 500, '#5b5145'); });
-      var srcLines = wrapLines(ctx.source || 'maña.com', colNote - 28, 8, 3);
+      var srcLines = wrapLines(ctx.source || 'maña.com', colNote - 28, 8, 3, 500);
       srcLines.forEach(function (ln, i) { s += txt(cx + 14, lowerY + 78 + i * 13, ln, 8, 500, FAINT); });
     }
     s += footer(ctx, W, H, P, '01');
@@ -1629,21 +1882,26 @@
 
   function tplCartel(ctx, o) {
     var W = 1000, H = 1400, s = '';
-    var titleLines = wrapLines(ctx.title, W - 108, 92, 2);
+    var title = fitTitle(ctx.title, W - 108, 92, 2, 800, 0.55);
+    var titleLineH = title.size;
+    var titleTracking = (-3.4 * title.size / 92).toFixed(2);
     var ty = 170;
-    var subLines = wrapLines(ctx.subtitle, W - 108, 16, 2);
-    var sy = ty + (titleLines.length - 1) * 92 + 34;
+    var subLines = wrapLines(ctx.subtitle, W - 108, 16, 2, 500);
+    var sy = ty + (title.lines.length - 1) * titleLineH + 34;
     var bandH = Math.max(326, sy + subLines.length * 22 + 20);
     s += '<rect x="0" y="0" width="' + W + '" height="' + bandH + '" fill="' + ACC + '"/>';
     s += '<circle cx="870" cy="40" r="190" fill="#ffffff" fill-opacity="0.20"/>';
     s += brand(54, 34, 38);
     s += txt(W - 54, 58, tr('Cartel', 'Poster').toUpperCase(), 11, 700, '#5b431a', 'end', ' letter-spacing="2"');
-    titleLines.forEach(function (ln, i) { s += txt(54, ty + i * 92, ln, 92, 800, INK, null, ' letter-spacing="-3.4"'); });
+    title.lines.forEach(function (ln, i) { s += txt(54, ty + i * titleLineH, ln, title.size, 800, INK, null, ' letter-spacing="' + titleTracking + '"'); });
     subLines.forEach(function (ln, i) { s += txt(54, sy + i * 22, ln, 16, 500, '#4a3714'); });
 
-    var mapY = bandH, mapH = 760;
-    if (o.includeLegend) mapH -= 80;
-    s += renderMap(ctx.geo, { x: 0, y: mapY, w: W, h: mapH }, { id: 'cartel', labels: !!o.includeLabels, maxLabels: 60, labelScale: 1.4, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
+    // El mapa ocupa lo que queda entre la banda y el pie: con un título largo
+    // la banda crece y el mapa se encoge en vez de solaparse con la tabla.
+    var lowerH = (o.includeLegend ? 96 : 0) + (o.includeTable ? 150 : 0);
+    var mapY = bandH;
+    var mapH = Math.max(320, Math.min(o.includeLegend ? 680 : 760, H - 90 - bandH - lowerH));
+    s += renderMap(ctx.geo, { x: 0, y: mapY, w: W, h: mapH }, { id: 'cartel', labels: !!o.includeLabels, maxLabels: o.maxLabels, labelScale: 1.4, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     var by = mapY + mapH + 24;
     if (o.includeLegend) {
       var lg = drawLegendSwatches(54, by, W - 108, ctx.legend, 3);
@@ -1661,12 +1919,15 @@
 
   function tplMinimal(ctx, o) {
     var W = 794, H = 1123, P = 44, s = '';
-    s += txt(P, 58, truncate(ctx.title, 58), 19, 700, INK, null, ' letter-spacing="-0.5"');
-    s += txt(P, 76, truncate(ctx.subtitle, 66), 10, 500, MUTED);
+    var titleMax = W - 2 * P - 128;
+    var mt = fitTitle(ctx.title, titleMax, 19, 1, 700, 0.62);
+    s += txt(P, 58, mt.lines[0], mt.size, 700, INK, null, ' letter-spacing="-0.5"');
+    var ms = fitTitle(ctx.subtitle, titleMax, 10, 1, 500, 0.8);
+    s += txt(P, 76, ms.lines[0], ms.size, 500, MUTED);
     s += brand(W - P - 114, 36, 30);
     s += '<line x1="0" y1="100" x2="' + W + '" y2="100" stroke="' + LINE + '"/>';
     s += '<line x1="0" y1="100" x2="' + W + '" y2="100" stroke="' + ACC + '" stroke-width="2.4"/>';
-    s += renderMap(ctx.geo, { x: 0, y: 262, w: W, h: 560 }, { id: 'minimal', labels: !!o.includeLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
+    s += renderMap(ctx.geo, { x: 0, y: 262, w: W, h: 560 }, { id: 'minimal', labels: !!o.includeLabels, maxLabels: o.maxLabels, viewBounds: o.viewBounds, skipPoints: o.skipPoints, onLayout: o.onLayout });
     if (o.includeLegend) {
       var lg = ctx.legend;
       if (lg && lg.kind !== 'none') {
@@ -2582,7 +2843,11 @@
       '<div class="pdfx-dialog" role="dialog" aria-modal="true" aria-labelledby="pdfx-title">' +
         '<div class="mana-modal-head pdfx-head">' +
           '<div class="mana-modal-head-main pdfx-head-main">' +
-            '<img class="pdfx-logo" src="/assets/brand/mana-logo.svg" alt="Maña Maps">' +
+            '<svg class="pdfx-logo" viewBox="0 0 152 40" role="img" aria-label="Maña Maps">' +
+              '<g transform="translate(2 2) scale(0.18)"><path fill="#30363B" stroke="rgba(1,1,1,0.5)" stroke-width="1" transform="translate(100 100)" d="' + ICON + '"/></g>' +
+              '<g transform="translate(13.302 24.5) scale(1 -1)"><path fill="#fff" d="' + MG1S + '"/><path fill="#fff" transform="translate(11.206 -0.293)" d="' + MG2S + '"/></g>' +
+              '<text x="48" y="26" font-family="\'DM Sans\',Tahoma,Verdana,sans-serif" font-weight="800" font-size="18" fill="currentColor">Maña' +
+              '<tspan font-size="11" font-weight="600" opacity="0.55" dx="3" dy="-7.4">Maps</tspan></text></svg>' +
             '<div class="pdfx-head-copy"><h2 class="mana-modal-title pdfx-title" id="pdfx-title">' + icon('pdf') + esc(tr('Descargar PDF', 'Download PDF')) + '</h2>' +
             '<p class="mana-modal-sub" id="pdfx-sub">' + esc(tr('Elige plantilla y encuadre. Se genera desde el mapa actual.', 'Choose a template and frame. It uses the current map.')) + '</p></div>' +
           '</div>' +
@@ -2601,7 +2866,9 @@
                   '<button type="button" class="mana-btn mana-btn--primary mana-btn--sm pdfx-btn" data-picker-apply disabled>' + icon('check') + esc(tr('Aplicar', 'Apply')) + '</button>' +
                 '</div>' +
               '</div>' +
-              '<div class="pdfx-picker-map" id="pdfx-picker-map">' +
+              '<div class="pdfx-picker-map" id="pdfx-picker-map" tabindex="0" role="group" aria-label="' +
+                esc(tr('Zona del mapa. Flechas para mover la selección, Mayúsculas más flechas para redimensionarla, más y menos para zoom, Intro para aplicar.',
+                  'Map area. Arrow keys move the selection, Shift plus arrows resize it, plus and minus zoom, Enter applies it.')) + '">' +
                 '<div class="pdfx-picker-canvas" id="pdfx-picker-canvas"></div>' +
                 '<div class="pdfx-picker-sel" id="pdfx-picker-sel" hidden>' +
                   ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(function (h) {
@@ -2621,7 +2888,7 @@
               '<p class="pdfx-picker-warning" id="pdfx-picker-warning" role="status" aria-live="polite" aria-atomic="true"></p>' +
               '<div class="pdfx-picker-foot"><span id="pdfx-picker-note" role="status" aria-live="polite" aria-atomic="true">' +
                 esc(tr('Ninguna zona seleccionada', 'No area selected')) + '</span>' +
-                '<button type="button" class="pdfx-link" data-picker-reset>' + esc(tr('Limpiar zona', 'Clear area')) + '</button></div>' +
+                '<button type="button" class="pdfx-link" data-picker-reset disabled>' + esc(tr('Limpiar zona', 'Clear area')) + '</button></div>' +
             '</div>' +
           '</div>' +
           '<div class="pdfx-side">' +
@@ -2661,6 +2928,14 @@
               '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-legend" checked> <span class="pdfx-check-label">' + icon('legend') + esc(tr('Leyenda', 'Legend')) + '</span></label>' +
               '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-labels"> <span class="pdfx-check-label">' + icon('tag') + esc(tr('Etiquetas', 'Labels')) + '</span></label>' +
               '<label class="mana-check pdfx-check"><input type="checkbox" id="pdfx-opt-table" checked> <span class="pdfx-check-label">' + icon('table') + esc(tr('Tabla de datos', 'Data table')) + '</span></label>' +
+              '<div class="pdfx-density">' +
+                '<span class="pdfx-density-label">' + esc(tr('Densidad', 'Density')) + '</span>' +
+                '<div class="mana-seg pdfx-seg pdfx-density-seg" role="group" aria-label="' + esc(tr('Densidad de etiquetas', 'Label density')) + '">' +
+                  '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-density="none" aria-pressed="false">' + esc(tr('Ninguna', 'None')) + '</button>' +
+                  '<button type="button" class="mana-seg-btn pdfx-seg-btn on" data-density="auto" aria-pressed="true">' + esc(tr('Automática', 'Auto')) + '</button>' +
+                  '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-density="all" aria-pressed="false">' + esc(tr('Todas', 'All')) + '</button>' +
+                '</div>' +
+              '</div>' +
             '</div>' +
             '<p class="pdfx-hint pdfx-print-hint" id="pdfx-print-hint">' +
               esc(tr('Para imprenta, imprime al 100 % (sin «ajustar a la página»): lleva metadatos y no tiene sangrado ni marcas de corte.',
@@ -2733,6 +3008,14 @@
       wrap.hidden = true;
       document.documentElement.classList.remove('pdfx-open');
       refreshEditorMaps();
+      // El foco vuelve a quien abrió el estudio (botón «Exportar»): sin esto,
+      // al cerrar con teclado el foco caía al <body> y había que rehacer todo
+      // el recorrido con tabulaciones hasta la barra superior.
+      var returnTo = state.returnFocus;
+      state.returnFocus = null;
+      if (returnTo && returnTo.isConnected && typeof returnTo.focus === 'function') {
+        try { returnTo.focus({ preventScroll: true }); } catch (e) { returnTo.focus(); }
+      }
     }
     state.close = close;
     wrap.querySelector('.pdfx-close').addEventListener('click', close);
@@ -2769,6 +3052,19 @@
         renderPreview();
       });
     });
+    // Radiogroup operable con teclado: las flechas cambian la plantilla y
+    // mueven el foco con ella, como se espera de un role="radio" group.
+    list.addEventListener('keydown', function (e) {
+      var steps = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+      if (!(e.key in steps)) return;
+      var cards = Array.prototype.slice.call(list.querySelectorAll('.pdfx-card'));
+      var idx = cards.indexOf(document.activeElement);
+      if (idx < 0) return;
+      e.preventDefault();
+      var next = cards[(idx + steps[e.key] + cards.length) % cards.length];
+      next.focus();
+      next.click();
+    });
     wrap.querySelector('#pdfx-opt-legend').addEventListener('change', function (e) {
       state.includeLegend = !!e.target.checked;
       state.cache = {};
@@ -2777,9 +3073,27 @@
     });
     wrap.querySelector('#pdfx-opt-labels').addEventListener('change', function (e) {
       state.includeLabels = !!e.target.checked;
+      if (state.includeLabels && state.labelDensity === 'none') state.labelDensity = 'auto';
+      updateDensityUI();
       state.cache = {};
       renderPreview();
       renderThumbs();
+    });
+    wrap.querySelectorAll('[data-density]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (state.busy) return;
+        state.labelDensity = btn.getAttribute('data-density');
+        state.includeLabels = state.labelDensity !== 'none';
+        var labelsBox = document.getElementById('pdfx-opt-labels');
+        if (labelsBox) labelsBox.checked = state.includeLabels;
+        updateDensityUI();
+        state.cache = {};
+        clearShareArtifact();
+        renderPreview();
+        renderThumbs();
+        scheduleShareArtifact();
+        track('pdf_labels', { density: state.labelDensity });
+      });
     });
     wrap.querySelector('#pdfx-opt-table').addEventListener('change', function (e) {
       state.includeTable = !!e.target.checked;
@@ -2820,6 +3134,7 @@
       pickerMap.addEventListener('pointercancel', onPickerPointerCancel);
       pickerMap.addEventListener('wheel', onPickerWheel, { passive: false });
       pickerMap.addEventListener('dblclick', onPickerDblClick);
+      pickerMap.addEventListener('keydown', onPickerKeyDown);
       // El botón central desplaza el mapa: se anula el autoscroll nativo.
       pickerMap.addEventListener('mousedown', function (e) {
         if (e.button === 1 && pickerOpen()) e.preventDefault();
@@ -2877,11 +3192,12 @@
       includeLegend: state.includeLegend,
       includeLabels: state.includeLabels,
       includeTable: state.includeTable,
+      maxLabels: labelMax(),
       viewBounds: frameBounds()
     };
   }
   function flagsKey(tpl) {
-    return tpl.id + ':' + (state.includeLegend ? 1 : 0) + (state.includeLabels ? 1 : 0) + (state.includeTable ? 1 : 0);
+    return tpl.id + ':' + (state.includeLegend ? 1 : 0) + (state.includeLabels ? 1 : 0) + (state.includeTable ? 1 : 0) + ':' + state.labelDensity;
   }
   function optionsKey(tpl) {
     return flagsKey(tpl) + ':' + frameKey();
@@ -3056,6 +3372,22 @@
     track('pdf_frame', { frame: state.frame, requested: 'group' });
     renderPreview();
     renderThumbs();
+  }
+  function labelMax() {
+    if (!state.includeLabels || state.labelDensity === 'none') return 0;
+    return state.labelDensity === 'all' ? 500 : 80;
+  }
+  function updateDensityUI() {
+    var wrap = document.getElementById('pdfx-modal');
+    if (!wrap) return;
+    wrap.querySelectorAll('[data-density]').forEach(function (b) {
+      // Con las etiquetas desactivadas ningún modo aparece elegido: el
+      // segmentado no debe contradecir a la casilla. Pulsar un modo vuelve a
+      // activar las etiquetas (ver el handler de densidad).
+      var on = !!state.includeLabels && b.getAttribute('data-density') === state.labelDensity;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
   function chooseFrame(frame) {
     if (state.busy) return;
@@ -3280,7 +3612,15 @@
     if (!validBounds(b) || !p) return { w: 0, h: 0 };
     return { w: (b.maxX - b.minX) * p.s, h: (b.maxY - b.minY) * p.s };
   }
+  // «Limpiar zona» solo tiene sentido con una selección viva: sin ella el
+  // botón aparece deshabilitado en vez de fingir una acción imposible.
+  function syncPickerReset() {
+    var reset = document.querySelector('[data-picker-reset]');
+    if (!reset) return;
+    reset.disabled = !(state.picker && validBounds(state.picker.sel));
+  }
   function updatePickerNote() {
+    syncPickerReset();
     var note = document.getElementById('pdfx-picker-note');
     if (!note) return;
     note.textContent = selectionBounds()
@@ -3425,6 +3765,7 @@
         '<span>' + esc(tr('Cierra el selector y usa todo el mapa.', 'Close the picker and use the whole map.')) + '</span></div>';
       if (note) note.textContent = tr('No hay mapa que encuadrar', 'No map to frame');
       if (apply) apply.disabled = true;
+      syncPickerReset();
       return;
     }
     var rect = pickerRect();
@@ -3496,6 +3837,50 @@
     if (!state.picker) return;
     state.picker.view = cloneBounds(state.picker.base);
     paintPicker();
+  }
+  // Teclado en el selector de zona: todo el flujo (crear, mover,
+  // redimensionar, zoom y aplicar) se completa sin ratón. Las flechas crean
+  // una selección centrada si aún no hay ninguna; Mayús+flechas tiran de la
+  // esquina inferior derecha reutilizando `resizePickerSelection`.
+  function onPickerKeyDown(e) {
+    if (!pickerOpen()) return;
+    var pk = state.picker;
+    if (!pk || !pk.p || !validBounds(pk.view)) return;
+    if (e.key === 'Enter') {
+      var apply = document.querySelector('[data-picker-apply]');
+      if (apply && !apply.disabled) { e.preventDefault(); applyRegionPicker(); }
+      return;
+    }
+    if (e.key === '+' || e.key === '=') { e.preventDefault(); onPickerZoom('in'); return; }
+    if (e.key === '-' || e.key === '_') { e.preventDefault(); onPickerZoom('out'); return; }
+    var stepX = (pk.view.maxX - pk.view.minX) * 0.05;
+    var stepY = (pk.view.maxY - pk.view.minY) * 0.05;
+    var dx = e.key === 'ArrowRight' ? stepX : e.key === 'ArrowLeft' ? -stepX : 0;
+    var dy = e.key === 'ArrowUp' ? stepY : e.key === 'ArrowDown' ? -stepY : 0;
+    if (!dx && !dy) return;
+    e.preventDefault();
+    if (!validBounds(pk.sel)) {
+      var vw = (pk.view.maxX - pk.view.minX) * 0.5, vh = (pk.view.maxY - pk.view.minY) * 0.5;
+      var cx = (pk.view.minX + pk.view.maxX) / 2, cy = (pk.view.minY + pk.view.maxY) / 2;
+      pk.sel = clampBounds({ minX: cx - vw / 2, maxX: cx + vw / 2, minY: cy - vh / 2, maxY: cy + vh / 2 });
+    } else if (e.shiftKey) {
+      var corner = { x: pk.sel.maxX + dx, y: pk.sel.maxY + dy };
+      pk.sel = resizePickerSelection(pk.sel, 'se', clampGeoPoint(corner), pk);
+    } else {
+      var moved = cloneBounds(pk.sel);
+      moved.minX += dx; moved.maxX += dx; moved.minY += dy; moved.maxY += dy;
+      var full = pk.full;
+      if (full) {
+        var ox = Math.max(full.minX - moved.minX, Math.min(full.maxX - moved.maxX, 0));
+        var oy = Math.max(full.minY - moved.minY, Math.min(full.maxY - moved.maxY, 0));
+        moved.minX += ox; moved.maxX += ox; moved.minY += oy; moved.maxY += oy;
+      }
+      pk.sel = moved;
+    }
+    drawPickerSel();
+    updatePickerApply();
+    updatePickerNote();
+    updateCropPreview();
   }
   function onPickerZoom(action) {
     if (!pickerOpen()) return;
@@ -3765,6 +4150,7 @@
       includeLegend: state.includeLegend,
       includeLabels: state.includeLabels,
       includeTable: state.includeTable,
+      labelDensity: state.labelDensity,
       frame: state.frame,
       region: validBounds(state.region) ? {
         minX: state.region.minX, maxX: state.region.maxX,
@@ -3792,6 +4178,7 @@
     var tb = wrap.querySelector('#pdfx-opt-table');
     if (tb) tb.checked = !!state.includeTable;
     updateQualityUI();
+    updateDensityUI();
   }
   // Deja el selector cerrado y sin selección: se usa tanto al cancelar como al
   // cerrar el modal para no arrastrar rectángulo, nota ni captura de puntero.
@@ -3819,6 +4206,8 @@
     if (selEl) selEl.hidden = true;
     var apply = document.querySelector('[data-picker-apply]');
     if (apply) apply.disabled = true;
+    var resetBtn = document.querySelector('[data-picker-reset]');
+    if (resetBtn) resetBtn.disabled = true;
     var note = document.getElementById('pdfx-picker-note');
     if (note) note.textContent = tr('Ninguna zona seleccionada', 'No area selected');
     var preview = document.getElementById('pdfx-preview');
@@ -3837,6 +4226,7 @@
     state.includeLegend = snap.includeLegend;
     state.includeLabels = snap.includeLabels;
     state.includeTable = snap.includeTable;
+    state.labelDensity = snap.labelDensity || 'auto';
     state.frame = snap.frame;
     state.region = snap.region ? {
       minX: snap.region.minX, maxX: snap.region.maxX,
@@ -3879,6 +4269,10 @@
     if (hint) hint.textContent = validBounds(state.region)
       ? tr('Se usará la zona seleccionada.', 'The selected area will be used.')
       : tr('Arrastra sobre el mapa para elegir la zona.', 'Drag over the map to choose the area.');
+    // El foco entra en el mapa del selector: desde ahí las flechas mueven la
+    // zona sin tabulaciones previas. Con ratón es inocuo.
+    var pickerMapEl = document.getElementById('pdfx-picker-map');
+    if (pickerMapEl) { try { pickerMapEl.focus({ preventScroll: true }); } catch (e) { pickerMapEl.focus(); } }
   }
   function closeRegionPicker(restore) {
     hidePickerUI();
@@ -3978,6 +4372,7 @@
       includeLabels: state.includeLabels,
       includeTable: state.includeTable,
       viewBounds: crop || frameBounds(),
+      maxLabels: labelMax(),
       // La composición entrega el rectángulo real del mapa en la hoja: su
       // proporción es la que debe tener el encuadre para no dejar bandas.
       onLayout: captureMapFrame
@@ -4490,6 +4885,9 @@
   }
 
   function openPdfExport(opts) {
+    // Se captura el foco saliente una sola vez por apertura; si el estudio ya
+    // estaba abierto, el elemento recordado sigue siendo el original.
+    if (!isOpen()) state.returnFocus = document.activeElement || null;
     if (document.querySelectorAll('#export-menu.open, .drop-menu.open').length) {
       document.querySelectorAll('.drop-menu.open').forEach(function (x) { x.classList.remove('open'); });
     }
@@ -4532,6 +4930,7 @@
     state.includeLegend = true;
     state.includeLabels = !!state.ctx.labelsEnabled && state.ctx.feats.length <= 120;
     state.includeTable = true;
+    state.labelDensity = 'auto';
     var wrap = ensureModal();
     var sub = document.getElementById('pdfx-sub');
     if (sub) sub.textContent = state.publicCtx
@@ -4558,6 +4957,10 @@
     });
     wrap.hidden = false;
     document.documentElement.classList.add('pdfx-open');
+    // Foco inicial dentro del diálogo (la plantilla elegida): sin esto el
+    // teclado empezaba en el <body> detrás del modal.
+    var firstFocus = wrap.querySelector('.pdfx-card.on') || wrap.querySelector('.pdfx-close');
+    if (firstFocus) { try { firstFocus.focus({ preventScroll: true }); } catch (e) { firstFocus.focus(); } }
     var prev = document.getElementById('pdfx-preview');
     if (prev) prev.innerHTML = '<div class="pdfx-spinner"></div>';
     // Deja que el modal se pinte antes de componer el SVG (mapas grandes).
@@ -4593,6 +4996,7 @@
     buildContext: buildContext,
     _templates: TEMPLATES,
     _qualities: QUALITY_MODES,
+    _ringInteriorPoint: ringInteriorPoint,
     _debug: debug
   };
 })();

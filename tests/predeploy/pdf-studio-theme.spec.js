@@ -91,7 +91,9 @@ test('PDF studio keeps the editorial paper in light and a graphite chrome in dar
   // El botón primario se invierte como `.btn-primary` en editor-dark.css.
   expect(dark.primaryBg).toBe('rgb(240, 237, 244)');
   expect(dark.primaryColor).toBe('rgb(23, 23, 25)');
-  expect(dark.logoFilter).not.toBe('none');
+  // El logo conserva siempre sus colores originales: ningún filtro lo recolorea
+  // en oscuro (ni silueta blanca ni invertido).
+  expect(dark.logoFilter).toBe('none');
 });
 
 test('PDF studio shares the keyboard focus ring and respects reduced motion', async ({ page }) => {

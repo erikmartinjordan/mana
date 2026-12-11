@@ -57,7 +57,6 @@ archivo declara un color literal.
 | `--pdfx-primary-text` | `#fffdf8` | `#171719` | Texto del botón primario (contrario). |
 | `--pdfx-focus` | `var(--blue,#0ea5e9)` | `var(--blue,#e8b86d)` | Anillo de foco de 2 px. |
 | `--pdfx-overlay` | `rgba(26,22,16,.52)` | `rgba(0,0,0,.62)` | Velo sobre el editor. |
-| `--pdfx-logo-filter` | `none` | `brightness(0) invert(1)` | Logo oficial en oscuro. |
 
 El resto de tokens (`--pdfx-control-*`, `--pdfx-preview-*`, `--pdfx-thumb-*`,
 `--pdfx-legend-*`…) derivan de estos y se listan en el propio archivo. La
@@ -146,15 +145,22 @@ Reglas tipográficas:
    izquierda (mín./máx. de la rampa); los nombres, en DM Sans.
 4. No se usan negritas intermedias: la jerarquía se resuelve con tamaño,
    tracking y color (800 → 700 → 600 → 500).
+5. El texto se mide con el lienzo del navegador antes de cortar líneas: los
+   títulos se reparten equilibrados entre sus líneas y, si aun así no caben,
+   bajan de tamaño (hasta un 55–80 % del nominal según plantilla) antes de
+   recurrir a «…». Nunca se recorta un título en silencio.
 
 ## 4. Logo
 
 Hay dos representaciones y ninguna se redibuja a mano:
 
-1. **Chrome**: `<img src="/assets/brand/mana-logo.svg" alt="Maña Maps">` a 30 px
-   de alto (24 px en móvil). En oscuro se invierte solo con
-   `filter:var(--pdfx-logo-filter)` (`brightness(0) invert(1)`); el archivo no
-   cambia. Va junto al `h2`, alineado a la cabecera, con `margin-top:-2px`.
+1. **Chrome**: SVG inline con la geometría de `/assets/brand/mana-logo.svg`
+   (la misma fuente canónica que la cabecera) a 30 px de alto (24 px en móvil).
+   El icono conserva **siempre sus colores originales** —blob `#30363B`, «M̃»
+   blanca— también en oscuro: ningún filtro lo recolorea (ni silueta ni
+   invertido). Solo el wordmark va en `currentColor` y sigue `--pdfx-ink`,
+   como `.logo-wordmark` de la cabecera del editor en oscuro. Va junto al
+   `h2`, alineado a la cabecera, con `margin-top:-2px`.
 2. **Hoja**: primitiva `brand(x,y,height)` compuesta por el icono (path `ICON`,
    relleno `#30363B` con trazo `rgba(1,1,1,.5)`), las letras oficiales (`MG1` y
    `MG2` en blanco) y el wordmark «Maña» + «Maps» en voladizo. Alturas: 38 px
@@ -249,6 +255,40 @@ rótulo indica el formato de página (`A4 · vertical`, `A4 · horizontal`,
 el lado corto se amplía (`normalizeAspectBounds`) para que el PDF llene la hoja
 sin bandas vacías y coincida con la guía. La tolerancia es
 `FRAME_ASPECT_TOLERANCE` (2 %).
+
+### 5.4 Etiquetas
+
+- Solo se rotula lo que el editor muestra: con `_manaLabelStyle` declarado,
+  `enabled:false` no se pinta; `field` decide el texto (con `_manaName`/`name`
+  como respaldo). Sin estilo declarado se usan los valores por defecto.
+- Tamaño, peso, color y halo salen del estilo de cada feature, con dos suelos
+  de legibilidad en papel: el tamaño se escala ×0.95 (11 del editor ≈ 7,5 pt
+  en A4, nunca por debajo de 9 unidades ≈ 6,8 pt; la segunda pasada de
+  «Todas» baja como mucho a 8) y el peso no baja de 600. La familia es
+  siempre DM Sans: las fuentes incrustadas son las de la marca. El halo es
+  fino (×0.5 del declarado): con trazo grueso sobre letra pequeña, la
+  etiqueta se veía borrosa en papel aunque el vector fuera nítido.
+- Las etiquetas solo describen features del encuadre activo, nunca tapan un
+  marcador ya pintado y se colocan con la anchura real medida, no estimada.
+- El halo se pinta como una copia previa expandida y el texto limpio encima:
+  un solo `<text>` con `paint-order` se ve bien en el navegador, pero los
+  conversores SVG→PDF ignoran ese orden y el trazo tapaba el relleno; la
+  etiqueta salía una mancha blanca. En la hoja tampoco se usa
+  `letter-spacing` (tracking solo decorativo; la anchura se mide sin él). Y
+  en Atlas, si el kicker y el título empiezan por «Í», la inicial del título
+  se descompone (I + U+0301): el conversor reutilizaba el glifo compuesto y
+  desplazaba su acento sobre el kicker en negro.
+- El logo de la hoja lleva la «M̃» interior con las coordenadas pre-escaladas
+  (la matriz va a ~1): si el factor 0.0073 va en el transform, el conversor
+  la redondea a 0.01 en A4 (glifo casi doble) o a 0.00 en Minimal, donde la
+  «M̃» desaparecía. El logo del chrome conserva siempre los colores
+  originales del icono en ambos temas (sin filtros de recoloreo).
+- Densidad: **Ninguna** (sin etiquetas), **Automática** (tope de 80, valor por
+  defecto) y **Todas** (sin tope; el anti-solape sigue decidiendo y una
+  segunda pasada reintenta las que no cupieron con letra menor: medido en el
+  mapa mundial, sin ella Automática y Todas colocaban las mismas 64).
+- `_manaBorderColor`, `_manaWeight` y `_manaFillOpacity` de cada feature se
+  respetan en el relleno y el borde del mapa.
 
 ## 6. Tono de los textos
 
