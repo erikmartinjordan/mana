@@ -55,7 +55,7 @@ async function bootEditor(page, lang) {
   await expect(page.locator('#pdfx-preview img')).toHaveCount(1, { timeout: 15_000 });
 }
 
-async function bootPublic(page, lang) {
+async function bootPublic(page, lang, withViewBounds) {
   await page.route(EXTERNAL, (route) => route.abort());
   await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
   await page.addStyleTag({ url: '/css/ui-controls.css' });
@@ -71,13 +71,13 @@ async function bootPublic(page, lang) {
     window.__publicGeo = data;
   }, { data: GEO, bounds: BOTH, language: lang || 'es' });
   await page.addScriptTag({ url: '/js/pdf-export.js' });
-  await page.evaluate(() => window.ManaPdfExport.openPublic({
+  await page.evaluate((withBounds) => window.ManaPdfExport.openPublic({
     geo: window.__publicGeo,
     title: 'Mapa publicado',
     source: 'Fuente de prueba',
     date: '2026',
-    viewBounds: window.__publicViewBounds,
-  }));
+    viewBounds: withBounds ? window.__publicViewBounds : undefined,
+  }), withViewBounds !== false);
   await expect(page.locator('#pdfx-modal')).toBeVisible();
   await expect(page.locator('#pdfx-preview img')).toHaveCount(1, { timeout: 15_000 });
 }
@@ -189,4 +189,62 @@ test('capture copy speaks English', async ({ page }) => {
   await expect(page.locator('[data-capture-apply]')).toHaveText(/Capture view/);
   await page.locator('[data-capture-apply]').click();
   await expect(page.locator('#pdfx-frame-hint')).toHaveText('The visible editor area will be used.');
+});
+
+test('a failed capture keeps the previous frame and explains why', async ({ page }) => {
+  await bootEditor(page);
+
+  // El encuadre previo es un grupo: si la captura falla debe seguir mandando.
+  await page.locator('#pdfx-group-select').selectOption('Regiones África');
+  await expect(page.locator('#pdfx-frame-hint')).toHaveText('Se usará solo el grupo «Regiones África».');
+
+  await page.evaluate(() => {
+    window.map.getBounds = () => { throw new Error('map unavailable'); };
+  });
+  await page.locator('[data-frame-capture]').click();
+  await page.locator('[data-capture-apply]').click();
+
+  await expect(page.locator('#pdfx-capture-bar')).toBeHidden();
+  await expect(page.locator('#pdfx-modal')).not.toHaveClass(/is-capturing/);
+  await expect(page.locator('html')).not.toHaveClass(/pdfx-capturing/);
+  await expect(page.locator('#pdfx-group-select')).toHaveValue('Regiones África');
+  await expect(page.locator('#pdfx-frame-hint')).toHaveText('Se usará solo el grupo «Regiones África».');
+  await expect(page.locator('#pdfx-status')).toContainText('No se pudo leer la vista actual; se mantiene el encuadre anterior.');
+  await expect(page.locator('[data-frame-capture]')).toBeFocused();
+
+  // El estudio sigue operativo: la vista previa mantiene solo el grupo.
+  expect(await previewSvg(page)).not.toContain('Regiones Europa');
+});
+
+test('capture works with the keyboard and returns focus to the shortcut', async ({ page }) => {
+  await bootEditor(page);
+
+  const open = page.locator('[data-frame-capture]');
+  await open.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#pdfx-capture-bar')).toBeVisible();
+  // El foco entra en la acción principal para poder capturar sin ratón.
+  await expect(page.locator('[data-capture-apply]')).toBeFocused();
+
+  // Escape cancela y devuelve el foco al atajo, sin cerrar el estudio.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pdfx-capture-bar')).toBeHidden();
+  await expect(page.locator('#pdfx-modal')).toBeVisible();
+  await expect(open).toBeFocused();
+
+  // Camino completo por teclado: abrir, mover, aplicar.
+  await page.keyboard.press('Enter');
+  await moveMap(page, EUROPE_ONLY);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-frame="view"]')).toHaveClass(/on/);
+  await expect(open).toBeFocused();
+});
+
+test('the public viewer without visible bounds hides the capture shortcut', async ({ page }) => {
+  await bootPublic(page, 'es', false);
+
+  // Sin mapa interactivo detrás no se ofrece ni «Vista actual» ni capturar.
+  await expect(page.locator('[data-frame="view"]')).toBeHidden();
+  await expect(page.locator('[data-frame-capture]')).toBeHidden();
+  await expect(page.locator('#pdfx-frame-hint')).toHaveText('Se usará todo el mapa publicado.');
 });

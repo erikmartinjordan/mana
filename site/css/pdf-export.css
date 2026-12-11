@@ -296,6 +296,8 @@ html.pdfx-capturing,html.pdfx-capturing body{overflow:auto}
 /* .pdfx-seg / .pdfx-seg-btn / .pdfx-check heredan de .mana-seg, .mana-seg-btn
    y .mana-check (ui-controls.css). Aquí solo se añade el icono. */
 .pdfx-seg .mana-seg-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+/* El `hidden` del visor público debe ganar al display del segmentado. */
+.pdfx-seg .mana-seg-btn[hidden]{display:none}
 .pdfx-seg .pdfx-ico{width:13px;height:13px;opacity:.68}
 .pdfx-seg .mana-seg-btn:hover .pdfx-ico{opacity:1}
 .pdfx-seg .mana-seg-btn[aria-pressed="true"] .pdfx-ico,
