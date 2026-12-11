@@ -468,25 +468,44 @@
   que abarcan el mundo entero al seleccionar cerca del borde. Criterio: el
   encuadre y el filtrado de datos son correctos en esos casos.
 
-- [ ] **Densidad de etiquetas controlable**: Ninguna / Automática / Todas, o un
+- [x] **Densidad de etiquetas controlable**: Ninguna / Automática / Todas, o un
   slider, con prioridad por valor o superficie. Hoy el límite es fijo (60–80)
   y se descartan etiquetas sin explicar por qué. Criterio: el usuario entiende
-  y controla cuántas etiquetas aparecen.
+  y controla cuántas etiquetas aparecen. (11-12) — El estudio añade un
+  segmentado «Densidad» junto a la casilla de etiquetas: Ninguna (0),
+  Automática (80, por defecto) y Todas (sin tope; el anti-solape sigue
+  decidiendo). La prioridad es por superficie del ancla y la densidad forma
+  parte de la clave de caché, así que cambiar de modo repinta al momento y
+  `pdf_labels` mide la elección. Cubierto por `tests/predeploy/pdf-labels.spec.js`.
 
-- [ ] **Anti-solapamiento real**: evitar también el solapamiento con
+- [x] **Anti-solapamiento real**: evitar también el solapamiento con
   marcadores/emoji, no solo entre textos; medir el ancho real con
   `measureText`/canvas y, si hace falta, usar guías o leader lines. Criterio:
-  ninguna etiqueta tapa un icono o queda ilegible en clusters.
+  ninguna etiqueta tapa un icono o queda ilegible en clusters. (11-12) — Las
+  etiquetas se miden con `measureText` (con estimación conservadora como
+  respaldo) y los marcadores/emoji ya proyectados reservan su caja antes de
+  colocar texto, así que ninguna etiqueta tapa un icono o un punto. Las guías
+  (leader lines) no fueron necesarias: la etiqueta se descarta si no hay hueco.
+  Regresión en `pdf-labels.spec.js`.
 
-- [ ] **Etiquetas solo dentro de la región**: filtrar las features por el
+- [x] **Etiquetas solo dentro de la región**: filtrar las features por el
   encuadre antes de rotular, evitar textos cortados en el borde y repetir el
   nombre en multipolígonos con criterio. Criterio: el PDF no muestra etiquetas
-  de elementos que no se ven.
+  de elementos que no se ven. (11-12) — `renderMap` filtra por intersección con
+  el encuadre antes de proyectar (también acelera el dibujo de una zona pequeña
+  de un mapa mundial) y ese mismo conjunto alimenta las etiquetas, que además
+  se descartan si su caja no cabe entera en el marco. Un multipolígono rotula
+  una sola vez, en su anillo mayor. Regresión en `pdf-labels.spec.js`.
 
-- [ ] **Respetar `_manaLabelStyle`**: tamaño, color, halo, familia y `enabled`
+- [x] **Respetar `_manaLabelStyle`**: tamaño, color, halo, familia y `enabled`
   por grupo; si el usuario desactiva etiquetas en el editor, el PDF no debe
   reactivarlas por defecto sin avisar. Criterio: el PDF coincide con la vista
-  del editor.
+  del editor. (11-12) — Se respetan `enabled` (una feature apagada no se
+  rotula), `field`, `fontSize`, `fontWeight`, `color`, `haloColor` y
+  `haloWidth`; la familia sigue siendo DM Sans porque es la única incrustada
+  (documentado en `docs/pdf-studio-identity.md` §5.3). La casilla de etiquetas
+  ya viene desmarcada si el editor no tiene ninguna activa. Regresión en
+  `pdf-labels.spec.js`.
 
 - [ ] **Topónimos en español**: usar `_manaName`/`País` en mapas `lang:es` y
   abreviar nombres largos con criterio («Rep. Dem. del Congo»). Criterio: no
@@ -555,10 +574,17 @@
   sin bloquear, y mostrar número de páginas y peso estimado antes de descargar.
   Criterio: el usuario sabe qué va a obtener y cuánto tarda.
 
-- [ ] **Accesibilidad del modal y del selector**: focus trap, devolver el foco a
+- [x] **Accesibilidad del modal y del selector**: focus trap, devolver el foco a
   `Exportar`, `aria-live` para el estado, navegación por teclado en el selector
   (flechas para mover/redimensionar) y `prefers-reduced-motion`. Criterio: todo
-  el flujo se completa sin ratón.
+  el flujo se completa sin ratón. (11-12) — El estudio atrapa el Tab dentro del
+  diálogo, entra con el foco en la plantilla elegida y lo devuelve al botón que
+  lo abrió al cerrar. Las plantillas (radiogroup) se recorren con flechas y el
+  selector de zona acepta flechas para mover, Mayús+flechas para redimensionar,
+  `+`/`-` para zoom e Intro para aplicar, con el mapa como elemento enfocable
+  y `aria-label` de instrucciones. De paso, «Limpiar zona» queda deshabilitada
+  mientras no haya selección. Regresiones en `pdf-labels.spec.js` («focus is
+  trapped…» y «the region picker works fully from the keyboard»).
 
 - [ ] **i18n completa**: fechas, números, tamaños de papel, nombres de
   plantillas y textos de estado en ES/EN; respetar `lang` del mapa para los

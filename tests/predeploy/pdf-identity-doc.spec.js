@@ -61,14 +61,14 @@ test('the document lists the chrome tokens with their light and dark values', as
   const dark = cssTokens(':root[data-theme="dark"] .pdfx-overlay{');
   for (const token of ['--pdfx-paper', '--pdfx-ink', '--pdfx-muted', '--pdfx-faint',
     '--pdfx-line', '--pdfx-gold', '--pdfx-primary', '--pdfx-primary-text',
-    '--pdfx-page', '--pdfx-focus', '--pdfx-logo-filter']) {
+    '--pdfx-page', '--pdfx-focus']) {
     expect(light, token).toContain(token + ':');
     expect(dark, token).toContain(token + ':');
     expect(doc, token).toContain(token);
   }
   for (const value of ['#f7f1e5', '#232017', '#6c6252', '#9b8f7b', '#b8873c',
     '#fffdf8', '#ffffff', '#0e0f0f', '#f0edf4', '#b9b6c0', '#8a8790', '#e8b86d',
-    '#171719', '#fafafa', 'brightness(0) invert(1)']) {
+    '#171719', '#fafafa']) {
     expect(doc, value).toContain(value);
   }
 });

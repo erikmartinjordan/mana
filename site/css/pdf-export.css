@@ -76,7 +76,6 @@
   --pdfx-sel-shadow:#fffdf8;
   --pdfx-picker-bg:#f7f2e8;
   --pdfx-picker-inset:rgba(255,255,255,.7);
-  --pdfx-logo-filter:none;
   /* Controles compartidos (`ui-controls.css`): el estudio solo reajusta los
      tokens de la superficie de papel; las reglas viven en la hoja común. */
   --ui-ink:var(--pdfx-ink);
@@ -173,9 +172,11 @@
   --pdfx-legend-6:#d9efdd;
   --pdfx-sel-mask:rgba(0,0,0,.62);
   --pdfx-sel-shadow:#0e0f0f;
-  --pdfx-picker-bg:#0b0c0c;
+  /* El lienzo del selector es papel claro siempre (como la hoja): si el fondo
+     del contenedor fuera negro, el letterbox del mapa se vería como dos
+     bandas negras duras sobre el papel en modo oscuro. */
+  --pdfx-picker-bg:#f7f2e8;
   --pdfx-picker-inset:rgba(255,255,255,.05);
-  --pdfx-logo-filter:brightness(0) invert(1);
 }
 .pdfx-overlay[hidden]{display:none}
 html.pdfx-open,html.pdfx-open body{overflow:hidden}
@@ -196,8 +197,12 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 }
 
 /* ── Cabecera ── (.pdfx-head hereda layout de .mana-modal-head) */
-.pdfx-head{padding:22px 28px 18px}
-.pdfx-logo{width:auto;height:30px;display:block;flex:0 0 auto;margin-top:-2px;filter:var(--pdfx-logo-filter)}
+.pdfx-head{padding:16px 24px 12px}
+/* El logo va en SVG inline (no <img>) para que el icono conserve siempre sus
+   colores originales —también en oscuro, sin filtros— mientras el wordmark
+   sigue el token de tinta como la cabecera del editor (`.logo-wordmark`).
+   Ningún filtro recolorea la marca: ni invertido ni en silueta. */
+.pdfx-logo{width:auto;height:30px;display:block;flex:0 0 auto;margin-top:-2px;color:var(--pdfx-ink)}
 /* Iconos del chrome: SVG 24×24 con trazo de 2 px, como el resto de la app. */
 .pdfx-ico{width:14px;height:14px;flex:0 0 auto;stroke-width:2;opacity:.82}
 .pdfx-title{display:flex;align-items:center;gap:8px}
@@ -207,10 +212,10 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-picker-actions .pdfx-ico{width:13px;height:13px}
 
 /* ── Cuerpo ── */
-.pdfx-main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.6fr);gap:24px;
-  padding:22px 28px;min-height:0;flex:1}
+.pdfx-main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.6fr);gap:20px;
+  padding:18px 24px;min-height:0;flex:1}
 .pdfx-preview-wrap{min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;
-  position:relative;padding:22px;border-radius:var(--pdfx-radius-lg);overflow:hidden;
+  position:relative;padding:16px;border-radius:var(--pdfx-radius-lg);overflow:hidden;
   background:
     radial-gradient(90% 70% at 50% 20%,var(--pdfx-preview-glow),transparent 70%),
     linear-gradient(160deg,var(--pdfx-preview-1),var(--pdfx-preview-2));
@@ -229,15 +234,15 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 @keyframes pdfx-spin{to{transform:rotate(360deg)}}
 
 /* ── Columna lateral ── */
-.pdfx-side{display:flex;flex-direction:column;gap:16px;min-height:0;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
-.pdfx-templates-block{display:flex;flex-direction:column;gap:7px;min-height:0;flex:0 0 auto}
-.pdfx-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:auto;padding:2px;flex:0 0 auto}
+.pdfx-side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+.pdfx-templates-block{display:flex;flex-direction:column;gap:5px;min-height:0;flex:0 0 auto}
+.pdfx-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;overflow:auto;padding:2px;flex:0 0 auto}
 /* La tarjeta base (.mana-choice-card) viene de ui-controls.css; aquí solo
    viven la miniatura y la tipografía específicas de las plantillas. */
 .pdfx-card b{font-size:11.5px;font-weight:700;line-height:1.15;letter-spacing:-.01em;padding-right:12px}
 .pdfx-card small{font-size:10px;font-weight:500;color:var(--pdfx-faint);margin-top:-2px}
 .pdfx-thumb{position:relative;display:block;width:100%;border-radius:var(--pdfx-radius-xs);overflow:hidden;
-  background:var(--pdfx-page);border:1px solid var(--pdfx-line-soft);padding:6px}
+  background:var(--pdfx-page);border:1px solid var(--pdfx-line-soft);padding:4px}
 .pdfx-thumb.port{aspect-ratio:210/297}
 .pdfx-thumb.land{aspect-ratio:297/210}
 .pdfx-thumb-title{display:block;width:66%;height:5px;border-radius:2px;background:var(--pdfx-thumb-title);margin-bottom:4px}
@@ -256,7 +261,7 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-thumb.has-img > *{display:none}
 
 /* ── Encuadre y calidad ── */
-.pdfx-frame,.pdfx-quality{display:flex;flex-direction:column;gap:7px}
+.pdfx-frame,.pdfx-quality{display:flex;flex-direction:column;gap:5px}
 .pdfx-label,.pdfx-frame > .pdfx-label,.pdfx-quality > .pdfx-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pdfx-faint)}
 /* .pdfx-seg / .pdfx-seg-btn / .pdfx-check heredan de .mana-seg, .mana-seg-btn
    y .mana-check (ui-controls.css). Aquí solo se añade el icono. */
@@ -268,7 +273,9 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 /* La etiqueta de calidad es más larga que las de encuadre: se permite el salto
    de línea para que «Alta calidad (300 DPI)» no se recorte en el panel. */
 .pdfx-quality-seg .mana-seg-btn{white-space:normal;line-height:1.15;padding:7px 3px;font-size:10.5px}
-.pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px}
+/* flex:0 0 auto: en ventanas bajas la columna desborda y estos textos no se
+   comprimen (con min-height:0 el flex los aplastaba a altura 0). */
+.pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px;flex:0 0 auto}
 /* Encuadre por capa/grupo: desplegable «Ajustar a…». Solo aparece cuando el
    mapa tiene capas agrupadas (`_manaGroupName`). */
 .pdfx-groups{display:flex;flex-direction:column;gap:5px}
@@ -284,16 +291,21 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-group-select option{color:var(--pdfx-ink);background:var(--pdfx-page)}
 
 /* ── Opciones ── */
-.pdfx-options{display:flex;flex-wrap:wrap;gap:7px 16px;padding:12px 14px;border:1px solid var(--pdfx-line);
+.pdfx-options{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;border:1px solid var(--pdfx-line);
   border-radius:var(--pdfx-radius);background:var(--pdfx-control)}
 .pdfx-check-label{display:inline-flex;align-items:center;gap:5px}
 .pdfx-print-hint{margin-top:8px}
 .pdfx-check-label .pdfx-ico{width:13px;height:13px;color:var(--pdfx-faint);opacity:1}
 .mana-check:hover .pdfx-check-label .pdfx-ico{color:var(--pdfx-muted)}
+/* Densidad de etiquetas: ocupa su propia fila dentro de las opciones. */
+.pdfx-density{display:flex;align-items:center;gap:8px;flex:1 0 100%;margin-top:2px}
+.pdfx-density-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--pdfx-faint)}
+.pdfx-density-seg{flex:1;min-width:0}
+.pdfx-density-seg .mana-seg-btn{font-size:10.5px;padding:5px 4px}
 
 /* ── Pie ── */
 .pdfx-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
-  padding:15px 28px;border-top:1px solid var(--pdfx-line);background:var(--pdfx-control)}
+  padding:12px 24px;border-top:1px solid var(--pdfx-line);background:var(--pdfx-control)}
 .pdfx-status{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--pdfx-faint);min-height:16px}
 .pdfx-status .pdfx-ico{width:13px;height:13px;opacity:1}
 .pdfx-status.is-error{color:var(--pdfx-error)}
@@ -335,6 +347,9 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-picker-map{position:relative;flex:1;min-height:180px;border:1px solid var(--pdfx-line);border-radius:var(--pdfx-radius-md);
   overflow:hidden;background:var(--pdfx-picker-bg);cursor:crosshair;touch-action:none;
   box-shadow:inset 0 1px 0 var(--pdfx-picker-inset)}
+/* El mapa del selector recibe foco de teclado: mismo anillo que el resto de
+   controles (2 px, offset 2 px) para que la selección sea operable sin ratón. */
+.pdfx-picker-map:focus-visible{outline:2px solid var(--pdfx-focus);outline-offset:2px}
 .pdfx-picker-canvas{position:absolute;inset:0}
 .pdfx-picker-canvas svg{width:100%;height:100%;display:block}
 .pdfx-picker-sel{position:absolute;border:1.5px solid var(--pdfx-gold);border-radius:2px;pointer-events:auto;
@@ -370,6 +385,9 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-picker-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;color:var(--pdfx-faint)}
 .pdfx-picker-foot .pdfx-link{font:inherit;font-size:11px;font-weight:700;color:var(--pdfx-gold);
   background:none;border:0;cursor:pointer;padding:0}
+/* Sin selección el enlace está deshabilitado y debe notarse: si no, parece una
+   acción disponible que no hace nada al pulsarla. */
+.pdfx-picker-foot .pdfx-link:disabled{color:var(--pdfx-faint);opacity:.55;cursor:default}
 
 /* ── Microinteracciones ──
    Entradas suaves y coherentes con los modales de la app: el papel aparece,
@@ -387,6 +405,14 @@ html.pdfx-open,html.pdfx-open body{overflow:hidden}
 .pdfx-picker-empty .pdfx-ico{width:22px;height:22px;color:var(--pdfx-gold);opacity:1}
 .pdfx-picker-empty b{font-size:13px;font-weight:800;color:var(--pdfx-muted)}
 
+/* Ventanas bajas (portátiles de 720–900 px de alto): la columna lateral debe
+   mostrar plantillas, encuadre, calidad y opciones —densidad incluida— sin
+   scroll. Las miniaturas se recortan un poco en vertical, que es solo una
+   muestra; la hoja real no cambia. */
+@media (max-height:940px) and (min-width:861px){
+  .pdfx-thumb.port{aspect-ratio:210/258}
+  .pdfx-thumb.land{aspect-ratio:297/192}
+}
 @media (max-width:860px){
   .pdfx-dialog{max-height:calc(100dvh - 24px)}
   .pdfx-overlay{padding:12px}
