@@ -458,7 +458,7 @@
   plantilla u opciones y mostrar un chip con el encuadre activo y un botón para
   limpiarlo. Criterio: cambiar de Dossier a Atlas no pierde el zoom elegido.
 
-- [ ] **Criterio de datos en el borde de la región**. Definir si un polígono que
+- [x] **Criterio de datos en el borde de la región**. Definir si un polígono que (12-12)
   cruza el recorte cuenta entero o solo la parte visible para leyenda, tabla y
   KPIs; hoy se incluye si intersecta. Documentarlo en el modal y aplicar el
   mismo criterio a etiquetas. Criterio: los totales del PDF son explicables.
