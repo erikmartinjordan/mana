@@ -313,6 +313,21 @@ html.pdfx-capturing,html.pdfx-capturing body{overflow:auto}
 /* flex:0 0 auto: en ventanas bajas la columna desborda y estos textos no se
    comprimen (con min-height:0 el flex los aplastaba a altura 0). */
 .pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px;flex:0 0 auto}
+/* Chip del encuadre activo: resume el recorte en uso (Zona / Vista actual /
+   Grupo) y ofrece volver a «Todo el mapa» sin pasar por el segmentado. */
+.pdfx-frame-chip{display:flex;align-items:center;gap:6px;min-height:26px;padding:3px 4px 3px 9px;
+  border:1px solid var(--pdfx-line);border-radius:var(--pdfx-pill);background:var(--pdfx-gold-bg);
+  color:var(--pdfx-ink);font-size:11px;font-weight:600;line-height:1.2;flex:0 0 auto;max-width:100%}
+.pdfx-frame-chip[hidden]{display:none}
+.pdfx-frame-chip-glyph{display:inline-flex;flex:0 0 auto}
+.pdfx-frame-chip-glyph .pdfx-ico{width:12px;height:12px;color:var(--pdfx-gold)}
+.pdfx-frame-chip-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdfx-frame-chip-clear{display:inline-flex;align-items:center;gap:3px;margin-left:auto;flex:0 0 auto;
+  border:0;background:none;font:inherit;font-size:10.5px;font-weight:700;color:var(--pdfx-muted);
+  cursor:pointer;padding:3px 6px;border-radius:var(--pdfx-pill)}
+.pdfx-frame-chip-clear:hover{background:var(--pdfx-control-hover);color:var(--pdfx-ink)}
+.pdfx-frame-chip-clear .pdfx-ico{width:11px;height:11px;color:currentColor}
+.pdfx-frame-chip-clear:focus-visible{outline:2px solid var(--pdfx-focus);outline-offset:1px}
 /* Encuadre por capa/grupo: desplegable «Ajustar a…». Solo aparece cuando el
    mapa tiene capas agrupadas (`_manaGroupName`). */
 .pdfx-groups{display:flex;flex-direction:column;gap:5px}

@@ -122,6 +122,10 @@
     labelDensity: 'auto',
     frame: 'fit',
     region: null,
+    // Zona tal y como la dibujó el usuario, antes de ajustarla a la proporción
+    // de la plantilla. Permite reajustar el encuadre al cambiar de plantilla
+    // sin perder el zoom elegido ni acumular ampliaciones al ir y volver.
+    regionSource: null,
     // Encuadre por capa/grupo: nombre de `_manaGroupName` elegido y sus bounds
     // precalculados (en Mercator, como el resto de encuadres).
     group: null,
@@ -2904,6 +2908,13 @@
                 '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-frame="region" aria-pressed="false">' + icon('crop') + esc(tr('Zona', 'Area')) + '</button>' +
               '</div>' +
               '<p class="pdfx-hint" id="pdfx-frame-hint" role="status" aria-live="polite" aria-atomic="true">' + esc(tr('Se usará todo el mapa.', 'The whole map will be used.')) + '</p>' +
+              '<div class="pdfx-frame-chip" id="pdfx-frame-chip" hidden>' +
+                '<span class="pdfx-frame-chip-glyph" id="pdfx-frame-chip-glyph" aria-hidden="true">' + icon('crop') + '</span>' +
+                '<span class="pdfx-frame-chip-text" id="pdfx-frame-chip-text"></span>' +
+                '<button type="button" class="pdfx-frame-chip-clear" data-frame-clear aria-label="' +
+                  esc(tr('Limpiar el encuadre y usar todo el mapa', 'Clear the frame and use the whole map')) + '">' +
+                  icon('close') + '<span>' + esc(tr('Limpiar', 'Clear')) + '</span></button>' +
+              '</div>' +
               '<button type="button" class="mana-btn mana-btn--ghost mana-btn--sm pdfx-btn pdfx-capture-open" data-frame-capture>' + icon('eye') + esc(tr('Capturar vista actual', 'Capture current view')) + '</button>' +
               '<div class="pdfx-groups" id="pdfx-groups" hidden>' +
                 '<label class="pdfx-groups-label" for="pdfx-group-select">' + esc(tr('Ajustar a…', 'Fit to…')) + '</label>' +
@@ -2989,6 +3000,7 @@
       state.pickerSnapshot = null;
       state.mapFrameAspect = null;
       state.region = null;
+      state.regionSource = null;
       state.group = null;
       state.groupBounds = null;
       state.mapViewBounds = null;
@@ -3042,12 +3054,22 @@
     list.querySelectorAll('.pdfx-card').forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (state.busy) return;
+        var prevTemplate = state.template;
         state.template = btn.getAttribute('data-id');
         list.querySelectorAll('.pdfx-card').forEach(function (b) {
           var on = b === btn;
           b.classList.toggle('on', on);
           b.setAttribute('aria-checked', on ? 'true' : 'false');
         });
+        // La zona se conserva al cambiar de plantilla: se reajusta al marco de
+        // la nueva hoja partiendo de la selección original, no de la ya
+        // ajustada, para no perder el zoom elegido ni ampliarlo en cada cambio.
+        if (prevTemplate !== state.template) refitRegionForTemplate(state.template);
+        // Con el selector abierto manda su propia presentación (botones y
+        // pista de zona): solo se refresca el chip, que sigue reflejando la
+        // zona ya aplicada.
+        if (pickerOpen()) updateFrameChip();
+        else updateFrameUI();
         track('pdf_template', { template: state.template });
         renderPreview();
       });
@@ -3104,6 +3126,8 @@
     wrap.querySelectorAll('[data-frame]').forEach(function (btn) {
       btn.addEventListener('click', function () { chooseFrame(btn.getAttribute('data-frame')); });
     });
+    var clearFrameBtn = wrap.querySelector('[data-frame-clear]');
+    if (clearFrameBtn) clearFrameBtn.addEventListener('click', clearFrame);
     wrap.querySelector('[data-frame-capture]').addEventListener('click', enterCaptureView);
     var bar = wrap.querySelector('#pdfx-capture-bar');
     if (bar) {
@@ -3243,6 +3267,42 @@
     state.ctx = buildContext(frameBounds());
     state.cache = {};
   }
+  // Reajusta la zona al marco de la plantilla vigente. Parte siempre de la
+  // selección original (`regionSource`), de modo que ir de Dossier a Atlas y
+  // volver no amplía el encuadre una y otra vez: solo el lado corto se alarga
+  // para llenar la hoja y el área elegida sigue entera dentro.
+  function refitRegionForTemplate(tplId) {
+    if (state.frame !== 'region') return false;
+    var source = validBounds(state.regionSource) ? state.regionSource
+      : (validBounds(state.region) ? state.region : null);
+    if (!source) return false;
+    var aspect = FRAME_ASPECT_FALLBACK[tplId] || FRAME_ASPECT_FALLBACK.dossier;
+    var fitted = normalizeAspectBounds(source, aspect);
+    if (!validBounds(fitted)) return false;
+    state.region = fitted;
+    return true;
+  }
+  function frameChipText() {
+    if (state.frame === 'region') return tr('Zona seleccionada', 'Selected area');
+    if (state.frame === 'view') return tr('Vista actual', 'Current view');
+    if (state.frame === 'group' && state.group) return tr('Grupo «' + state.group + '»', 'Group “' + state.group + '”');
+    return '';
+  }
+  // Chip del encuadre activo: resume qué recorte se va a usar y ofrece el
+  // atajo para volver a «Todo el mapa». No es una región viva (el hint ya lo
+  // es) para no duplicar anuncios en lector de pantalla.
+  function updateFrameChip() {
+    var chip = document.getElementById('pdfx-frame-chip');
+    var text = document.getElementById('pdfx-frame-chip-text');
+    if (!chip || !text) return;
+    var label = frameChipText();
+    var active = !!label;
+    chip.hidden = !active;
+    text.textContent = label;
+    if (!active) return;
+    var glyph = document.getElementById('pdfx-frame-chip-glyph');
+    if (glyph) glyph.innerHTML = icon(state.frame === 'view' ? 'eye' : (state.frame === 'group' ? 'map' : 'crop'));
+  }
   function updateFrameUI() {
     var wrap = document.getElementById('pdfx-modal');
     if (!wrap) return;
@@ -3263,6 +3323,21 @@
       var hasView = !!currentMapViewBounds();
       if (viewBtn) { viewBtn.hidden = !hasView; viewBtn.disabled = !hasView; }
       if (!hasView && state.frame === 'view') { state.frame = 'fit'; state.mapViewBounds = null; }
+    }
+    updateFrameChip();
+    if (debug.last) {
+      debugPatch({
+        frame: state.frame,
+        frameKey: frameKey(),
+        regionBounds: validBounds(state.region) ? {
+          minX: state.region.minX, maxX: state.region.maxX,
+          minY: state.region.minY, maxY: state.region.maxY
+        } : null,
+        regionSourceBounds: validBounds(state.regionSource) ? {
+          minX: state.regionSource.minX, maxX: state.regionSource.maxX,
+          minY: state.regionSource.minY, maxY: state.regionSource.maxY
+        } : null
+      });
     }
     // Sin mapa interactivo detrás no hay nada que capturar: se oculta el atajo
     // en vez de ofrecer un botón que fallaría. En el editor siempre está.
@@ -3419,10 +3494,30 @@
     renderPreview();
     renderThumbs();
   }
+  // Limpia el encuadre activo (zona, vista o grupo) y vuelve a «Todo el mapa».
+  // Es el atajo del chip: la zona deja de estar aplicada y el selector de
+  // región se cierra sin restaurar nada.
+  function clearFrame() {
+    if (state.busy) return;
+    if (pickerOpen()) dismissRegionPicker();
+    state.frame = 'fit';
+    state.region = null;
+    state.regionSource = null;
+    state.group = null;
+    state.groupBounds = null;
+    rebuildContextForFrame();
+    updateFrameUI();
+    showDataStatus();
+    track('pdf_frame', { frame: 'fit', requested: 'clear' });
+    renderPreview();
+    renderThumbs();
+  }
   // Acción compartida por los estados vacíos y los fallos de generación:
   // vuelve al encuadre completo y repinta todo el estudio.
   function useWholeMap() {
     state.frame = 'fit';
+    state.region = null;
+    state.regionSource = null;
     state.group = null;
     state.groupBounds = null;
     rebuildContextForFrame();
@@ -3452,6 +3547,7 @@
     state.capturing = {
       frame: state.frame,
       region: state.region,
+      regionSource: state.regionSource,
       group: state.group,
       groupBounds: state.groupBounds,
       mapViewBounds: state.mapViewBounds
@@ -3472,6 +3568,7 @@
     if (!snap) return;
     state.frame = snap.frame;
     state.region = snap.region;
+    state.regionSource = snap.regionSource;
     state.group = snap.group;
     state.groupBounds = snap.groupBounds;
     state.mapViewBounds = snap.mapViewBounds;
@@ -3793,7 +3890,8 @@
       full: cloneBounds(b),
       base: base,
       view: cloneBounds(base),
-      sel: validBounds(state.region) ? cloneBounds(state.region) : null,
+      sel: validBounds(state.regionSource) ? cloneBounds(state.regionSource)
+        : (validBounds(state.region) ? cloneBounds(state.region) : null),
       prevFrame: state.frame,
       pointerId: null,
       drag: null,
@@ -4156,6 +4254,10 @@
         minX: state.region.minX, maxX: state.region.maxX,
         minY: state.region.minY, maxY: state.region.maxY
       } : null,
+      regionSource: validBounds(state.regionSource) ? {
+        minX: state.regionSource.minX, maxX: state.regionSource.maxX,
+        minY: state.regionSource.minY, maxY: state.regionSource.maxY
+      } : null,
       group: state.group,
       groupBounds: validBounds(state.groupBounds) ? {
         minX: state.groupBounds.minX, maxX: state.groupBounds.maxX,
@@ -4232,6 +4334,10 @@
       minX: snap.region.minX, maxX: snap.region.maxX,
       minY: snap.region.minY, maxY: snap.region.maxY
     } : null;
+    state.regionSource = snap.regionSource ? {
+      minX: snap.regionSource.minX, maxX: snap.regionSource.maxX,
+      minY: snap.regionSource.minY, maxY: snap.regionSource.maxY
+    } : null;
     state.group = snap.group || null;
     state.groupBounds = snap.groupBounds ? {
       minX: snap.groupBounds.minX, maxX: snap.groupBounds.maxX,
@@ -4304,6 +4410,7 @@
     // el mapa llena la hoja sin bandas vacías y coincide con la guía del
     // selector. Se amplía el lado corto (nunca se recorta lo seleccionado).
     var fitted = normalizeAspectBounds(b, frameAspect()) || b;
+    state.regionSource = cloneBounds(b);
     state.region = fitted;
     if (debug.last) {
       var spanX = fitted.maxX - fitted.minX, spanY = fitted.maxY - fitted.minY;
@@ -4907,6 +5014,7 @@
     hidePickerUI();
     state.frame = 'fit';
     state.region = null;
+    state.regionSource = null;
     state.group = null;
     state.groupBounds = null;
     state.picker = null;
