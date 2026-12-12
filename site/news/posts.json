@@ -1,5 +1,35 @@
 [
   {
+    "date": "2026-12-12",
+    "event": "ERCOT publicó el 10-12-2026 el Data Center State and Community Impact Report y el Batch Zero Eligibility Verification Report, en respuesta al encargo del gobernador Greg Abbott del 3-8-2026 sobre grandes cargas (75 MW o más). El cuestionario se envió a 465 instalaciones de 25 MW o más y se analizaron 429 respuestas: en octubre declararon 177,4 GW de demanda agregada a la red, frente al récord histórico de 91,1 GW del 22-7-2026 (1,95 veces). Proyectan una punta bruta de 184,3 GW en 2032 (unas dos veces el récord; sumada a la carga actual, el sistema podría triplicarlo) y unos 1.100 TWh en 2032 frente a los 488 TWh de 2025. 131 GW (74 %) quieren estar conectados antes de 2029; por zonas: oeste 73 GW (41 %), sur 49 GW (28 %), norte 45 GW (25 %), Houston 10 GW (6 %); el 85 % citó la rapidez para obtener corriente; campus de unas 150.000 acres. Clientes: 286 de 429 (67 %) sin cliente final para su cómputo (61 % de la demanda), 39 (9 %) para parte y 104 (24 %) para toda; entre cargas de 75 MW o más el 35 % tiene toda la capacidad contratada, frente al 11 % de las de 25-75 MW. Autogeneración declarada: 185 GW, de los que 93 GW son respaldo (71 GW diésel) y 60 GW operación normal; baterías 51 GW con menos de dos horas; solo 51 instalaciones cubren su punta de 2032 y 14 no consumirían nada neto de la red; 118 cargas (unos 66 GW) cubrirían al menos la mitad de su punta con respaldo y serían cortables bajo SB6; 47 en respuesta a la demanda, con precio mediano de 1.500 dólares/MWh; 24 GW de generación externa contratada, 17 GW ligados a plantas nuevas. Dinero: 4 billones de dólares de inversión (37 % ligado a Texas), 150 instalaciones (35 %) esperan 214.000 millones en ayudas públicas (167.000 millones por la exención del impuesto de ventas y 42.000 millones en bonificaciones locales), de los que solo 54.000 millones (25 %) están aprobados o firmados y 95.000 millones dependen de programas aún no determinados. Batch Zero: 234 de 252 cargas (155.555 MW de 166.798 MW) cumplen criterios; 18 descalificadas. ERCOT advierte de que las cifras son declaraciones no verificadas de octubre y probablemente sobreestimadas; 55 promotores han autorizado publicar datos por condado (plazo 15-12) y habrá datos por proyecto en enero de 2027; presentación en la reunión abierta del 17-12-2026. Cálculo propio sobre el GeoJSON del mapa de parques solares (Wikipedia, «List of photovoltaic power stations», actualizada en 2026; datos del mapa del 22-11-2026; descargado el 12-12-2026): 18 plantas, 96.619 MW en total (96,6 GW); 12 en China que suman 82.664 MW (86 %); Talatan 21.000 MW y 420 km²; mayor fuera de China Mohammed bin Rashid 4.660 MW; Benban 1.650 MW; 177,4 GW equivalen a 1,84 veces los 18 parques y a 8,4 parques como Talatan; el récord de 91,1 GW cabe por debajo de los 96,6 GW.",
+    "type": "news",
+    "format": "analisis",
+    "topic": "tech",
+    "mapSlug": "solar-parks-world",
+    "sourceUrls": [
+      "https://www.ercot.com/news/release/12102026-ercot-publishes-data",
+      "https://askthegrid.com/stories/ercot-data-center-community-impact",
+      "https://www.streetinsider.com/Reuters/Texas+power+demand+could+triple+over+next+six+years+on+data+center+boom%2C+grid+operator+says/27463953.html",
+      "https://www.houstonchronicle.com/business/energy/article/texas-data-centers-audit-ercot-power-water-22573215.php",
+      "https://www.tdworld.com/policy/news/55424602/report-texas-ai-data-center-boom-could-nearly-double-grids-all-time-peak-tripling-load-demand-by-2032",
+      "https://www.utilitydive.com/news/most-data-centers-planned-texas-no-end-use-customer-under-contract-ercot/877057/"
+    ],
+    "translations": {
+      "es": {
+        "slug": "texas-centros-datos-sin-cliente",
+        "url": "/news/texas-centros-datos-sin-cliente/",
+        "title": "Dos tercios de los centros de datos previstos en Texas, sin cliente",
+        "description": "ERCOT audita 429 proyectos que piden 177,4 GW a la red de Texas, casi el doble de su pico histórico. El mapa compara con los mayores parques solares."
+      },
+      "en": {
+        "slug": "texas-data-centres-no-customer",
+        "url": "/en/news/texas-data-centres-no-customer/",
+        "title": "Two-thirds of the data centres planned in Texas have no customer",
+        "description": "ERCOT's audit of 429 projects: they want 177.4 GW from the Texas grid, nearly double its record peak. The map compares them with the largest solar parks."
+      }
+    }
+  },
+  {
     "date": "2026-12-11",
     "event": "OpenAI publicó el 9-12-2026 el informe técnico «Inference Water and Energy Use» (Chun, Donnelly, Mohammad y Gaubert): primeras cifras propias de agua, electricidad y emisiones por consulta a ChatGPT y Codex, sobre el 0,1 % de las consultas de julio de 2026 trazadas a servidores de tres proveedores de nube que cubren algo más de una cuarta parte de su capacidad de inferencia. Mediana: 0,33 Wh, 0,002 ml de agua en el centro de datos, 0,91 ml de agua para generar la electricidad (solo centros de EE. UU.) y 0,15 g CO₂e. Percentil 90: 2,7 Wh, 1,0 ml y 11 ml. Media: 2,9 Wh (8,8 veces la mediana y por encima del P90), 0,97 ml (485 veces la mediana) y 11 ml; sin atribuir agua a la hidroeléctrica, el agua de red baja a 0,55 ml de mediana y 5,7 de media. De marzo a julio la electricidad media por consulta cayó un 27 % (3,95 a 2,90 Wh) y el agua media en el centro de datos un 49 % (1,91 a 0,97 ml). Límites declarados: un solo mes, 0,1 % de la muestra, poco más de un cuarto de la capacidad, agua de red y emisiones solo de EE. UU., y quedan fuera entrenamiento (unos 2,43 Wh por consulta hasta la fecha), API, fabricación de chips y construcción. ClientEarth presentó el 3-12-2026 una denuncia ante la ONU por el impacto climático (Bloomberg). Cálculo propio sobre el GeoJSON del mapa de agua y saneamiento (Banco Mundial SH.H2O.BASW.ZS y SH.STA.BASS.ZS, WHO/Unicef JMP, datos de 2024; descargado el 11-12-2026; 205 áreas, 197 con dato; la capa combina ambos indicadores en una media simple): 16 territorios por debajo del 50 % combinado; solo 3 por debajo del 50 % en agua potable básica (RDC 35,7 %, RCA 36,5 %, Sudán del Sur 39,7 %); saneamiento más bajo en Etiopía 10,4 %, Eritrea 11,9 %, Chad 13,1 %; España 99,9 %, EE. UU. 99,8 % combinado, Irlanda 93,4 %.",
     "type": "news",
