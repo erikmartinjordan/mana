@@ -433,6 +433,32 @@
   function intersects(a, b) {
     return a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
   }
+  function containsBounds(outer, inner) {
+    return outer.minX <= inner.minX && outer.maxX >= inner.maxX &&
+      outer.minY <= inner.minY && outer.maxY >= inner.maxY;
+  }
+  // Criterio de datos en el borde del encuadre: una feature entra en la
+  // leyenda, la tabla, los KPIs y las etiquetas si su caja toca el marco,
+  // aunque sobresalga. No se recorta la geometría ni se prorratean valores:
+  // los datos del GeoJSON describen el elemento completo (población, PIB,
+  // superficie…) y no se pueden repartir por la porción visible sin inventar
+  // cifras. Una sola función para el contexto de datos y para el dibujo/rotulado
+  // garantiza que todos los totales usen la misma regla.
+  function featuresInFrame(feats, viewBounds) {
+    feats = feats || [];
+    if (!validBounds(viewBounds)) return feats;
+    return feats.filter(function (f) {
+      var fb = featureBounds(f);
+      return fb && intersects(fb, viewBounds);
+    });
+  }
+  function crossingCount(feats, viewBounds) {
+    if (!validBounds(viewBounds)) return 0;
+    return (feats || []).reduce(function (n, f) {
+      var fb = featureBounds(f);
+      return n + ((fb && intersects(fb, viewBounds) && !containsBounds(viewBounds, fb)) ? 1 : 0);
+    }, 0);
+  }
   // Un único punto (o una geometría de área nula) produce minX === maxX y
   // `validBounds` lo rechaza: el mapa salía «Sin vista previa» y el PDF en
   // blanco. Se da un encuadre mínimo alrededor del centro.
@@ -1012,15 +1038,9 @@
 
     // Solo se procesan las features que tocan el encuadre: el clipPath ocultaría
     // el resto igualmente, pero proyectarlas cuesta memoria y tiempo (una zona
-    // pequeña de un mapa mundial no debería recorrer el mundo entero).
-    var features = geo.features || [];
-    if (validBounds(opts.viewBounds)) {
-      var vb = opts.viewBounds;
-      features = features.filter(function (f) {
-        var fb = featureBounds(f);
-        return fb && intersects(fb, vb);
-      });
-    }
+    // pequeña de un mapa mundial no debería recorrer el mundo entero). Es el
+    // mismo criterio que alimenta leyenda, tabla, KPIs y etiquetas.
+    var features = featuresInFrame(geo.features || [], opts.viewBounds);
 
     // Presupuesto de puntos por página para la ruta vectorial. Los emoji
     // siempre se conservan (son el marcador con significado); los puntos
@@ -1556,13 +1576,11 @@
     var clean = sanitizeGeo(raw);
     var geo = clean.geo;
     var allFeats = geo.features;
-    var feats = allFeats;
-    if (validBounds(viewBounds)) {
-      feats = allFeats.filter(function (f) {
-        var fb = featureBounds(f);
-        return fb && intersects(fb, viewBounds);
-      });
-    }
+    var frameActive = validBounds(viewBounds);
+    // Regla única (ver `featuresInFrame`): si la caja de la feature toca el
+    // marco, cuenta entera aunque parte quede fuera del recorte.
+    var feats = featuresInFrame(allFeats, viewBounds);
+    var crossing = crossingCount(feats, viewBounds);
     var contentForMeta = feats.length ? feats : allFeats;
     var legend = buildLegend(geo, feats, pub && pub.legend);
     var title = (pub && pub.title) || ((typeof getProjectName === 'function') ? getProjectName() : tr('Mapa sin título', 'Untitled map'));
@@ -1583,11 +1601,18 @@
       var st = (f.properties || {})._manaLabelStyle;
       return !!(st && typeof st === 'object' && st.enabled);
     });
+    // Nota de método solo cuando hay elementos a medias: así el lector del PDF
+    // puede explicar por qué los totales incluyen algo que no se ve completo.
+    var criterionNote = crossing > 0
+      ? tr('Totales: los elementos que tocan el encuadre cuentan enteros.',
+           'Totals: items touching the frame are counted in full.')
+      : '';
     return {
       geo: visibleGeo, feats: feats, allFeats: allFeats, title: title, subtitle: subtitle,
       legend: legend, stats: stats, rows: rows, issues: clean.issues,
       source: source, date: date, world: world, labelsEnabled: labelsEnabled,
-      viewBounds: validBounds(viewBounds) ? viewBounds : null
+      viewBounds: validBounds(viewBounds) ? viewBounds : null,
+      frameActive: frameActive, crossing: crossing, criterionNote: criterionNote
     };
   }
 
@@ -1735,6 +1760,9 @@
   function footer(ctx, W, H, P, pageLabel) {
     var s = txt(P, H - 34, truncate(ctx.source || 'maña.com', 78), 8.5, 500, FAINT);
     s += txt(W - P, H - 34, pageLabel || '01', 8.5, 500, FAINT, 'end', null, MONO);
+    // Método de los totales: solo aparece cuando el marco deja elementos a
+    // medias, para que las cifras de leyenda, tabla y KPIs sean explicables.
+    if (ctx.criterionNote) s += txt(P, H - 20, truncate(ctx.criterionNote, 120), 7.5, 500, FAINT);
     return s;
   }
   function cardFrame(x, y, w, h, radius) {
@@ -1827,6 +1855,7 @@
            'A map of ' + ctx.stats.count + ' items across ' + (ctx.stats.groups || 1) + ' layers.');
     s += txt(60, H - 58, truncate(quote, 86), 12.5, 500, '#3f444b');
     s += txt(W - 60, H - 58, truncate(ctx.source || 'maña.com', 52), 8.5, 500, FAINT, 'end');
+    if (ctx.criterionNote) s += txt(60, H - 38, truncate(ctx.criterionNote, 92), 8, 500, FAINT);
     return svgPage(W, H, s);
   }
 
@@ -1918,6 +1947,7 @@
     s += '<line x1="54" y1="' + (H - 66) + '" x2="' + (W - 54) + '" y2="' + (H - 66) + '" stroke="#e3dccd"/>';
     s += txt(54, H - 42, truncate(ctx.source || 'maña.com', 64), 10, 500, FAINT);
     s += txt(W - 54, H - 42, 'maña.com', 10, 600, FAINT, 'end');
+    if (ctx.criterionNote) s += txt(54, H - 24, truncate(ctx.criterionNote, 96), 8.5, 500, FAINT);
     return svgPage(W, H, s, '#fbf7ee');
   }
 
@@ -2908,6 +2938,9 @@
                 '<button type="button" class="mana-seg-btn pdfx-seg-btn" data-frame="region" aria-pressed="false">' + icon('crop') + esc(tr('Zona', 'Area')) + '</button>' +
               '</div>' +
               '<p class="pdfx-hint" id="pdfx-frame-hint" role="status" aria-live="polite" aria-atomic="true">' + esc(tr('Se usará todo el mapa.', 'The whole map will be used.')) + '</p>' +
+              '<p class="pdfx-frame-rule" id="pdfx-frame-rule" hidden>' +
+                esc(tr('Los elementos que tocan el encuadre cuentan enteros en leyenda, tabla y KPIs. Las etiquetas siguen el mismo criterio y solo se ocultan si no caben en el marco.',
+                  'Items that touch the frame count in full in the legend, table and KPIs. Labels follow the same rule and are only hidden when they do not fit inside the frame.')) + '</p>' +
               '<div class="pdfx-frame-chip" id="pdfx-frame-chip" hidden>' +
                 '<span class="pdfx-frame-chip-glyph" id="pdfx-frame-chip-glyph" aria-hidden="true">' + icon('crop') + '</span>' +
                 '<span class="pdfx-frame-chip-text" id="pdfx-frame-chip-text"></span>' +
@@ -3332,6 +3365,10 @@
       if (!hasView && state.frame === 'view') { state.frame = 'fit'; state.mapViewBounds = null; }
     }
     updateFrameChip();
+    // El criterio de datos solo se explica cuando hay un encuadre activo: con
+    // «Todo el mapa» no hay borde que cruzar.
+    var rule = document.getElementById('pdfx-frame-rule');
+    if (rule) rule.hidden = !frameBounds();
     if (debug.last) {
       debugPatch({
         frame: state.frame,

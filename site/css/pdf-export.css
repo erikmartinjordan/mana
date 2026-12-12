@@ -313,6 +313,12 @@ html.pdfx-capturing,html.pdfx-capturing body{overflow:auto}
 /* flex:0 0 auto: en ventanas bajas la columna desborda y estos textos no se
    comprimen (con min-height:0 el flex los aplastaba a altura 0). */
 .pdfx-hint{font-size:11px;line-height:1.4;color:var(--pdfx-faint);min-height:15px;flex:0 0 auto}
+/* Criterio de datos en el borde del encuadre: solo visible con Zona, Vista
+   actual o Ajustar a…, para explicar cómo se contabilizan las features que
+   sobresalen del marco. */
+.pdfx-frame-rule{font-size:10.5px;line-height:1.4;color:var(--pdfx-muted);margin:0;
+  padding-left:8px;border-left:2px solid var(--pdfx-gold);flex:0 0 auto}
+.pdfx-frame-rule[hidden]{display:none}
 /* Chip del encuadre activo: resume el recorte en uso (Zona / Vista actual /
    Grupo) y ofrece volver a «Todo el mapa» sin pasar por el segmentado. */
 .pdfx-frame-chip{display:flex;align-items:center;gap:6px;min-height:26px;padding:3px 4px 3px 9px;

@@ -290,6 +290,26 @@ sin bandas vacías y coincida con la guía. La tolerancia es
 - `_manaBorderColor`, `_manaWeight` y `_manaFillOpacity` de cada feature se
   respetan en el relleno y el borde del mapa.
 
+### 5.5 Criterio de datos en el borde del encuadre
+
+Una feature **cuenta entera** si su caja toca el marco, aunque parte quede
+fuera del recorte. La regla es única para leyenda, tabla, KPIs y etiquetas:
+`featuresInFrame` filtra por intersección y alimenta tanto el contexto de datos
+como el dibujo y el rotulado. No se recorta la geometría ni se prorratean
+valores: los campos del GeoJSON describen el elemento completo (población,
+PIB, superficie…) y repartirlos por la porción visible inventaría cifras.
+
+- Con un encuadre activo (Zona, Vista actual o Ajustar a…), el estudio muestra
+  `#pdfx-frame-rule`: «Los elementos que tocan el encuadre cuentan enteros en
+  leyenda, tabla y KPIs. Las etiquetas siguen el mismo criterio y solo se
+  ocultan si no caben en el marco.» Con «Todo el mapa» se oculta.
+- Si alguna feature sobresale, la hoja añade una nota de método en el pie
+  («Totales: los elementos que tocan el encuadre cuentan enteros.») y el
+  subtítulo mantiene el recuento de elementos del encuadre.
+- Las etiquetas usan el mismo conjunto: una feature que cruza el borde puede
+  rotularse si su texto cabe entero y no pisa un marcador; nunca se inventa una
+  etiqueta para una feature que no toca el marco.
+
 ## 6. Tono de los textos
 
 - Español base y traducción inglesa con `tr('es','en')`; ningún texto visible
