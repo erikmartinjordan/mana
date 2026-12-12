@@ -454,7 +454,7 @@
   ajustar el mapa y volver. Criterio: Vista actual no depende de haber hecho
   zoom antes de abrir el diálogo.
 
-- [ ] **Región persistente y visible**: conservar la región al cambiar de
+- [x] **Región persistente y visible**: conservar la región al cambiar de (12-12)
   plantilla u opciones y mostrar un chip con el encuadre activo y un botón para
   limpiarlo. Criterio: cambiar de Dossier a Atlas no pierde el zoom elegido.
 
