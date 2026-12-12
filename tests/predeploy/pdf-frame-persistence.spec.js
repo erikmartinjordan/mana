@@ -32,7 +32,11 @@ async function bootPdfModal(page, lang = 'es') {
   await page.goto('/404.html', { waitUntil: 'domcontentloaded' });
   await page.addStyleTag({ url: '/css/pdf-export.css' });
   await page.evaluate(({ geo, lang }) => {
-    window.LANG = lang;
+    // i18n.js declara `let LANG` en el ámbito global léxico: `window.LANG`
+    // quedaría sombreado y el chip seguiría en español. Se usa el mecanismo
+    // real de la app para cambiar de idioma.
+    if (typeof window.applyTranslations === 'function') window.applyTranslations(lang);
+    else window.LANG = lang;
     window.getProjectName = () => 'Mapa de prueba';
     window.getEnrichedGeoJSON = () => JSON.parse(JSON.stringify(geo));
   }, { geo: GEO, lang });
@@ -57,7 +61,7 @@ function expectContains(outer, inner) {
   expect(outer.maxY).toBeGreaterThanOrEqual(inner.maxY - 1e-6);
 }
 
-async function applyRegion(page) {
+async function applyRegion(page, lang = 'es') {
   await page.locator('[data-frame="region"]').click();
   await expect(page.locator('#pdfx-picker')).toBeVisible();
   const box = await page.locator('#pdfx-picker-map').boundingBox();
@@ -69,7 +73,7 @@ async function applyRegion(page) {
   await page.mouse.down();
   await page.mouse.move(x2, y2, { steps: 12 });
   await page.mouse.up();
-  await expect(page.locator('#pdfx-picker-note')).toHaveText('Zona seleccionada');
+  await expect(page.locator('#pdfx-picker-note')).toHaveText(lang === 'en' ? 'Selected area' : 'Zona seleccionada');
   await page.locator('[data-picker-apply]').click();
   await expect(page.locator('#pdfx-picker')).toBeHidden();
 }
@@ -139,11 +143,28 @@ test('the chosen region survives template and option changes and the chip clears
 
 test('the frame chip speaks English', async ({ page }) => {
   await bootPdfModal(page, 'en');
-  await applyRegion(page);
+  await applyRegion(page, 'en');
   await expect(page.locator('#pdfx-frame-chip-text')).toHaveText('Selected area');
   await expect(page.locator('[data-frame-clear]')).toHaveAttribute('aria-label', 'Clear the frame and use the whole map');
   await expect(page.locator('#pdfx-frame-hint')).toHaveText('The selected area will be used.');
   await page.locator('[data-frame-clear]').click();
   await expect(page.locator('#pdfx-frame-chip')).toBeHidden();
   await expect(page.locator('#pdfx-frame-hint')).toHaveText('The whole map will be used.');
+});
+
+test('the chip also summarises and clears a group frame', async ({ page }) => {
+  await bootPdfModal(page);
+  const chip = page.locator('#pdfx-frame-chip');
+
+  await page.locator('#pdfx-group-select').selectOption({ label: 'Regiones' });
+  await expect(page.locator('[data-frame="fit"]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(chip).toBeVisible();
+  await expect(page.locator('#pdfx-frame-chip-text')).toHaveText('Grupo «Regiones»');
+  await expect(page.locator('#pdfx-frame-hint')).toHaveText('Se usará solo el grupo «Regiones».');
+
+  await page.locator('[data-frame-clear]').click();
+  await expect(chip).toBeHidden();
+  await expect(page.locator('#pdfx-frame-hint')).toHaveText('Se usará todo el mapa.');
+  await expect(page.locator('[data-frame="fit"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#pdfx-group-select')).toHaveValue('');
 });

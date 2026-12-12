@@ -3064,7 +3064,14 @@
         // La zona se conserva al cambiar de plantilla: se reajusta al marco de
         // la nueva hoja partiendo de la selección original, no de la ya
         // ajustada, para no perder el zoom elegido ni ampliarlo en cada cambio.
-        if (prevTemplate !== state.template) refitRegionForTemplate(state.template);
+        // Si el nuevo marco revela más área, se reconstruye el contexto para
+        // que leyenda, tabla y KPIs describan lo que de verdad se ve.
+        if (prevTemplate !== state.template) {
+          var regionBefore = boundsKey(state.region);
+          if (refitRegionForTemplate(state.template) && boundsKey(state.region) !== regionBefore) {
+            rebuildContextForFrame();
+          }
+        }
         // Con el selector abierto manda su propia presentación (botones y
         // pista de zona): solo se refresca el chip, que sigue reflejando la
         // zona ya aplicada.
